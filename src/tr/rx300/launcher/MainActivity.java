@@ -289,7 +289,6 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        handler.post(blinkTick);
         Drive.get(this).add(driveL);
         try {
             getApplicationContext().registerReceiver(wheelKey, new android.content.IntentFilter("com.nwd.action.ACTION_KEY_VALUE"));
@@ -1081,7 +1080,6 @@ public class MainActivity extends Activity {
         } catch (Throwable t) {
             musBar = null;
         }
-        handler.post(musTick);
     }
 
     private final Runnable musTick = new Runnable() {
@@ -1248,12 +1246,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        // ana ekran görünürken çalışan zamanlayıcılar (arka planda boşuna uyanmasın)
+        handler.removeCallbacks(blinkTick);
+        handler.post(blinkTick);
+        handler.removeCallbacks(musTick);
+        handler.post(musTick);
         overlaysVisible(true);
     }
 
     @Override
     protected void onStop() {
         super.onStop();
+        handler.removeCallbacks(blinkTick);
+        handler.removeCallbacks(musTick);
         overlaysVisible(false);
     }
 

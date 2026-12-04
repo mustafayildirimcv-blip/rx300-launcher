@@ -279,7 +279,7 @@ public class SpeedActivity extends Activity implements Drive.Listener {
             for (int v = 0; v <= MAX; v += 50) {
                 double a = Math.toRadians(ang(v));
                 float rr = R - segLen - R * 0.13f;
-                c.drawText(String.valueOf(v), cx + (float) Math.cos(a) * rr, cy + (float) Math.sin(a) * rr + R * 0.024f, p);
+                c.drawText(num(v), cx + (float) Math.cos(a) * rr, cy + (float) Math.sin(a) * rr + R * 0.024f, p);
             }
 
             // --- sınır işareti
@@ -330,6 +330,15 @@ public class SpeedActivity extends Activity implements Drive.Listener {
             c.drawCircle(cx + 10, H - 18, 4, p);
         }
 
+        private final String[] nums = new String[301];
+
+        private String num(int v) {
+            if (v < 0 || v > 300) return String.valueOf(v);
+            String t = nums[v];
+            return t != null ? t : (nums[v] = String.valueOf(v));
+        }
+
+        private final android.graphics.RectF uo = new android.graphics.RectF();
         boolean navShown;
         private final android.graphics.RectF card = new android.graphics.RectF();
         private final android.graphics.Path ap = new android.graphics.Path();
@@ -423,7 +432,8 @@ public class SpeedActivity extends Activity implements Drive.Listener {
                 ap.reset();
                 ap.moveTo(cx + sg * rx, by);
                 ap.lineTo(cx + sg * rx, cy - s * 0.1f);
-                android.graphics.RectF o = new android.graphics.RectF(cx - rx, cy - s * 0.1f - rx, cx + rx, cy - s * 0.1f + rx);
+                android.graphics.RectF o = uo;
+                o.set(cx - rx, cy - s * 0.1f - rx, cx + rx, cy - s * 0.1f + rx);
                 ap.arcTo(o, 0, sg > 0 ? -180 : 180);
                 ap.lineTo(x0, cy + s * 0.1f);
                 c.drawPath(ap, p);

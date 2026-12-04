@@ -28,6 +28,44 @@ import java.util.Locale;
  */
 final class OemConsole extends LinearLayout {
 
+    // ---- çizimde nesne üretmemek için önbellek (A133'te sürüklerken çöp toplayıcı takılmasın)
+    private static final RectF TMP = new RectF();
+    private static final java.util.HashMap<Integer, PorterDuffColorFilter> TINTS = new java.util.HashMap<>();
+    private static final java.util.HashMap<String, Shader> SHADERS = new java.util.HashMap<>();
+
+    /** Sadece doğrudan çizime verilecek geçici dikdörtgen (saklama!). */
+    static RectF R(float l, float t, float r, float b) {
+        TMP.set(l, t, r, b);
+        return TMP;
+    }
+
+    static PorterDuffColorFilter tint(int col) {
+        PorterDuffColorFilter f = TINTS.get(col);
+        if (f == null) TINTS.put(col, f = new PorterDuffColorFilter(col, PorterDuff.Mode.SRC_IN));
+        return f;
+    }
+
+    static Shader lin(float x0, float y0, float x1, float y1, int c0, int c1) {
+        String k = "L" + x0 + "," + y0 + "," + x1 + "," + y1 + "," + c0 + "," + c1;
+        Shader sh = SHADERS.get(k);
+        if (sh == null) {
+            if (SHADERS.size() > 64) SHADERS.clear();
+            SHADERS.put(k, sh = new LinearGradient(x0, y0, x1, y1, c0, c1, Shader.TileMode.CLAMP));
+        }
+        return sh;
+    }
+
+    static Shader halo(float cx, float cy, float r, int col) {
+        String k = "H" + cx + "," + cy + "," + r + "," + col;
+        Shader sh = SHADERS.get(k);
+        if (sh == null) {
+            if (SHADERS.size() > 64) SHADERS.clear();
+            SHADERS.put(k, sh = new android.graphics.RadialGradient(cx, cy, r, new int[]{col, 0x00000000}, new float[]{0.75f, 1f}, Shader.TileMode.CLAMP));
+        }
+        return sh;
+    }
+
+
     static final int BG = 0xFF0A0C10;
     static final int TXT = 0xFFE8ECF2;
     static final int DIM = 0xFF808896;
@@ -104,7 +142,7 @@ final class OemConsole extends LinearLayout {
             float cx = getWidth() / 2f;
             if (isPressed()) {
                 p.setColor(0x22FFFFFF);
-                c.drawRoundRect(new RectF(dp(x, 4), dp(x, 2), getWidth() - dp(x, 4), getHeight() - dp(x, 2)), dp(x, 10), dp(x, 10), p);
+                c.drawRoundRect(R(dp(x, 4), dp(x, 2), getWidth() - dp(x, 4), getHeight() - dp(x, 2)), dp(x, 10), dp(x, 10), p);
             }
             int col = on ? ON : DIM;
             if (textOnly) {
@@ -115,7 +153,7 @@ final class OemConsole extends LinearLayout {
                 c.drawText(label, cx, getHeight() / 2f - dp(x, 2), p);
             } else {
                 int s = dp(x, 30);
-                icon.setColorFilter(new PorterDuffColorFilter(col, PorterDuff.Mode.SRC_IN));
+                icon.setColorFilter(tint(col));
                 icon.setBounds((int) cx - s / 2, dp(x, 4), (int) cx + s / 2, dp(x, 4) + s);
                 icon.draw(c);
                 p.setColor(DIM);
@@ -132,7 +170,7 @@ final class OemConsole extends LinearLayout {
             } else if (on) {
                 p.setColor(ACC);
                 float w = dp(x, 16);
-                c.drawRoundRect(new RectF(cx - w, getHeight() - dp(x, 5), cx + w, getHeight() - dp(x, 2)), dp(x, 2), dp(x, 2), p);
+                c.drawRoundRect(R(cx - w, getHeight() - dp(x, 5), cx + w, getHeight() - dp(x, 2)), dp(x, 2), dp(x, 2), p);
             }
         }
     }
@@ -169,17 +207,17 @@ final class OemConsole extends LinearLayout {
             int fill = on ? (isPressed() ? 0xFF8E1B1B : 0xFFC62828) : (isPressed() ? 0xFF2A3446 : 0xFF1C2433);
             p.setStyle(Paint.Style.FILL);
             p.setColor(fill);
-            c.drawRoundRect(new RectF(0, 0, w, h), r, r, p);
+            c.drawRoundRect(R(0, 0, w, h), r, r, p);
             if (on && !isPressed()) {
                 // üstten hafif ışık
-                p.setShader(new LinearGradient(0, 0, 0, h, 0x33FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
-                c.drawRoundRect(new RectF(0, 0, w, h / 2f), r, r, p);
+                p.setShader(lin(0, 0, 0, h, 0x33FFFFFF, 0x00FFFFFF));
+                c.drawRoundRect(R(0, 0, w, h / 2f), r, r, p);
                 p.setShader(null);
             }
             int col = on ? 0xFFFFFFFF : DIM;
             int s = dp(x, 26);
             if (icon != null) {
-                icon.setColorFilter(new PorterDuffColorFilter(col, PorterDuff.Mode.SRC_IN));
+                icon.setColorFilter(tint(col));
                 icon.setBounds((int) (w - s) / 2, dp(x, 9), (int) (w + s) / 2, dp(x, 9) + s);
                 icon.draw(c);
             }
@@ -249,7 +287,7 @@ final class OemConsole extends LinearLayout {
                 if (sel || i == pressed) {
                     p.setStyle(Paint.Style.FILL);
                     p.setColor(sel ? SEL : 0x22FFFFFF);
-                    c.drawRoundRect(new RectF(x0 + dp(x, 3), dp(x, 3), x0 + cw - dp(x, 3), h - dp(x, 3)), dp(x, 10), dp(x, 10), p);
+                    c.drawRoundRect(R(x0 + dp(x, 3), dp(x, 3), x0 + cw - dp(x, 3), h - dp(x, 3)), dp(x, 10), dp(x, 10), p);
                 }
                 if (i > 0 && i != active && i - 1 != active) {
                     p.setStyle(Paint.Style.STROKE);
@@ -336,11 +374,11 @@ final class OemConsole extends LinearLayout {
             int tc = on && v >= 16 ? Console.tempColor(v) : 0xFF555B66;
             // dış hale
             p.setStyle(Paint.Style.FILL);
-            p.setShader(new android.graphics.RadialGradient(cx, cy, rad + dp(x, 8), new int[]{(tc & 0x00FFFFFF) | 0x55000000, 0x00000000}, new float[]{0.75f, 1f}, Shader.TileMode.CLAMP));
+            p.setShader(halo(cx, cy, rad + dp(x, 8), (tc & 0x00FFFFFF) | 0x55000000));
             c.drawCircle(cx, cy, rad + dp(x, 8), p);
             p.setShader(null);
             // metal kenar
-            p.setShader(new LinearGradient(0, cy - rad, 0, cy + rad, 0xFF6A7280, 0xFF2A2F38, Shader.TileMode.CLAMP));
+            p.setShader(lin(0, cy - rad, 0, cy + rad, 0xFF6A7280, 0xFF2A2F38));
             c.drawCircle(cx, cy, rad, p);
             p.setShader(null);
             p.setColor(0xFF16191F);
@@ -363,7 +401,7 @@ final class OemConsole extends LinearLayout {
             // cam iç yüz
             p.setStyle(Paint.Style.FILL);
             float ir = rad - dp(x, 17);
-            p.setShader(new LinearGradient(0, cy - ir, 0, cy + ir, 0xFF232833, 0xFF0E1015, Shader.TileMode.CLAMP));
+            p.setShader(lin(0, cy - ir, 0, cy + ir, 0xFF232833, 0xFF0E1015));
             c.drawCircle(cx, cy, ir, p);
             p.setShader(null);
             // değer
@@ -438,14 +476,14 @@ final class OemConsole extends LinearLayout {
             int shown = drag > 0 ? drag : level;
             p.setStyle(Paint.Style.FILL);
             p.setColor(0xFF323844);
-            c.drawRoundRect(new RectF(xFor(1), cy - dp(x, 2), xFor(Console.FAN_MAX), cy + dp(x, 2)), dp(x, 2), dp(x, 2), p);
+            c.drawRoundRect(R(xFor(1), cy - dp(x, 2), xFor(Console.FAN_MAX), cy + dp(x, 2)), dp(x, 2), dp(x, 2), p);
             for (int i = 1; i <= Console.FAN_MAX; i++) {
                 p.setColor(0xFF505866);
                 c.drawCircle(xFor(i), cy, dp(x, 3), p);
             }
             if (on && shown > 0) {
                 p.setColor(ACC);
-                c.drawRoundRect(new RectF(xFor(1), cy - dp(x, 2), xFor(shown), cy + dp(x, 2)), dp(x, 2), dp(x, 2), p);
+                c.drawRoundRect(R(xFor(1), cy - dp(x, 2), xFor(shown), cy + dp(x, 2)), dp(x, 2), dp(x, 2), p);
                 p.setColor(ON);
                 c.drawCircle(xFor(shown), cy, dp(x, 12), p);
                 p.setColor(ACC);
@@ -547,7 +585,7 @@ final class OemConsole extends LinearLayout {
         fanLevel.setGravity(Gravity.CENTER_VERTICAL);
         Drawable fi = icon(c, "ic_fan");
         if (fi != null) {
-            fi.setColorFilter(new PorterDuffColorFilter(DIM, PorterDuff.Mode.SRC_IN));
+            fi.setColorFilter(tint(DIM));
             fi.setBounds(0, 0, dp(c, 26), dp(c, 26));
             fanLevel.setCompoundDrawables(fi, null, null, null);
             fanLevel.setCompoundDrawablePadding(dp(c, 10));

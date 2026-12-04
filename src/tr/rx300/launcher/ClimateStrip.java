@@ -195,7 +195,7 @@ final class ClimateStrip extends LinearLayout {
 
         void set(boolean v) {
             on = v;
-            icon.setColorFilter(new PorterDuffColorFilter(on ? ON : OFF, PorterDuff.Mode.SRC_IN));
+            icon.setColorFilter(OemConsole.tint(on ? ON : OFF));
             setBackground(pressable(on ? ON_BG : BTN, dp(20)));
             invalidate();
         }
@@ -233,7 +233,7 @@ final class ClimateStrip extends LinearLayout {
         protected void onDraw(Canvas c) {
             float h = getHeight(), w = getWidth();
             int is = dp(26);
-            icon.setColorFilter(new PorterDuffColorFilter(power && level > 0 ? ON : OFF, PorterDuff.Mode.SRC_IN));
+            icon.setColorFilter(OemConsole.tint(power && level > 0 ? ON : OFF));
             icon.setBounds(0, (int) (h - is) / 2, is, (int) (h + is) / 2);
             icon.draw(c);
             float x0 = is + dp(10), gap = dp(4);
