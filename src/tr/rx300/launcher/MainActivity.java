@@ -1271,67 +1271,6 @@ public class MainActivity extends Activity {
         overlaysVisible(false);
     }
 
-    /** Haritanın sol altındaki genişlet / daralt düğmesi. */
-    static final class ExpandBtn extends View {
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF r = new RectF();
-        private boolean expanded;
-
-        ExpandBtn(Context c) {
-            super(c);
-            setClickable(true);
-            setContentDescription("Haritayı genişlet");
-        }
-
-        void setExpanded(boolean e) {
-            expanded = e;
-            setContentDescription(e ? "Klimayı göster" : "Haritayı genişlet");
-            invalidate();
-        }
-
-        @Override
-        protected void drawableStateChanged() {
-            super.drawableStateChanged();
-            invalidate();
-        }
-
-        @Override
-        protected void onDraw(Canvas c) {
-            float w = getWidth(), h = getHeight(), d = getResources().getDisplayMetrics().density;
-            r.set(d, d, w - d, h - d);
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(isPressed() ? 0xF0303C4E : 0xE01A212B);
-            c.drawRoundRect(r, 12 * d, 12 * d, p);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(d);
-            p.setColor(0x40FFFFFF);
-            c.drawRoundRect(r, 12 * d, 12 * d, p);
-            p.setColor(0xFFF2F5F8);
-            p.setStrokeWidth(2.4f * d);
-            p.setStrokeCap(Paint.Cap.ROUND);
-            float x0 = w * 0.27f, y0 = h * 0.27f, s = w * 0.46f;
-            if (!expanded) {
-                // dışa bakan oklar: haritayı büyüt
-                line(c, x0, y0, s, 0.12f, 0.88f, 0.88f, 0.12f);
-                line(c, x0, y0, s, 0.88f, 0.12f, 0.52f, 0.12f);
-                line(c, x0, y0, s, 0.88f, 0.12f, 0.88f, 0.48f);
-                line(c, x0, y0, s, 0.12f, 0.88f, 0.48f, 0.88f);
-                line(c, x0, y0, s, 0.12f, 0.88f, 0.12f, 0.52f);
-            } else {
-                // içe bakan oklar: klimayı geri getir
-                line(c, x0, y0, s, 1.0f, 0.0f, 0.6f, 0.4f);
-                line(c, x0, y0, s, 0.6f, 0.4f, 0.6f, 0.12f);
-                line(c, x0, y0, s, 0.6f, 0.4f, 0.88f, 0.4f);
-                line(c, x0, y0, s, 0.0f, 1.0f, 0.4f, 0.6f);
-                line(c, x0, y0, s, 0.4f, 0.6f, 0.4f, 0.88f);
-                line(c, x0, y0, s, 0.4f, 0.6f, 0.12f, 0.6f);
-            }
-        }
-
-        private void line(Canvas c, float x0, float y0, float s, float ax, float ay, float bx, float by) {
-            c.drawLine(x0 + ax * s, y0 + ay * s, x0 + bx * s, y0 + by * s, p);
-        }
-    }
 
     /** Kalkış tablosu satırı: 01  EV  adres  → */
     private View destRow(String no, String name, String addr, final String key, boolean first) {
@@ -1771,34 +1710,6 @@ public class MainActivity extends Activity {
         voltBar.set(v);
     }
 
-    /** 11-15 V aralığını gösteren ince bar. 12.4 V altı ve 15 V üstü kırmızı. */
-    static class VoltBar extends View {
-        private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF r = new RectF();
-        private float v = 12.6f;
-
-        VoltBar(Context c) {
-            super(c);
-            track.setColor(0xFF2A261C);
-        }
-
-        void set(float volts) {
-            v = volts;
-            invalidate();
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            float w = getWidth(), h = getHeight(), rad = h / 2f;
-            r.set(0, 0, w, h);
-            canvas.drawRoundRect(r, rad, rad, track);
-            float f = Math.max(0f, Math.min(1f, (v - 11f) / 4f));
-            fill.setColor((v < 12.4f || v > 15f) ? 0xFFD0664E : GOLD);
-            r.set(0, 0, Math.max(h, w * f), h);
-            canvas.drawRoundRect(r, rad, rad, fill);
-        }
-    }
 
     @Override
     protected void onDestroy() {
