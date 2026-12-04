@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="tr.rx300.launcher" android:versionCode="85" android:versionName="85.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="tr.rx300.launcher" android:versionCode="86" android:versionName="86.0">
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>

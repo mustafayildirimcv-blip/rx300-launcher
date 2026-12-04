@@ -156,10 +156,7 @@ public final class ParkActivity extends Activity {
     }
 
     static double dist(double la1, double lo1, double la2, double lo2) {
-        double r = 6371, dLa = Math.toRadians(la2 - la1), dLo = Math.toRadians(lo2 - lo1);
-        double a = Math.sin(dLa / 2) * Math.sin(dLa / 2)
-                + Math.cos(Math.toRadians(la1)) * Math.cos(Math.toRadians(la2)) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
-        return r * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return ParkData.dist(la1, lo1, la2, lo2);
     }
 
     private void render() {

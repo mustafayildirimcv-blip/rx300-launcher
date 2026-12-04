@@ -159,6 +159,42 @@ final class ParkData {
             {2, "ROSSMANN Pasing Arcaden", "Pasinger Bahnhofsplatz 5, 81241 München", "60 dk ücretsiz", 48.14940, 11.46220},
     };
 
+    /** Sesli "park" için sıra: önce ücretsiz (mağaza), sonra P+R, sonra ücretli. */
+    static final int[] PRIORITY = {SHOP, PR, PAID};
+    /** Bir kademede en yakın yer bu mesafeden uzaksa sonraki kademeye geçilir (km). */
+    static final double TIER_MAX_KM = 10;
+
+    /** Önceliğe göre seçilen park yeri; hiçbiri {@link #TIER_MAX_KM} içinde değilse en yakını. */
+    static Object[] best(double lat, double lon) {
+        Object[] any = null;
+        double anyD = Double.MAX_VALUE;
+        for (int type : PRIORITY) {
+            Object[] bestRow = null;
+            double bd = Double.MAX_VALUE;
+            for (Object[] r : ROWS) {
+                double d = dist(lat, lon, (Double) r[4], (Double) r[5]);
+                if (d < anyD) {
+                    anyD = d;
+                    any = r;
+                }
+                if ((Integer) r[0] == type && d < bd) {
+                    bd = d;
+                    bestRow = r;
+                }
+            }
+            if (bestRow != null && bd <= TIER_MAX_KM) return bestRow;
+        }
+        return any;
+    }
+
+    /** İki nokta arası kuş uçuşu mesafe (km). */
+    static double dist(double la1, double lo1, double la2, double lo2) {
+        double r = 6371, dLa = Math.toRadians(la2 - la1), dLo = Math.toRadians(lo2 - lo1);
+        double a = Math.sin(dLa / 2) * Math.sin(dLa / 2)
+                + Math.cos(Math.toRadians(la1)) * Math.cos(Math.toRadians(la2)) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
+        return r * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
     private ParkData() {
     }
 }
