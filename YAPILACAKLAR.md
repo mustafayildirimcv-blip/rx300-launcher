@@ -103,3 +103,4 @@ Son güncelleme: 3 Aralık 2026 (gece) · Güncel sürüm: v71
 - Radyo geri açma: bu araç tipinde CAN servisi kaynak 14'ü araca iletmiyor (toyota_crown_12/xinchi onCanSourceChange 14 → boş). Radyo ekranı kısa açılıp ana ekrana dönülüyor.
 - [ ] Ünite varsayılan ses %75 — ayar anahtarı bekleniyor
 - v88: OSM'den 1043 ücretsiz herkese açık otopark eklendi (res/raw/park_osm.txt; 200'ünde süre etiketi var, 843'ünde levhaya bak). Öncelikte ücretsiz marketlerle aynı kademe. Kaynak: oberbayern-261201.osm.pbf, Münih 40 km. Adlar en yakın önemli yerden türetildi ("P · Schloss Dachau").
+- v89: Kullanıcının park dosyası güvenilmez çıktı (merkez Lidl'da otopark yok; 56 marketin 21'i OSM'de konumunda yok). Hepsi OSM'den yeniden kuruldu: 546 market müşteri otoparkı (access=customers, mağazaya ≤80 m), 500 ücretsiz herkese açık (şarj/engelli/yol kenarı/<5 araç/bisiklet vb. hariç), 209 P+R, 38 OSM ile doğrulanmış ücretli. Kesinlik yerinde levhada.

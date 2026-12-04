@@ -52,7 +52,7 @@ public class ParkActivity extends Activity {
 
     /** OSM ücretsiz otopark listesini (res/raw/park_osm.txt) bir kez yükle. */
     static void ensureData(android.content.Context c) {
-        if (ParkData.all() != ParkData.ROWS) return;
+        if (ParkData.all().length > 0) return;
         try {
             int id = c.getResources().getIdentifier("park_osm", "raw", c.getPackageName());
             if (id != 0) ParkData.load(c.getResources().openRawResource(id));

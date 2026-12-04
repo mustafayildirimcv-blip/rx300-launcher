@@ -1,60 +1,57 @@
 package tr.rx300.launcher;
 
-/** Sesli "park": önce ücretsiz (mağaza), sonra P+R, sonra ücretli. */
+/** Park verisi (OpenStreetMap) ve sesli "park" sırası: önce ücretsiz, sonra P+R, sonra ücretli. */
 final class ParkDataTest {
     static void run() throws Exception {
-        // Oberschleißheim istasyonu: P+R 0 m, ama 1 km'de ücretsiz mağaza otoparkı var → mağaza seçilmeli
-        Object[] r = ParkData.best(48.2546, 11.5542);
-        Check.eq("park: yakında ücretsiz varsa o", ParkData.rank((Integer) r[0]), 0);
-        Check.ok("park: seçilen Oberschleißheim'da", ((String) r[2]).contains("Oberschleißheim"));
-
-        // Marienplatz: şehir merkezinde mağaza (Lidl Elisenhof ~1 km) var → yine mağaza
-        Check.eq("park: merkez → ücretsiz", ParkData.rank((Integer) ParkData.best(48.1374, 11.5755)[0]), 0);
-
-        // Nürnberg: hiçbir kademe 10 km içinde değil → en yakın herhangi biri (çökmez, null değil)
-        Object[] far = ParkData.best(49.4521, 11.0767);
-        Check.ok("park: uzakta yine bir sonuç", far != null);
-
-        // mesafe: Marienplatz → Stachus ~0,6 km
-        double d = ParkData.dist(48.1374, 11.5755, 48.1390, 11.5660);
-        Check.ok("park: mesafe hesabı (" + d + ")", d > 0.5 && d < 0.9);
-
-        // ilk 3: Oberschleißheim'da üçü de ücretsiz, yakından uzağa; ilki best() ile aynı
-        java.util.List<Object[]> t3 = ParkData.top(48.2546, 11.5542, 3);
-        Check.eq("park ilk3: 3 sonuç", t3.size(), 3);
-        Check.ok("park ilk3: ilki best() ile aynı", t3.get(0) == ParkData.best(48.2546, 11.5542));
-        boolean sorted = true;
-        for (int i = 1; i < 3; i++) {
-            double a = ParkData.dist(48.2546, 11.5542, (Double) t3.get(i - 1)[4], (Double) t3.get(i - 1)[5]);
-            double b = ParkData.dist(48.2546, 11.5542, (Double) t3.get(i)[4], (Double) t3.get(i)[5]);
-            if ((Integer) t3.get(i)[0] == (Integer) t3.get(i - 1)[0] && b < a) sorted = false;
-        }
-        Check.ok("park ilk3: aynı türde yakından uzağa", sorted);
-
-        // OSM ücretsiz otoparklar (res/raw/park_osm.txt)
         java.io.File f = new java.io.File("app/res/raw/park_osm.txt");
-        Check.ok("park osm: dosya var", f.isFile());
+        Check.ok("park: veri dosyası var", f.isFile());
+        Check.eq("park: yüklenmeden önce boş", ParkData.all().length, 0);
         ParkData.load(new java.io.FileInputStream(f));
-        Check.ok("park osm: 1000+ yer eklendi (" + ParkData.all().length + ")", ParkData.all().length > 1100);
-        // Schloss Dachau önünde: ilk 3'te saray otoparkı
+        Object[][] all = ParkData.all();
+        Check.ok("park: 1000+ yer (" + all.length + ")", all.length > 1000);
+
+        int[] n = new int[4];
+        int bad = 0;
+        for (Object[] x : all) {
+            int t = (Integer) x[0];
+            double la = (Double) x[4], lo = (Double) x[5];
+            if (t < 0 || t > 3 || ((String) x[1]).isEmpty() || ParkData.dist(48.1374, 11.5755, la, lo) > 40.5) bad++;
+            else n[t]++;
+        }
+        Check.eq("park: bozuk ya da 40 km dışı satır yok", bad, 0);
+        Check.ok("park: dört türün hepsi var", n[0] > 0 && n[1] > 0 && n[2] > 0 && n[3] > 0);
+
+        // Kullanıcının bulduğu hata: dosyadaki "Lidl Maxvorstadt (Elisenhof)" noktasında müşteri otoparkı yok.
+        // OSM'de 300 m içinde hiçbir mağaza müşteri otoparkı olmamalı.
+        boolean lidlCenter = false;
+        for (Object[] x : all)
+            if ((Integer) x[0] == ParkData.SHOP && ParkData.dist(48.1412, 11.5618, (Double) x[4], (Double) x[5]) < 0.3) lidlCenter = true;
+        Check.ok("park: merkezdeki sahte Lidl otoparkı yok", !lidlCenter);
+
+        // Schloss Dachau önünde: ilk 3'te saray otoparkı, ilki ücretsiz
         boolean schloss = false;
         for (Object[] x : ParkData.top(48.2584, 11.4330, 3)) if (((String) x[1]).contains("Schloss Dachau")) schloss = true;
-        Check.ok("park osm: Schloss Dachau ilk 3'te", schloss);
-        Check.eq("park osm: Schloss Dachau'da ilk ücretsiz", ParkData.rank((Integer) ParkData.best(48.2584, 11.4330)[0]), 0);
-        int badOsm = 0;
-        for (Object[] x : ParkData.all()) {
-            double la = (Double) x[4], lo = (Double) x[5];
-            if (((String) x[1]).isEmpty() || la < 47.7 || la > 48.6 || lo < 11.0 || lo > 12.1) badOsm++;
-        }
-        Check.eq("park osm: bozuk satır yok", badOsm, 0);
+        Check.ok("park: Schloss Dachau ilk 3'te", schloss);
+        Check.eq("park: Schloss Dachau'da ilk ücretsiz", ParkData.rank((Integer) ParkData.best(48.2584, 11.4330)[0]), 0);
 
-        // veri bütünlüğü: her satırda tür, ad, adres, kural, enlem, boylam; koordinatlar Münih bölgesinde
-        int bad = 0;
-        for (Object[] x : ParkData.ROWS) {
-            double la = (Double) x[4], lo = (Double) x[5];
-            if (x.length != 6 || ((String) x[1]).isEmpty() || la < 47.9 || la > 48.4 || lo < 11.2 || lo > 11.9) bad++;
+        // ilk 3 öncelik sırasında: kademe azalmaz, aynı kademede yakından uzağa
+        double la0 = 48.2546, lo0 = 11.5542;
+        java.util.List<Object[]> t3 = ParkData.top(la0, lo0, 3);
+        Check.eq("park ilk3: 3 sonuç", t3.size(), 3);
+        boolean ordered = true;
+        for (int i = 1; i < 3; i++) {
+            int ra = ParkData.rank((Integer) t3.get(i - 1)[0]), rb = ParkData.rank((Integer) t3.get(i)[0]);
+            double a = ParkData.dist(la0, lo0, (Double) t3.get(i - 1)[4], (Double) t3.get(i - 1)[5]);
+            double b = ParkData.dist(la0, lo0, (Double) t3.get(i)[4], (Double) t3.get(i)[5]);
+            if (rb < ra || (ra == rb && b < a)) ordered = false;
         }
-        Check.eq("park: 152 satır", ParkData.ROWS.length, 152);
-        Check.eq("park: bozuk satır yok", bad, 0);
+        Check.ok("park ilk3: öncelik ve mesafe sırası", ordered);
+        Check.eq("park: Oberschleißheim'da ilk ücretsiz", ParkData.rank((Integer) t3.get(0)[0]), 0);
+
+        // uzakta (Nürnberg) çökmez, yine bir sonuç verir
+        Check.ok("park: uzakta yine bir sonuç", ParkData.best(49.4521, 11.0767) != null);
+
+        double d = ParkData.dist(48.1374, 11.5755, 48.1390, 11.5660);
+        Check.ok("park: mesafe hesabı (" + d + ")", d > 0.5 && d < 0.9);
     }
 }
