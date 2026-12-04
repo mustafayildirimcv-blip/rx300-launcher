@@ -241,29 +241,17 @@ public class MainActivity extends Activity {
         oem = new OemConsole(this);
         ov.panelBox.addView(oem, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(Dims.CLIMATE_H)));
         ov.panelH = dp(Dims.CLIMATE_H) + Math.max(1, dp(1));
-        ov.expBtn = new ExpandBtn(this);
-        ov.expBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                ov.setPanel(!ov.panelShown, true);
-            }
-        });
         ov.overlayMode = ov.canOverlay();
         if (ov.overlayMode) {
             ov.addOverlays();
         } else {
             outer.addView(ov.panelBox, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ov.panelH));
-            FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(dp(Dims.EXPAND_BTN), dp(Dims.EXPAND_BTN), Gravity.BOTTOM | Gravity.LEFT);
-            bp.leftMargin = dp(12);
-            bp.bottomMargin = dp(12);
-            ov.navHolder.addView(ov.expBtn, bp);
             // pencere izni yoksa (telefon): Nereye? çubuğu haritanın sol üstünde, düzen içinde
             FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(dp(Dims.SEARCH_W), dp(Dims.SEARCH_H), Gravity.TOP | Gravity.LEFT);
             slp.leftMargin = dp(16);
             slp.topMargin = dp(16);
             ov.navHolder.addView(ov.searchPill(), slp);
         }
-        handler.postDelayed(ov.autoHide, 60000);
         handler.postDelayed(ov.autoPlay, 10000);
         // araç açılınca Spotify kaldığı yerden çalar // ilk 1 dakikadan sonra klima kendiliğinden gizlenir
 
@@ -661,8 +649,6 @@ public class MainActivity extends Activity {
         // ana ekran görünürken çalışan zamanlayıcılar (arka planda boşuna uyanmasın)
         handler.removeCallbacks(alerts.blinkTick);
         handler.post(alerts.blinkTick);
-        handler.removeCallbacks(ov.musTick);
-        handler.post(ov.musTick);
         ov.overlaysVisible(true);
     }
 
@@ -670,7 +656,6 @@ public class MainActivity extends Activity {
     protected void onStop() {
         super.onStop();
         handler.removeCallbacks(alerts.blinkTick);
-        handler.removeCallbacks(ov.musTick);
         ov.overlaysVisible(false);
     }
 
@@ -1032,8 +1017,6 @@ public class MainActivity extends Activity {
         if (ov.overlaysUp) {
             try {
                 ov.wm.removeView(ov.panelBox);
-                ov.wm.removeView(ov.expBtn);
-                if (ov.musBar != null) ov.wm.removeView(ov.musBar);
                 if (ov.srchBar != null) ov.wm.removeView(ov.srchBar);
             } catch (Throwable ignored) {
                 RxLog.w(ignored);

@@ -17,6 +17,8 @@ final class VoiceCmdTest {
         k("klimayı kapat", "CLIMATE_OFF");
         k("havalandırmayı çalıştır", "CLIMATE_ON");
         k("hepsini kapat", "CLIMATE_OFF");
+        k("kapat", "CLIMATE_OFF");
+        k("Kapat", "CLIMATE_OFF");
         k("otomatik", "AUTO");
         k("buğu", "DEFOG");
         k("cam buğulandı terledi", "DEFOG");

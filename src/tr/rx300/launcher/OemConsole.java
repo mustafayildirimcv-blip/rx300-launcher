@@ -731,7 +731,8 @@ final class OemConsole extends LinearLayout {
         return -1;
     }
 
-    private void modeTo(final int target) {
+    /** Hava yönünü seç: 0 YÜZ, 1 YÜZ+AYAK, 2 AYAK, 3 AYAK+CAM. */
+    void modeTo(final int target) {
         final Object tok = "M";
         h.removeCallbacksAndMessages(tok);
         h.postAtTime(new Runnable() {

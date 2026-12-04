@@ -146,6 +146,9 @@ final class VoiceCmd {
             return new VoiceCmd(Kind.CLIMATE_ON, 0);
         }
         if (off && has(s, "hepsini", "her şeyi")) return new VoiceCmd(Kind.CLIMATE_OFF, 0);
+        // tek başına "kapat" = klimayı kapat
+        String t = s.trim();
+        if (t.equals("kapat") || t.equals("kapa") || t.equals("kapat kapat")) return new VoiceCmd(Kind.CLIMATE_OFF, 0);
         if (on && has(s, "hepsini")) return new VoiceCmd(Kind.CLIMATE_ON, 0);
         return null;
     }

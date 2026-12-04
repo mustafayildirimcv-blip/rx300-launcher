@@ -191,6 +191,13 @@ final class NavLauncher {
         int[] xy = new int[2];
         a.navCard.getLocationOnScreen(xy);
         android.graphics.Rect r = new android.graphics.Rect(xy[0], xy[1], xy[0] + a.navCard.getWidth(), xy[1] + a.navCard.getHeight());
+        // klima paneli hep açık ve haritanın altına biniyor: haritayı panelin üstünde bitir (araç işareti görünür kalsın)
+        if (a.ov.overlaysUp && a.ov.panelShown) {
+            android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
+            a.getWindowManager().getDefaultDisplay().getRealMetrics(dm);
+            int top = dm.heightPixels - a.ov.panelH - a.dp(Dims.MAP_MARGIN);
+            if (top > r.top + a.dp(120)) r.bottom = Math.min(r.bottom, top);
+        }
         android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
         o.setLaunchBounds(r);
         try {

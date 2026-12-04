@@ -345,6 +345,20 @@ final class VoiceController {
                 });
                 return;
             case CLIMATE_ON:
+                if (a.climate == null) {
+                    say("Klimaya bağlanılamadı");
+                    return;
+                }
+                say(pw ? "Klima yüze" : "Klima açık, yüze");
+                if (!pw) a.climate.send(Climate.AUTO, 0);
+                // yön: YÜZ (MODE düğmesine istenen moda gelene kadar basar)
+                a.handler.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (a.oem != null) a.oem.modeTo(0);
+                    }
+                }, pw ? 0 : 1500);
+                return;
             case AUTO:
                 if (pw && st.auto) {
                     say("Klima zaten açık");

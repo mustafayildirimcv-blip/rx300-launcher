@@ -17,12 +17,6 @@ final class Dims {
     /** Haritanın üstündeki düğmelerin kenardan uzaklığı. */
     static final int FLOAT_GAP = 18;
 
-    /** Genişlet / daralt düğmesi (kare). Klima kapalıyken haritanın hız göstergesinin üstünde durur. */
-    static final int EXPAND_BTN = 56, EXPAND_X = 20, EXPAND_Y_HIDDEN = 142;
-
-    /** Müzik kapsülü: haritanın hız göstergesi ile varış kartı arasında, alttan. */
-    static final int MUSIC_W = 176, MUSIC_H = 54, MUSIC_X = 146, MUSIC_Y_HIDDEN = 43;
-
     /** "Nereye?" çubuğu: haritanın sol üstü (durum çubuğu + boşluk). */
     static final int SEARCH_W = 300, SEARCH_H = 56, SEARCH_X = 24, SEARCH_Y = 72;
 }
