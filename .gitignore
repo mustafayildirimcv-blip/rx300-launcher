@@ -12,3 +12,6 @@ src/tr/rx300/launcher/Places.java
 preview/
 art/
 logo/
+# derlemede üretilenler
+app/lib/
+app/classes.dex

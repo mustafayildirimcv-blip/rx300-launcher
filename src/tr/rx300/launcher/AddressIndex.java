@@ -38,9 +38,11 @@ final class AddressIndex {
     private final long hnBase;
     private final int n;
     private final byte[] type;
-    private final String[] name, city, pc, nameN, cityN;
-    private final int[] lat, lon, hnOff;
+    private final int[] lat, lon, hnOff, keyOff, dispOff;
     private final char[] hnCnt;
+    /** Bütün kayıtların normalize anahtarları tek dizede: " ad | şehir pk \n" (ASCII). */
+    private final String keys;
+    private final byte[] disp;
 
     AddressIndex(File f) throws IOException {
         file = f;
@@ -48,35 +50,61 @@ final class AddressIndex {
         try {
             byte[] mg = new byte[4];
             in.readFully(mg);
-            if (mg[0] != 'R' || mg[1] != 'X' || mg[2] != 'A' || mg[3] != '1') throw new IOException("adres dosyası değil");
+            if (mg[0] != 'R' || mg[1] != 'X' || mg[2] != 'A' || mg[3] != '2') throw new IOException("adres dosyası eski ya da bozuk (RXA2 bekleniyor)");
             n = in.readInt();
-            int bodyLen = in.readInt();
-            hnBase = 12L + bodyLen;
+            int keyLen = in.readInt(), dispLen = in.readInt();
+            in.readInt(); // numara bloğu uzunluğu
             type = new byte[n];
-            name = new String[n];
-            city = new String[n];
-            pc = new String[n];
-            nameN = new String[n];
-            cityN = new String[n];
-            lat = new int[n];
-            lon = new int[n];
-            hnOff = new int[n];
+            in.readFully(type);
+            lat = ints(in, n);
+            lon = ints(in, n);
+            hnOff = ints(in, n);
+            byte[] hc = new byte[n * 2];
+            in.readFully(hc);
             hnCnt = new char[n];
-            for (int i = 0; i < n; i++) {
-                type[i] = in.readByte();
-                name[i] = in.readUTF();
-                city[i] = in.readUTF();
-                pc[i] = in.readUTF();
-                lat[i] = in.readInt();
-                lon[i] = in.readInt();
-                hnOff[i] = in.readInt();
-                hnCnt[i] = in.readChar();
-                nameN[i] = " " + norm(name[i]) + " ";
-                cityN[i] = " " + norm(city[i]) + " " + pc[i] + " ";
-            }
+            for (int i = 0; i < n; i++) hnCnt[i] = (char) (((hc[2 * i] & 0xFF) << 8) | (hc[2 * i + 1] & 0xFF));
+            keyOff = ints(in, n + 1);
+            dispOff = ints(in, n);
+            byte[] kb = new byte[keyLen];
+            in.readFully(kb);
+            keys = new String(kb, "ISO-8859-1");
+            disp = new byte[dispLen];
+            in.readFully(disp);
+            hnBase = 4 + 16 + n + 12L * n + 2L * n + 4L * (n + 1) + 4L * n + keyLen + dispLen;
         } finally {
             in.close();
         }
+    }
+
+    private static int[] ints(DataInputStream in, int c) throws IOException {
+        byte[] b = new byte[c * 4];
+        in.readFully(b);
+        int[] o = new int[c];
+        java.nio.ByteBuffer.wrap(b).asIntBuffer().get(o);
+        return o;
+    }
+
+    /** Görünen ad / şehir / posta kodu (k = 0, 1, 2), sadece sonuçlar için çözülür. */
+    private String dispField(int i, int k) {
+        int p = dispOff[i];
+        for (int j = 0; j < k; j++) while (disp[p++] != 0) ;
+        int e = p;
+        while (disp[e] != 0) e++;
+        try {
+            return new String(disp, p, e - p, "UTF-8");
+        } catch (java.io.UnsupportedEncodingException x) {
+            return "";
+        }
+    }
+
+    private int entryAt(int pos) {
+        int lo = 0, hi = n - 1;
+        while (lo < hi) {
+            int mid = (lo + hi + 1) >>> 1;
+            if (keyOff[mid] <= pos) lo = mid;
+            else hi = mid - 1;
+        }
+        return lo;
     }
 
     int size() {
@@ -146,8 +174,18 @@ final class AddressIndex {
         int[] bestS = new int[K];
         int cnt = 0;
         boolean ref = !Double.isNaN(refLat);
-        for (int i = 0; i < n; i++) {
-            String nm = nameN[i], ct = cityN[i];
+        // aday üretimi: en uzun kelime anahtarlar dizesinde aranır (83 bin kaydı tek tek gezmek yerine)
+        String anchor = words.get(0);
+        for (String w : words) if (w.length() > anchor.length()) anchor = w;
+        String pat = anchor.length() >= 3 ? anchor : " " + anchor;
+        int last = -1;
+        for (int pos = keys.indexOf(pat); pos >= 0; pos = keys.indexOf(pat, pos + 1)) {
+            int i = entryAt(pos);
+            if (i == last) continue;
+            last = i;
+            String k = keys.substring(keyOff[i], keyOff[i + 1] - 1);
+            int bar = k.indexOf(" | ");
+            String nm = k.substring(0, bar + 1), ct = k.substring(bar + 2);
             int score = 0;
             boolean ok = true;
             for (int w = 0; w < words.size(); w++) {
@@ -163,7 +201,8 @@ final class AddressIndex {
                 score += s;
             }
             if (!ok) continue;
-            if (nm.trim().equals(qn) || nm.trim().equals(first)) score += 40;
+            String nt = nm.trim();
+            if (nt.equals(qn) || nt.equals(first)) score += 40;
             if (type[i] == 2 && words.size() == 1) score += 30;
             if (type[i] == 0) score += 5;
             if (hn != null && type[i] != 0) score -= 40;
@@ -171,13 +210,12 @@ final class AddressIndex {
                 double km = dist(refLat, refLon, lat[i] / 1e6, lon[i] / 1e6);
                 score -= (int) Math.min(60, km / 2.5);
             }
-            // ilk K içinde en düşük puanlıyı değiştir
             if (cnt < K) {
                 best[cnt] = i;
                 bestS[cnt++] = score;
             } else {
                 int mi = 0;
-                for (int k = 1; k < K; k++) if (bestS[k] < bestS[mi]) mi = k;
+                for (int q2 = 1; q2 < K; q2++) if (bestS[q2] < bestS[mi]) mi = q2;
                 if (score > bestS[mi]) {
                     best[mi] = i;
                     bestS[mi] = score;
@@ -205,9 +243,8 @@ final class AddressIndex {
                     for (Hit x : numbers(raf, i, hn, sub)) if (seen.add(x.title + "|" + x.sub)) out.add(x);
                     if (out.size() >= max) break;
                 }
-                String key = name[i] + "|" + city[i] + "|" + Math.round(lat[i] / 1e4) + "," + Math.round(lon[i] / 1e4);
-                String key2 = name[i] + "|" + city[i];
-                if (seen.add(key2)) streetsOnly.add(new Hit(name[i], sub, lat[i] / 1e6, lon[i] / 1e6, type[i]));
+                String nmD = dispField(i, 0);
+                if (seen.add(nmD + "|" + dispField(i, 1))) streetsOnly.add(new Hit(nmD, sub, lat[i] / 1e6, lon[i] / 1e6, type[i]));
             }
         } catch (IOException ignored) {
         } finally {
@@ -225,7 +262,7 @@ final class AddressIndex {
     }
 
     private String place(int i) {
-        String c = city[i], p = pc[i];
+        String c = dispField(i, 1), p = dispField(i, 2);
         if (type[i] == 2) {
             String t = c.isEmpty() ? "Yerleşim" : c;
             return p.isEmpty() ? t : p + " · " + t;
@@ -241,12 +278,13 @@ final class AddressIndex {
         DataInputStream in = new DataInputStream(new BufferedInputStream(new java.io.FileInputStream(raf.getFD()), 8192));
         // FileInputStream(getFD) RandomAccessFile konumundan okur
         int c = hnCnt[i];
+        String nmD = dispField(i, 0);
         for (int k = 0; k < c; k++) {
             String num = in.readUTF();
             int la = in.readInt(), lo = in.readInt();
             String nn = num.toLowerCase(Locale.GERMAN).replace(" ", "");
-            if (nn.equals(hn)) exact.add(new Hit(name[i] + " " + num, sub, la / 1e6, lo / 1e6, 0));
-            else if (nn.startsWith(hn) && pre.size() < 4) pre.add(new Hit(name[i] + " " + num, sub, la / 1e6, lo / 1e6, 0));
+            if (nn.equals(hn)) exact.add(new Hit(nmD + " " + num, sub, la / 1e6, lo / 1e6, 0));
+            else if (nn.startsWith(hn) && pre.size() < 4) pre.add(new Hit(nmD + " " + num, sub, la / 1e6, lo / 1e6, 0));
         }
         exact.addAll(pre);
         return exact;

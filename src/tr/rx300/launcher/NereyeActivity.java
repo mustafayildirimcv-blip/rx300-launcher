@@ -36,7 +36,7 @@ import java.util.Locale;
 /** "Nereye?" — çevrimdışı adres araması. Seçilen yer Navit'e (ya da Organic Maps'e) rota olarak gönderilir. */
 public class NereyeActivity extends Activity {
 
-    static final String FILE = "adres_oberbayern.bin";
+    static final String FILE = "adres_oberbayern_v2.bin";
     private static final int BG = 0xFF0A0C10, CARD = 0xFF161B24, LINE = 0xFF2A313D, TXT = 0xFFF2F5FA, DIM = 0xFF8A93A3, ACC = 0xFF8FE9FF;
 
     private static volatile AddressIndex index;

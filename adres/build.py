@@ -54,15 +54,39 @@ for nm,segs in streets.items():
 for nm,typ,pc,la,lo in places:
     entries.append([2,nm,'' if typ!='suburb' else nearest(la,lo),pc,la,lo,[]])
 entries.sort(key=lambda e:(e[1].lower(),e[2]))
-# yaz
-out=bytearray(); hn=bytearray()
+# yaz (RXA2): normalize edilmiş arama anahtarları önceden hesaplanır, Java tarafında dize üretimi yok
+MAP={'ß':'ss','ä':'a','á':'a','à':'a','â':'a','ö':'o','ó':'o','ò':'o','ô':'o','ü':'u','ú':'u','ù':'u','û':'u','é':'e','è':'e','ê':'e','ı':'i','í':'i','î':'i','ş':'s','ç':'c','ğ':'g'}
+def norm(s):
+    # AddressIndex.norm ile birebir aynı olmalı (testte karşılaştırılıyor)
+    out=[]; sp=True
+    for ch in s:
+        c=ch.lower() if len(ch.lower())==1 else ch
+        if 'a'<=c<='z' or '0'<=c<='9': out.append(c); sp=False
+        elif c in MAP:
+            r=MAP[c]
+            out.append(r); sp=False
+        else:
+            if not sp: out.append(' ')
+            sp=True
+    o=''.join(out).strip()
+    o=o.replace('ae','a').replace('oe','o').replace('ue','u')
+    while 'ss' in o: o=o.replace('ss','s')
+    while 'strase' in o: o=o.replace('strase','str',1)
+    return o
+n=len(entries)
+typ=bytearray(); la=[];lo=[];ho=[];hc=[];ko=[];do=[]
+keys=bytearray(); disp=bytearray(); hn=bytearray()
 def U(s):
     b=s.encode('utf-8')[:65000]; return struct.pack('>H',len(b))+b
-body=bytearray()
-for t,nm,city,pc,la,lo,hl in entries:
-    body+=struct.pack('>B',t)+U(nm)+U(city)+U(pc)+struct.pack('>iiiH',round(la*1e6),round(lo*1e6),len(hn),min(len(hl),65535))
-    for h,(a,b) in hl[:65535]:
-        hn+=U(h)+struct.pack('>ii',round(a*1e6),round(b*1e6))
-f=b'RXA1'+struct.pack('>ii',len(entries),len(body))+bytes(body)+bytes(hn)
+for t,nm,city,pc,a,b,hl in entries:
+    typ.append(t); la.append(round(a*1e6)); lo.append(round(b*1e6)); ho.append(len(hn)); hc.append(min(len(hl),65535))
+    ko.append(len(keys)); keys+=(' %s | %s %s \n'%(norm(nm),norm(city),pc)).encode('ascii')
+    do.append(len(disp)); disp+=(nm+'\0'+city+'\0'+pc+'\0').encode('utf-8')
+    for h,(x,y) in hl[:65535]:
+        hn+=U(h)+struct.pack('>ii',round(x*1e6),round(y*1e6))
+ko.append(len(keys))
+hdr=b'RXA2'+struct.pack('>iiii',n,len(keys),len(disp),len(hn))
+body=bytes(typ)+struct.pack('>%di'%n,*la)+struct.pack('>%di'%n,*lo)+struct.pack('>%di'%n,*ho)+struct.pack('>%dH'%n,*hc)+struct.pack('>%di'%(n+1),*ko)+struct.pack('>%di'%n,*do)
+f=hdr+body+bytes(keys)+bytes(disp)+bytes(hn)
 open(sys.argv[1],'wb').write(f)
-print('kayıt',len(entries),'adressiz sokak',n2,'numara',sum(len(e[6]) for e in entries),'boyut MB',round(len(f)/1e6,1))
+print('kayıt',n,'boyut MB',round(len(f)/1e6,1),'anahtar MB',round(len(keys)/1e6,1))
