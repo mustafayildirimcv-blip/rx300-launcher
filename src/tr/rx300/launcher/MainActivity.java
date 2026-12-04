@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
+    final DriveAlerts alerts = new DriveAlerts(this);
     final NavLauncher nav = new NavLauncher(this);
     final VoiceController voice = new VoiceController(this);
     final HomeOverlays ov = new HomeOverlays(this);
@@ -289,11 +290,11 @@ public class MainActivity extends Activity {
         oem.badge.setOnLongClickListener(new View.OnLongClickListener() {
             @Override
             public boolean onLongClick(View v) {
-                radarDialog();
+                alerts.radarDialog();
                 return true;
             }
         });
-        Drive.get(this).add(driveL);
+        Drive.get(this).add(alerts.driveL);
         try {
             getApplicationContext().registerReceiver(voice.wheelKey, new android.content.IntentFilter("com.nwd.action.ACTION_KEY_VALUE"));
         } catch (Throwable t) {
@@ -467,135 +468,6 @@ public class MainActivity extends Activity {
         public void onProviderDisabled(String p) {
         }
     };
-
-    // ---------------------------------------------------------------- yol, hız sınırı, radar
-    private double lastCamWarned = -1;
-    private int camStage;
-    private android.media.ToneGenerator tone;
-
-    private boolean radarOn() {
-        return prefs.getBoolean("radar", false);
-    }
-
-    private final Drive.Listener driveL = new Drive.Listener() {
-        @Override
-        public void onDrive(Drive d) {
-            showRoad(d.road, (int) Math.round(d.kmh));
-            tunnelMode(d);
-        }
-    };
-
-    // ---------------------------------------------------------------- tünel modu
-    private boolean tunnelAuto;
-    private long tunnelLastIn, tunnelSentAt;
-
-    /** Tünele girince iç havaya geçer, çıktıktan 30 sn sonra dış havaya döner (sadece kendisi açtıysa). */
-    private void tunnelMode(Drive d) {
-        if (climate == null || macro == null || macro.busy()) return;
-        Climate.State st = climate.last;
-        if (st == null || !st.valid || !st.power) {
-            tunnelAuto = false;
-            return;
-        }
-        long now = System.currentTimeMillis();
-        boolean in = d.road != null && d.road.tunnel && d.kmh > 15;
-        if (tunnelAuto && !st.recirc && now - tunnelSentAt > 4000) {
-            tunnelAuto = false; // sürücü elle dış havaya aldı
-            return;
-        }
-        if (in) {
-            tunnelLastIn = now;
-            if (!tunnelAuto && !st.recirc && now - tunnelSentAt > 4000) {
-                climate.send(Climate.RECIRC, 0);
-                tunnelAuto = true;
-                tunnelSentAt = now;
-                android.util.Log.i("RXYOL", "tünel: iç hava açıldı");
-            }
-        } else if (tunnelAuto && now - tunnelLastIn > 30000) {
-            if (st.recirc) climate.send(Climate.RECIRC, 0);
-            tunnelAuto = false;
-            tunnelSentAt = now;
-            android.util.Log.i("RXYOL", "tünel: dış havaya dönüldü");
-        }
-    }
-
-    private void showRoad(RoadIndex.Result r, int kmh) {
-        if (oem == null || oem.badge == null) return;
-        if (r == null) {
-            oem.badge.set(-1, false, false, kmh);
-            oem.roadInfo.set("", "", OemConsole.DIM);
-            return;
-        }
-        oem.badge.set(r.limit, r.estimated, r.conditional, kmh);
-        String info = "";
-        int col = OemConsole.DIM;
-        if (r.camDist >= 0) {
-            info = "RADAR " + (int) (Math.round(r.camDist / 10.0) * 10) + " m" + (r.camLimit > 0 && r.camLimit < 255 ? " · " + r.camLimit : "");
-            col = RoadViews.AMBER;
-            if (lastCamWarned < 0 || r.camDist > lastCamWarned + 200) {
-                // yeni radar: hemen bip + sesli uyarı
-                beep();
-                voice.say("Radar, " + (int) (Math.round(r.camDist / 50.0) * 50) + " metre" + (r.camLimit > 0 && r.camLimit < 255 ? ", sınır " + r.camLimit : ""));
-                camStage = 1;
-            } else if (camStage == 1 && r.camDist < 300) {
-                beep();
-                handler.postDelayed(new Runnable() {
-                    @Override
-                    public void run() {
-                        beep();
-                    }
-                }, 400);
-                camStage = 2;
-            }
-            lastCamWarned = r.camDist;
-        } else {
-            lastCamWarned = -1;
-            if (r.nextLimit > 0) {
-                info = (int) (Math.round(r.nextDist / 50.0) * 50) + " m → " + (r.nextLimit == 255 ? "sınırsız" : String.valueOf(r.nextLimit));
-                col = r.nextLimit < r.limit || r.limit == 255 ? RoadViews.AMBER : OemConsole.ACC;
-            } else if (r.tunnel) {
-                info = "TÜNEL";
-            } else if (r.conditional) {
-                info = "saatli sınır";
-                col = RoadViews.AMBER;
-            }
-        }
-        oem.roadInfo.set(r.label(), info, col);
-    }
-
-    private void beep() {
-        try {
-            if (tone == null) tone = new android.media.ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION, 80);
-            tone.startTone(android.media.ToneGenerator.TONE_PROP_BEEP2, 300);
-        } catch (Throwable ignored) {
-            RxLog.w(ignored);
-        }
-    }
-
-    private final Runnable blinkTick = new Runnable() {
-        @Override
-        public void run() {
-            if (oem != null && oem.badge != null) oem.badge.tick();
-            handler.postDelayed(this, 500);
-        }
-    };
-
-    private void radarDialog() {
-        final boolean on = radarOn();
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Radar uyarısı")
-                .setMessage("Sabit radarlar OpenStreetMap verisinden gelir ve eksik olabilir.\n\n"
-                        + "Almanya'da sürüş sırasında radar uyarısı veren bir uygulamayı çalıştırmak StVO §23 (1c) ile yasaktır; "
-                        + "para cezası ve ceza puanı riski sana aittir.\n\nŞu an: " + (on ? "AÇIK" : "KAPALI"))
-                .setPositiveButton(on ? "Kapat" : "Aç", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface d, int w) {
-                        prefs.edit().putBoolean("radar", !on).apply();
-                    }
-                })
-                .setNegativeButton("Vazgeç", null)
-                .show();
-    }
 
     private void startGps() {
         try {
@@ -787,8 +659,8 @@ public class MainActivity extends Activity {
     protected void onStart() {
         super.onStart();
         // ana ekran görünürken çalışan zamanlayıcılar (arka planda boşuna uyanmasın)
-        handler.removeCallbacks(blinkTick);
-        handler.post(blinkTick);
+        handler.removeCallbacks(alerts.blinkTick);
+        handler.post(alerts.blinkTick);
         handler.removeCallbacks(ov.musTick);
         handler.post(ov.musTick);
         ov.overlaysVisible(true);
@@ -797,7 +669,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onStop() {
         super.onStop();
-        handler.removeCallbacks(blinkTick);
+        handler.removeCallbacks(alerts.blinkTick);
         handler.removeCallbacks(ov.musTick);
         ov.overlaysVisible(false);
     }
@@ -1169,7 +1041,7 @@ public class MainActivity extends Activity {
             ov.overlaysUp = false;
         }
         if (climate != null) climate.stop();
-        Drive.get(this).remove(driveL);
+        Drive.get(this).remove(alerts.driveL);
         try {
             getApplicationContext().unregisterReceiver(voice.wheelKey);
         } catch (Throwable ignored) {
@@ -1178,7 +1050,7 @@ public class MainActivity extends Activity {
         if (voice.recog != null) voice.recog.destroy();
         OfflineVoice.get(this).stop();
         if (voice.tts != null) voice.tts.shutdown();
-        if (tone != null) tone.release();
+        if (alerts.tone != null) alerts.tone.release();
     }
 
 
