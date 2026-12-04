@@ -42,6 +42,25 @@ final class NavController implements Drive.Listener {
         return new File(c.getExternalFilesDir(null), "route.bin");
     }
 
+    /** route.bin yoksa yanındaki route.bin.gz bir kez açılır (dosya aktarımı küçük olsun diye sıkıştırılmış gelir). */
+    static void unpack(File f) {
+        File gz = new File(f.getPath() + ".gz");
+        if (f.isFile() && (!gz.isFile() || f.lastModified() >= gz.lastModified())) return;
+        if (!gz.isFile()) return;
+        File tmp = new File(f.getPath() + ".tmp");
+        try (java.io.InputStream in = new java.util.zip.GZIPInputStream(new java.io.FileInputStream(gz), 65536);
+             java.io.OutputStream out = new java.io.FileOutputStream(tmp)) {
+            byte[] b = new byte[65536];
+            int n;
+            while ((n = in.read(b)) > 0) out.write(b, 0, n);
+        } catch (Throwable t) {
+            RxLog.w(t);
+            tmp.delete();
+            return;
+        }
+        if (tmp.renameTo(f)) gz.delete();
+    }
+
     boolean active() {
         return session != null;
     }
@@ -72,6 +91,7 @@ final class NavController implements Drive.Listener {
                 try {
                     if (!graphTried) {
                         graphTried = true;
+                        unpack(dataFile(a));
                         graph = RouteGraph.open(dataFile(a));
                     }
                     if (graph == null) err = "Rota verisi yok (route.bin)";
