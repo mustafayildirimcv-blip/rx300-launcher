@@ -88,6 +88,14 @@ def fixloop(cls, field, names):
             if pm:
                 priv.add((pm.group(2), pm.group(1)))
                 continue
+            if 'cannot be converted to Context' in msg and caret is not None:
+                L = open(path).read().split('\n')
+                t = L[ln - 1]
+                if t[caret:caret + 4] == 'this':
+                    L[ln - 1] = t[:caret] + 'a' + t[caret + 4:]
+                    open(path, 'w').write('\n'.join(L))
+                    fixes.setdefault(('', 0), set())
+                continue
             if 'cannot find symbol' in msg and caret is not None:
                 sym = re.search(r'symbol:\s+(?:variable|method|class) (\w+)', blk)
                 if not sym:
@@ -102,6 +110,8 @@ def fixloop(cls, field, names):
             print(err[:3000])
             sys.exit(f'{cls}: otomatik düzeltilemedi')
         for (path, ln), ins in fixes.items():
+            if not path:
+                continue
             L = open(path).read().split('\n')
             t = L[ln - 1]
             for c, pre in sorted(ins, reverse=True):

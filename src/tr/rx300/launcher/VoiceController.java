@@ -1,0 +1,392 @@
+package tr.rx300.launcher;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.UiModeManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.content.pm.ResolveInfo;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.graphics.drawable.StateListDrawable;
+import android.os.Bundle;
+import android.os.Handler;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+/** MainActivity'den ayrıldı (davranış aynı). */
+final class VoiceController {
+    final MainActivity a;
+
+    VoiceController(MainActivity a) {
+        this.a = a;
+    }
+
+    // ---------------------------------------------------------------- sesli komut
+    android.speech.SpeechRecognizer recog;
+    android.speech.tts.TextToSpeech tts;
+    private boolean ttsOk;
+
+    void say(String text) {
+        Toast.makeText(a, text, Toast.LENGTH_SHORT).show();
+        if (tts == null) {
+            final String first = text;
+            tts = new android.speech.tts.TextToSpeech(a.getApplicationContext(), new android.speech.tts.TextToSpeech.OnInitListener() {
+                @Override
+                public void onInit(int status) {
+                    ttsOk = status == android.speech.tts.TextToSpeech.SUCCESS;
+                    if (ttsOk) {
+                        tts.setLanguage(new java.util.Locale("tr", "TR"));
+                        tts.speak(first, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "rx");
+                    }
+                }
+            });
+            return;
+        }
+        if (ttsOk) tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "rx");
+    }
+
+    /** Direksiyondaki sesli komut tuşu: ünite 89 kodlu tuş yayını gönderiyor. */
+    static final int WHEEL_VOICE_KEY = 89;
+    private long lastWheel;
+    final android.content.BroadcastReceiver wheelKey = new android.content.BroadcastReceiver() {
+        @Override
+        public void onReceive(android.content.Context c, Intent i) {
+            Bundle b = i.getExtras();
+            if (b == null) return;
+            boolean hit = false;
+            StringBuilder dbg = new StringBuilder();
+            for (String k : b.keySet()) {
+                Object v = b.get(k);
+                dbg.append(k).append('=').append(v).append(' ');
+                if (v instanceof Integer && (Integer) v == WHEEL_VOICE_KEY) hit = true;
+                if (v instanceof Byte && ((Byte) v & 0xFF) == WHEEL_VOICE_KEY) hit = true;
+            }
+            android.util.Log.i("RXSES", "tuş: " + dbg);
+            long now = System.currentTimeMillis();
+            if (hit && now - lastWheel > 1200) {
+                lastWheel = now;
+                listen();
+            }
+        }
+    };
+
+    private final Runnable voskRelease = new Runnable() {
+        @Override
+        public void run() {
+            OfflineVoice.get(a).release();
+        }
+    };
+
+    void listen() {
+        if (a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            a.requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 78);
+            return;
+        }
+        final OfflineVoice ov = OfflineVoice.get(a);
+        if (ov.available()) {
+            if (tts != null && ttsOk) tts.stop();
+            ov.listen(new OfflineVoice.Callback() {
+                @Override
+                public void onStatus(String m) {
+                    Toast.makeText(a, m, Toast.LENGTH_SHORT).show();
+                }
+
+                @Override
+                public void onText(String t) {
+                    android.util.Log.i("RXSES", "vosk: " + t);
+                    a.handler.removeCallbacks(voskRelease);
+                    a.handler.postDelayed(voskRelease, 60000);
+                    handleTexts(java.util.Collections.singletonList(t));
+                }
+
+                @Override
+                public void onFail(String why) {
+                    say(why);
+                }
+            });
+            return;
+        }
+        if (!android.speech.SpeechRecognizer.isRecognitionAvailable(a)) {
+            Toast.makeText(a, "Ses tanıma servisi yok", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (tts != null && ttsOk) tts.stop();
+        if (recog == null) {
+            recog = android.speech.SpeechRecognizer.createSpeechRecognizer(a);
+            recog.setRecognitionListener(new android.speech.RecognitionListener() {
+                public void onReadyForSpeech(Bundle b) {
+                    Toast.makeText(a, "Dinliyorum…", Toast.LENGTH_SHORT).show();
+                }
+
+                public void onBeginningOfSpeech() {
+                }
+
+                public void onRmsChanged(float v) {
+                }
+
+                public void onBufferReceived(byte[] b) {
+                }
+
+                public void onEndOfSpeech() {
+                }
+
+                public void onError(int e) {
+                    String m = e == android.speech.SpeechRecognizer.ERROR_NO_MATCH || e == android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT ? "Anlayamadım"
+                            : e == android.speech.SpeechRecognizer.ERROR_NETWORK || e == android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT ? "İnternet yok"
+                            : "Ses tanıma hatası " + e;
+                    say(m);
+                    android.util.Log.w("RXSES", "hata " + e);
+                }
+
+                public void onResults(Bundle b) {
+                    java.util.ArrayList<String> r = b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+                    android.util.Log.i("RXSES", "sonuç " + r);
+                    handleTexts(r);
+                }
+
+                public void onPartialResults(Bundle b) {
+                }
+
+                public void onEvent(int t, Bundle b) {
+                }
+            });
+        }
+        Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "tr-TR");
+        i.putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 5);
+        i.putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, a.getPackageName());
+        try {
+            recog.startListening(i);
+        } catch (Throwable t) {
+            Toast.makeText(a, "Dinleme başlamadı: " + t, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** ZLink'i (CarPlay) tam ekran açar; Bluetooth kapalıysa açar, telefon ZLink ile otomatik bağlanır. */
+    void startCarPlay() {
+        if (SpeedActivity.current != null) SpeedActivity.current.finish();
+        try {
+            android.bluetooth.BluetoothAdapter bt = android.bluetooth.BluetoothAdapter.getDefaultAdapter();
+            if (bt != null && !bt.isEnabled()) bt.enable();
+        } catch (Throwable t) {
+            android.util.Log.w("RXSES", "bluetooth", t);
+        }
+        Intent z = a.getPackageManager().getLaunchIntentForPackage("com.zjinnova.zlink");
+        if (z == null) {
+            say("ZLink yüklü değil");
+            return;
+        }
+        say("Telefona bağlanıyor");
+        z.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        try {
+            android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
+            try {
+                android.app.ActivityOptions.class.getMethod("setLaunchWindowingMode", int.class).invoke(o, 1); // tam ekran
+            } catch (Throwable ignored) {
+                RxLog.w(ignored);
+            }
+            a.startActivity(z, o.toBundle());
+        } catch (Throwable t) {
+            a.startActivity(z);
+        }
+    }
+
+    private void handleTexts(java.util.List<String> r) {
+        if (r != null) for (String t : r) {
+            VoiceCmd c = VoiceCmd.parse(t);
+            if (c != null) {
+                run(c);
+                return;
+            }
+        }
+        say(r == null || r.isEmpty() || r.get(0).isEmpty() ? "Anlayamadım" : "Anlamadım: " + r.get(0));
+    }
+
+    private static String deg(float v) {
+        return (v == Math.floor(v) ? String.valueOf((int) v) : String.valueOf((int) v) + " buçuk") + " derece";
+    }
+
+    private void run(VoiceCmd c) {
+        Climate.State st = a.climate == null ? null : a.climate.last;
+        boolean pw = st != null && st.valid && st.power;
+        float curL = st != null && st.tempL > 0 && st.tempL < 0xFE ? st.tempL / 2f : 22;
+        float curR = st != null && st.tempR > 0 && st.tempR < 0xFE ? st.tempR / 2f : curL;
+        switch (c.kind) {
+            case GO_HOME:
+                say("Eve rota");
+                a.goTo("ev");
+                return;
+            case GO_WORK:
+                say("İşe rota");
+                a.goTo("is");
+                return;
+            case CARPLAY:
+                startCarPlay();
+                return;
+            case MUSIC_PLAY:
+                a.ov.musicPlay();
+                return;
+            case MUSIC_PAUSE:
+                a.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PAUSE);
+                return;
+            case MUSIC_NEXT:
+                a.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_NEXT);
+                return;
+            case MUSIC_PREV:
+                a.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS);
+                return;
+            case RADAR_ON:
+                Drive.get(a).setRadar(true);
+                say("Radar uyarısı açık");
+                return;
+            case RADAR_OFF:
+                Drive.get(a).setRadar(false);
+                say("Radar uyarısı kapalı");
+                return;
+            case RADAR_NEAR: {
+                Drive d = Drive.get(a);
+                RoadIndex ri = d.roads();
+                if (ri == null || d.loc == null) {
+                    say(ri == null ? "Yol dosyası yüklü değil" : "Konum yok");
+                    return;
+                }
+                double[] cam = ri.nearestCam(d.loc.getLatitude(), d.loc.getLongitude(), d.heading);
+                if (cam == null || cam[0] > 50000) {
+                    say("Yakında kayıtlı radar yok");
+                    return;
+                }
+                String dist = cam[0] < 1000 ? ((int) (Math.round(cam[0] / 50.0) * 50)) + " metre"
+                        : String.format(new java.util.Locale("tr", "TR"), "%.1f", cam[0] / 1000).replace(",0", "") + " kilometre";
+                String where = d.heading < 0 ? "" : (cam[2] > 0 ? " ileride" : " uzakta, gidiş yönünde değil");
+                String lim = cam[1] > 0 && cam[1] < 255 ? ", sınır " + (int) cam[1] : "";
+                say("En yakın radar " + dist + where + lim + (d.radarOn() ? "" : ". Radar uyarısı kapalı"));
+                return;
+            }
+            case SPEED_PAGE:
+                say("Sürüş modu");
+                if (SpeedActivity.current == null) a.openSpeed();
+                return;
+            case MAP_PAGE:
+                if (SpeedActivity.current != null) SpeedActivity.current.finish();
+                return;
+            case DEFOG:
+                say("Buğu giderici");
+                a.runMode(ClimateMacro.DEFOG, a.oem.defogView());
+                return;
+            case DEFROST:
+                say("Buz çözücü");
+                a.runMode(ClimateMacro.DEFROST, a.oem.defrostView());
+                return;
+            case CLIMATE_OFF:
+                say("Klima kapanıyor");
+                a.macro.run(ClimateMacro.ALL_OFF, new ClimateMacro.Progress() {
+                    @Override
+                    public void onStatus(String text, boolean done) {
+                    }
+                });
+                return;
+            case CLIMATE_ON:
+            case AUTO:
+                if (pw && st.auto) {
+                    say("Klima zaten açık");
+                    return;
+                }
+                say("Klima otomatik");
+                a.climate.send(Climate.AUTO, 0);
+                return;
+        }
+        if (a.climate == null) {
+            say("Klimaya bağlanılamadı");
+            return;
+        }
+        if (!pw) {
+            // önce klimayı aç, sonra komutu uygula
+            a.climate.send(Climate.AUTO, 0);
+            final VoiceCmd again = c;
+            a.handler.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    Climate.State s2 = a.climate.last;
+                    if (s2 != null && s2.valid && s2.power) VoiceController.this.run(again);
+                    else say("Klima açılamadı");
+                }
+            }, 1500);
+            return;
+        }
+        switch (c.kind) {
+            case TEMP_SET: {
+                float t = Math.max(16, Math.min(32, c.value));
+                a.oem.tempTo(true, t);
+                a.oem.tempTo(false, t);
+                say(deg(t));
+                break;
+            }
+            case TEMP_UP: {
+                float t = Math.min(32, curL + 2);
+                a.oem.tempTo(true, t);
+                a.oem.tempTo(false, Math.min(32, curR + 2));
+                say("Isıtıyorum, " + deg(t));
+                break;
+            }
+            case TEMP_DOWN: {
+                float t = Math.max(16, curL - 2);
+                a.oem.tempTo(true, t);
+                a.oem.tempTo(false, Math.max(16, curR - 2));
+                say("Serinletiyorum, " + deg(t));
+                break;
+            }
+            case FAN_SET:
+                a.oem.fanTo((int) c.value);
+                say("Fan " + (int) c.value);
+                break;
+            case FAN_UP:
+                a.oem.fanTo(Math.min(5, st.fan + 1));
+                say("Fan " + Math.min(5, st.fan + 1));
+                break;
+            case FAN_DOWN:
+                a.oem.fanTo(Math.max(1, st.fan - 1));
+                say("Fan " + Math.max(1, st.fan - 1));
+                break;
+            case RECIRC_ON:
+                if (!st.recirc) a.climate.send(Climate.RECIRC, 0);
+                say("İç hava");
+                break;
+            case RECIRC_OFF:
+                if (st.recirc) a.climate.send(Climate.RECIRC, 0);
+                say("Dış hava");
+                break;
+            case AC_ON:
+                if (!st.ac) a.climate.send(Climate.AC, 0);
+                say("A C açık");
+                break;
+            case AC_OFF:
+                if (st.ac) a.climate.send(Climate.AC, 0);
+                say("A C kapalı");
+                break;
+            default:
+                break;
+        }
+    }
+
+}
