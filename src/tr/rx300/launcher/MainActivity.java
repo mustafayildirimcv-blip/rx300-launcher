@@ -1048,6 +1048,7 @@ public class MainActivity extends Activity {
             RxLog.w(ignored);
         }
         if (voice.recog != null) voice.recog.destroy();
+        if (voice.mic != null) voice.mic.hide();
         OfflineVoice.get(this).stop();
         if (voice.tts != null) voice.tts.shutdown();
         if (alerts.tone != null) alerts.tone.release();

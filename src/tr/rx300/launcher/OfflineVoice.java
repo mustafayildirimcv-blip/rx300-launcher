@@ -69,6 +69,11 @@ final class OfflineVoice {
     }
 
     /** Model klasörü ya da açılabilecek bir zip var mı? */
+    /** Model bellekte mi (hemen dinleyebilir mi). */
+    boolean ready() {
+        return model != null;
+    }
+
     boolean available() {
         return libraryPresent() && (modelReady(modelDir()) || findZip() != null);
     }
@@ -168,6 +173,9 @@ final class OfflineVoice {
                     while (worker == this && System.currentTimeMillis() < end) {
                         int n = ar.read(buf, 0, buf.length);
                         if (n <= 0) continue;
+                        long sum = 0;
+                        for (int k = 0; k < n; k += 4) sum += Math.abs(buf[k]);
+                        MicOverlay.level = Math.min(1f, (sum / (n / 4f)) / 3500f);
                         if (rec.acceptWaveForm(buf, n)) {
                             String t = text(rec.getResult());
                             if (!t.isEmpty()) {

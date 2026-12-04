@@ -35,6 +35,8 @@ import java.util.Locale;
 
 /** MainActivity'den ayrıldı (davranış aynı). */
 final class VoiceController {
+    MicOverlay mic;
+
     final MainActivity a;
 
     VoiceController(MainActivity a) {
@@ -102,17 +104,20 @@ final class VoiceController {
             a.requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 78);
             return;
         }
+        if (mic == null) mic = new MicOverlay(a);
         final OfflineVoice ov = OfflineVoice.get(a);
         if (ov.available()) {
+            mic.show(ov.ready() ? "Dinliyorum…" : "Hazırlanıyor…");
             if (tts != null && ttsOk) tts.stop();
             ov.listen(new OfflineVoice.Callback() {
                 @Override
                 public void onStatus(String m) {
-                    Toast.makeText(a, m, Toast.LENGTH_SHORT).show();
+                    mic.show(m.startsWith("Dinliyorum") ? "Dinliyorum…" : "Hazırlanıyor…");
                 }
 
                 @Override
                 public void onText(String t) {
+                    mic.hide();
                     android.util.Log.i("RXSES", "vosk: " + t);
                     a.handler.removeCallbacks(voskRelease);
                     a.handler.postDelayed(voskRelease, 60000);
@@ -121,6 +126,7 @@ final class VoiceController {
 
                 @Override
                 public void onFail(String why) {
+                    mic.hide();
                     say(why);
                 }
             });
@@ -135,13 +141,14 @@ final class VoiceController {
             recog = android.speech.SpeechRecognizer.createSpeechRecognizer(a);
             recog.setRecognitionListener(new android.speech.RecognitionListener() {
                 public void onReadyForSpeech(Bundle b) {
-                    Toast.makeText(a, "Dinliyorum…", Toast.LENGTH_SHORT).show();
+                    mic.show("Dinliyorum…");
                 }
 
                 public void onBeginningOfSpeech() {
                 }
 
                 public void onRmsChanged(float v) {
+                    MicOverlay.level = Math.max(0f, Math.min(1f, v / 10f));
                 }
 
                 public void onBufferReceived(byte[] b) {
@@ -151,6 +158,7 @@ final class VoiceController {
                 }
 
                 public void onError(int e) {
+                    mic.hide();
                     String m = e == android.speech.SpeechRecognizer.ERROR_NO_MATCH || e == android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT ? "Anlayamadım"
                             : e == android.speech.SpeechRecognizer.ERROR_NETWORK || e == android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT ? "İnternet yok"
                             : "Ses tanıma hatası " + e;
@@ -159,6 +167,7 @@ final class VoiceController {
                 }
 
                 public void onResults(Bundle b) {
+                    mic.hide();
                     java.util.ArrayList<String> r = b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
                     android.util.Log.i("RXSES", "sonuç " + r);
                     handleTexts(r);
@@ -179,6 +188,7 @@ final class VoiceController {
         try {
             recog.startListening(i);
         } catch (Throwable t) {
+            mic.hide();
             Toast.makeText(a, "Dinleme başlamadı: " + t, Toast.LENGTH_LONG).show();
         }
     }
