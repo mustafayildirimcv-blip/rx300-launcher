@@ -151,11 +151,22 @@ final class VoiceController {
                 a.handler.postDelayed(unduck, 15000); // emniyet: ne olursa olsun 15 sn sonra geri aç
             } else if (radioMuted) {
                 a.handler.removeCallbacks(unduck);
-                Intent i = new Intent("com.nwd.action.ACTION_CHANGE_SOURCE");
-                i.putExtra("extra_source_id", (byte) SRC_RADIO);
-                a.sendBroadcast(i);
                 radioMuted = false;
-                android.util.Log.i("RXSES", "radyo geri açıldı (CAN kaynak → radyo)");
+                // Bu araç tipinde CAN servisi "kaynak = radyo"yu araca iletmiyor; radyoyu araçta yeniden açan komutu
+                // ünitenin radyo ekranı açılırken kendisi gönderiyor. Radyo ekranını kısa aç, sonra ana ekrana dön.
+                Intent r = new Intent();
+                r.setComponent(new android.content.ComponentName("com.nwd.can.setting", "com.nwd.can.setting.ui.common.fragment.CarRadioActivity"));
+                r.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                a.startActivity(r, Apps.fullscreen());
+                a.handler.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        Intent h = new Intent(a, MainActivity.class);
+                        h.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                        a.startActivity(h);
+                    }
+                }, 900);
+                android.util.Log.i("RXSES", "radyo geri açıldı (radyo ekranı kısa açıldı)");
             }
         } catch (Throwable t) {
             RxLog.w(t);
@@ -371,6 +382,10 @@ final class VoiceController {
                 say("En yakın radar " + dist + where + lim + (d.radarOn() ? "" : ". Radar uyarısı kapalı"));
                 return;
             }
+            case PARK:
+                say("En yakın park yerleri");
+                a.startActivity(new Intent(a, ParkActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                return;
             case SPEED_PAGE:
                 say("Sürüş modu");
                 if (SpeedActivity.current == null) a.openSpeed();

@@ -96,3 +96,9 @@ Son güncelleme: 3 Aralık 2026 (gece) · Güncel sürüm: v71
 - Sebep: ünite Organic Maps'i "navigasyon uygulaması" sayıyordu (settings system navigation_packagename). Organic Maps öne gelince CAN servisi araç radyosuna kaynak=32 (navigasyon) gönderip radyoyu susturuyordu. Launcher kaynak değiştirmiyor.
 - Çözüm (ünitede): `settings put system navigation_packagename none`, `navigation_classname none`, `arm_auto_start_navi_when_acc_on 0`
 - [ ] İzle: radyo çalarken Organic Maps'in sesli yönlendirmesi duyuluyor mu? Duyulmuyorsa geri al: navigation_packagename=app.organicmaps.web, navigation_classname=app.organicmaps.DownloadResourcesActivity
+
+## Park sayfası + radyo geri açma (4 Ara 2026, v85)
+- Sol şeritte "P": 152 park yeri (kullanıcının listesi; koordinat/ücret kuralları doğrulanmadı), GPS'e göre sıralı, dokununca Organic Maps rota. Sesli: "park yeri", "en yakın otopark".
+- Organic Maps yer imi: park_munih.kml
+- Radyo geri açma: bu araç tipinde CAN servisi kaynak 14'ü araca iletmiyor (toyota_crown_12/xinchi onCanSourceChange 14 → boş). Radyo ekranı kısa açılıp ana ekrana dönülüyor.
+- [ ] Ünite varsayılan ses %75 — ayar anahtarı bekleniyor

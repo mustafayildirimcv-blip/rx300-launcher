@@ -193,6 +193,15 @@ public class MainActivity extends Activity {
             }
         });
         rail.addView(sr, cell());
+        TextView pk = railIcon("ic_park", false, "Park");
+        pk.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, ParkActivity.class));
+                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+            }
+        });
+        rail.addView(pk, cell());
         TextView sp2 = railIcon("ic_speed", false, "Seyir");
         sp2.setOnClickListener(new View.OnClickListener() {
             @Override
