@@ -15,6 +15,11 @@ final class MapDataTest {
         Check.ok("güneş: 22:00 gece", Sun.night(48.14, 11.58, noon + 11 * 3600000L));
         Check.ok("güneş: 08:30 gündüz", !Sun.night(48.14, 11.58, noon - (long) (3.5 * 3600000L)));
 
+        // Ekran ölçeği: tasarım 1280×720
+        Check.near("ölçek: ünite 1280×720", Dims.scale(1280, 720), 1.0, 1e-6);
+        Check.near("ölçek: 7 inç 1024×600", Dims.scale(1024, 600), 0.8, 1e-6);
+        Check.near("ölçek: 15 inç 1920×1080", Dims.scale(1920, 1080), 1.5, 1e-6);
+        Check.near("ölçek: dikey telefon 1080×2400 (yatay sayılır)", Dims.scale(1080, 2400), 1.5, 1e-6);
         String fp = System.getenv("RX_MAP");
         java.io.File f = new java.io.File(fp != null ? fp : System.getProperty("user.home") + "/mapwork/harita.bin");
         if (!f.isFile()) f = new java.io.File("/home/claude/mapwork/harita.bin");

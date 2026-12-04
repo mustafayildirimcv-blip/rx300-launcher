@@ -55,6 +55,7 @@ public class SpeedActivity extends Activity implements Drive.Listener {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Ui.apply(this);   // ekran boyutuna göre ölçek (tasarım 1280×720)
         getWindow().setStatusBarColor(OemConsole.BG);
         getWindow().setNavigationBarColor(OemConsole.BG);
         g = new Gauge(this);

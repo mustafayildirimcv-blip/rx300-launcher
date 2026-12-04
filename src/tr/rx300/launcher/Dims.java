@@ -19,4 +19,14 @@ final class Dims {
 
     /** "Nereye?" çubuğu: haritanın sol üstü (durum çubuğu + boşluk). */
     static final int SEARCH_W = 300, SEARCH_H = 56, SEARCH_X = 24, SEARCH_Y = 72;
+
+    /** Tasarım ekranı (yatay). Başka ekranlarda her şey bu oranla büyür/küçülür (Ui.apply). */
+    static final float REF_W = 1280f, REF_H = 720f;
+
+    /** Ekranın tasarım ekranına oranı: 1280×720 → 1, 1024×600 → 0,8, 1920×1080 → 1,5. */
+    static float scale(int wPx, int hPx) {
+        float w = Math.max(wPx, hPx), h = Math.min(wPx, hPx);
+        float k = Math.min(w / REF_W, h / REF_H);
+        return Math.max(0.5f, Math.min(4f, k));
+    }
 }

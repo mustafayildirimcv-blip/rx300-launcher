@@ -87,9 +87,12 @@ final class MapRender {
         return z >= 13 ? MapData.DETAIL_Z : MapData.LOW_Z;
     }
 
-    Bitmap render(MapData md, Style s, int z, int tx, int ty) {
-        Bitmap b = Bitmap.createBitmap(TS, TS, Bitmap.Config.RGB_565);
+    /** scale: ekran ölçeği (Ui); karo scale×256 piksel çizilir, çizgi ve yazılar da k kat. */
+    Bitmap render(MapData md, Style s, int z, int tx, int ty, float scale) {
+        int px = Math.max(64, Math.round(TS * scale));
+        Bitmap b = Bitmap.createBitmap(px, px, Bitmap.Config.RGB_565);
         Canvas c = new Canvas(b);
+        c.scale(px / (float) TS, px / (float) TS);
         c.drawColor(s.land);
         if (md == null) return b;
         int dz = dataZ(z);

@@ -76,6 +76,7 @@ public class ParkActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Ui.apply(this);   // ekran boyutuna göre ölçek (tasarım 1280×720)
         ensureData(this);
         if (popup()) {
             buildPopup();

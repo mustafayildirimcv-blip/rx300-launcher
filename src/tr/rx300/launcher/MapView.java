@@ -77,9 +77,13 @@ final class MapView extends View {
     private final ScaleGestureDetector sgd;
     private int[] xy = new int[2];
 
+    /** Ekran ölçeği (1280×720 ünitede 1): bütün piksel ölçüleri bununla çarpılır. */
+    private final float d;
+
     MapView(Context c, Listener l) {
         super(c);
         ls = l;
+        d = c.getResources().getDisplayMetrics().density;
         thread.start();
         bg = new Handler(thread.getLooper());
         bg.post(new Runnable() {
@@ -190,7 +194,7 @@ final class MapView extends View {
     // ---------------- hareket
 
     private double worldPx() {
-        return MapRender.TS * Math.pow(2, zoom);
+        return MapRender.TS * d * Math.pow(2, zoom);
     }
 
     /** Konum işaretinin ekrandaki yeri: görünen alanın (klima panelinin üstü) ortası. */
@@ -226,10 +230,11 @@ final class MapView extends View {
     }
 
     private void tap(float x, float y) {
-        if (btnPlus.contains(x, y)) { zoomAt(1f, getWidth() / 2f, anchorY()); return; }
-        if (btnMinus.contains(x, y)) { zoomAt(-1f, getWidth() / 2f, anchorY()); return; }
-        if (btnFull.contains(x, y)) { ls.onFullMap(); return; }
-        if (!follow && btnCenter.contains(x, y)) {
+        float lx = x / d, ly = y / d;          // düğme ve baloncuk dikdörtgenleri tasarım biriminde
+        if (btnPlus.contains(lx, ly)) { zoomAt(1f, getWidth() / 2f, anchorY()); return; }
+        if (btnMinus.contains(lx, ly)) { zoomAt(-1f, getWidth() / 2f, anchorY()); return; }
+        if (btnFull.contains(lx, ly)) { ls.onFullMap(); return; }
+        if (!follow && btnCenter.contains(lx, ly)) {
             follow = true;
             manualZoomUntil = 0;
             if (loc != null) animateTo(MapData.mx(loc.getLongitude()), MapData.my(loc.getLatitude()),
@@ -237,7 +242,7 @@ final class MapView extends View {
             invalidate();
             return;
         }
-        if (sel != null && bubble.contains(x, y)) {
+        if (sel != null && bubble.contains(lx, ly)) {
             Object[] r = sel;
             sel = null;
             invalidate();
@@ -246,7 +251,7 @@ final class MapView extends View {
         }
         // en yakın park işareti (28 px içinde)
         Object[] best = null;
-        float bd = 28 * 28;
+        float bd = 28 * d * 28 * d;
         if (zoom >= 13.5f) {
             for (Object[] r : ParkData.all()) {
                 float sx = sx(MapData.mx((Double) r[5])), sy = sy(MapData.my((Double) r[4]));
@@ -293,7 +298,7 @@ final class MapView extends View {
             clipW = w;
             clipH = h;
             clip.rewind();
-            clip.addRoundRect(new RectF(0, 0, w, h), 14f, 14f, Path.Direction.CW);
+            clip.addRoundRect(new RectF(0, 0, w, h), 14f * d, 14f * d, Path.Direction.CW);
         }
         c.save();
         c.clipPath(clip);
@@ -305,10 +310,10 @@ final class MapView extends View {
         }
         int z = Math.max((int) MIN_Z, Math.min((int) MAX_Z, Math.round(zoom)));
         double scale = Math.pow(2, zoom - z);
-        float ts = (float) (MapRender.TS * scale);
+        float ts = (float) (MapRender.TS * d * scale);
         double n = 1 << z;
-        double left = cx * n * MapRender.TS * scale - w / 2f;      // dünya pikselinde sol kenar
-        double top = cy * n * MapRender.TS * scale - anchorY();
+        double left = cx * n * MapRender.TS * d * scale - w / 2f;      // dünya pikselinde sol kenar
+        double top = cy * n * MapRender.TS * d * scale - anchorY();
         int tx0 = (int) Math.floor(left / ts), tx1 = (int) Math.floor((left + w) / ts);
         int ty0 = (int) Math.floor(top / ts), ty1 = (int) Math.floor((top + h) / ts);
         HashSet<Long> now = new HashSet<>();
@@ -329,8 +334,8 @@ final class MapView extends View {
                 // hazır değilse bir üst ya da alt düzeyden geçici olarak göster
                 Bitmap pb = tiles.get(MapData.key(z - 1, tx >> 1, ty >> 1));
                 if (pb != null) {
-                    int hx = (tx & 1) * 128, hy = (ty & 1) * 128;
-                    src.set(hx, hy, hx + 128, hy + 128);
+                    int hw = pb.getWidth() / 2, hx = (tx & 1) * hw, hy = (ty & 1) * hw;
+                    src.set(hx, hy, hx + hw, hy + hw);
                     c.drawBitmap(pb, src, dst, bmp);
                 } else {
                     for (int q = 0; q < 4; q++) {
@@ -346,13 +351,16 @@ final class MapView extends View {
         for (long[] m : miss) request((int) m[0], (int) m[1], (int) m[2]);
         drawPins(c);
         drawMe(c);
-        drawButtons(c, w, h);
-        drawBubble(c, w);
+        c.save();
+        c.scale(d, d);                       // düğmeler ve baloncuk tasarım birimiyle çizilir
+        drawButtons(c, w / d, h / d);
+        drawBubble(c, w / d);
+        c.restore();
         p.setTypeface(Typeface.DEFAULT);
-        p.setTextSize(10f);
+        p.setTextSize(10f * d);
         p.setTextAlign(Paint.Align.RIGHT);
         p.setColor(style == MapRender.DAY ? 0x99000000 : 0x99FFFFFF);
-        c.drawText("© OpenStreetMap", w - 8, h - cover - 6, p);
+        c.drawText("© OpenStreetMap", w - 8 * d, h - cover - 6 * d, p);
         c.restore();
     }
 
@@ -361,12 +369,12 @@ final class MapView extends View {
         if (pending.contains(k)) return;
         pending.add(k);
         final MapRender.Style s = style;
-        final MapData d = data;
+        final MapData md = data;
         bg.post(new Runnable() {
             @Override
             public void run() {
                 boolean need = wanted.contains(k);
-                final Bitmap b = need ? render.render(d, s, z, tx, ty) : null;
+                final Bitmap b = need ? render.render(md, s, z, tx, ty, d) : null;
                 ui.post(new Runnable() {
                     @Override
                     public void run() {
@@ -382,27 +390,30 @@ final class MapView extends View {
     private void drawNoData(Canvas c, int w, int h) {
         p.setTextAlign(Paint.Align.CENTER);
         p.setColor(0xFF6B655C);
-        p.setTextSize(16f);
+        p.setTextSize(16f * d);
         float cy0 = (h - cover) / 2f;
-        c.drawText("Harita verisi yok", w / 2f, cy0 - 10, p);
-        p.setTextSize(12f);
-        c.drawText("harita.bin → /sdcard/Android/data/tr.rx300.launcher/files/", w / 2f, cy0 + 12, p);
-        drawButtons(c, w, h);
+        c.drawText("Harita verisi yok", w / 2f, cy0 - 10 * d, p);
+        p.setTextSize(12f * d);
+        c.drawText("harita.bin → /sdcard/Android/data/tr.rx300.launcher/files/", w / 2f, cy0 + 12 * d, p);
+        c.save();
+        c.scale(d, d);
+        drawButtons(c, w / d, h / d);
+        c.restore();
     }
 
     private void drawPins(Canvas c) {
         int w = getWidth(), h = getHeight() - cover;
         if (zoom >= 13.5f) {
-            float rad = zoom >= 15.5f ? 10f : 8f;
+            float rad = (zoom >= 15.5f ? 10f : 8f) * d;
             p.setTextAlign(Paint.Align.CENTER);
             p.setTypeface(Typeface.DEFAULT_BOLD);
             p.setTextSize(rad * 1.3f);
             for (Object[] r : ParkData.all()) {
                 float x = sx(MapData.mx((Double) r[5])), y = sy(MapData.my((Double) r[4]));
-                if (x < -20 || y < -20 || x > w + 20 || y > h + 20) continue;
+                if (x < -20 * d || y < -20 * d || x > w + 20 * d || y > h + 20 * d) continue;
                 int t = (Integer) r[0];
                 p.setColor(0xFFFFFFFF);
-                c.drawCircle(x, y, rad + 1.5f, p);
+                c.drawCircle(x, y, rad + 1.5f * d, p);
                 p.setColor(ParkActivity.typeColor(t));
                 c.drawCircle(x, y, rad, p);
                 p.setColor(0xFFFFFFFF);
@@ -410,7 +421,10 @@ final class MapView extends View {
             }
         }
         if (!Double.isNaN(destLat)) {
-            float x = sx(MapData.mx(destLon)), y = sy(MapData.my(destLat));
+            float x0 = sx(MapData.mx(destLon)), y0 = sy(MapData.my(destLat)), x = 0, y = 0;
+            c.save();
+            c.translate(x0, y0);
+            c.scale(d, d);
             p.setColor(0xFFFFFFFF);
             c.drawCircle(x, y - 16, 10.5f, p);
             p.setColor(0xFFE53935);
@@ -423,6 +437,7 @@ final class MapView extends View {
             c.drawPath(t, p);
             p.setColor(0xFFFFFFFF);
             c.drawCircle(x, y - 16, 3.5f, p);
+            c.restore();
         }
     }
 
@@ -432,7 +447,7 @@ final class MapView extends View {
         if (loc.hasAccuracy()) {
             double mpp = 40075016.686 * Math.cos(Math.toRadians(loc.getLatitude())) / worldPx();
             float ar = (float) (loc.getAccuracy() / mpp);
-            if (ar > 14 && ar < 300) {
+            if (ar > 14 * d && ar < 300 * d) {
                 p.setColor(0x223B82F6);
                 c.drawCircle(x, y, ar, p);
             }
@@ -440,6 +455,7 @@ final class MapView extends View {
         c.save();
         c.translate(x, y);
         c.rotate(heading);
+        c.scale(d, d);
         arrow.rewind();
         arrow.moveTo(0, -17);
         arrow.lineTo(12, 13);
@@ -518,8 +534,8 @@ final class MapView extends View {
         c.drawText(label, r.centerX(), r.centerY() - (fm.ascent + fm.descent) / 2, p);
     }
 
-    private void drawButtons(Canvas c, int w, int h) {
-        int vis = h - cover;
+    private void drawButtons(Canvas c, float w, float h) {
+        float vis = h - cover / d;
         float bs = 52, m = 14;
         btnFull.set(w - m - bs, m, w - m, m + bs);
         fullIcon(c, btnFull);
@@ -534,10 +550,10 @@ final class MapView extends View {
         } else btnCenter.setEmpty();
     }
 
-    private void drawBubble(Canvas c, int w) {
+    private void drawBubble(Canvas c, float w) {
         bubble.setEmpty();
         if (sel == null) return;
-        float x = sx(MapData.mx((Double) sel[5])), y = sy(MapData.my((Double) sel[4]));
+        float x = sx(MapData.mx((Double) sel[5])) / d, y = sy(MapData.my((Double) sel[4])) / d;
         String name = (String) sel[1];
         if (name.length() > 34) name = name.substring(0, 33) + "…";
         String sub = ParkActivity.typeLabel((Integer) sel[0]);
