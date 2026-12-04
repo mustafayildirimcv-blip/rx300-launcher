@@ -69,12 +69,13 @@ public class MainActivity extends Activity {
     OemConsole oem;
     private TextView speedText;
     private TextView musicTitle, musicArtist;
-    View navCard;
+    MapView map;
+    private final int[] coverXY = new int[2];
+    private int screenH;
     private TextView defogBtn, defrostBtn, modeStatus, homeBtn, workBtn;
     private volatile long clockOffset;
     android.location.Location lastLoc;
     ClimateMacro macro;
-    long lastMapLaunch;
 
     Climate climate;
     private LinearLayout voltRow;
@@ -213,22 +214,23 @@ public class MainActivity extends Activity {
         top.addView(rail, rp);
 
         // ---------------- büyük harita yuvası
-        MapSlot slot = new MapSlot(this);
-        navCard = slot;
-        slot.setOnClickListener(new View.OnClickListener() {
+        map = new MapView(this, new MapView.Listener() {
             @Override
-            public void onClick(View v) {
-                if (nav.freeform()) nav.embedMap(true);
-                else nav.openNav();
+            public void onNavigate(double lat, double lon, String name) {
+                nav.navigateTo(String.format(Locale.US, "%.6f,%.6f", lat, lon), name, name);
+            }
+
+            @Override
+            public void onFullMap() {
+                nav.openNav();
+            }
+
+            @Override
+            public int coverBottom(View v) {
+                return mapCover(v);
             }
         });
-        slot.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override
-            public boolean onLongClick(View v) {
-                nav.assignNav();
-                return true;
-            }
-        });
+        View slot = map;
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
         np.topMargin = dp(8);
         np.bottomMargin = dp(8);
@@ -326,6 +328,7 @@ public class MainActivity extends Activity {
             android.location.Location l = d.loc;
             if (l == null) return;
             lastLoc = l;
+            if (map != null) map.setLocation(l);
             if (speedText != null) {
                 speedText.setText(l.hasSpeed() ? Math.round(l.getSpeed() * 3.6f) + " KM/SA" : "-- KM/SA");
             }
@@ -494,31 +497,22 @@ public class MainActivity extends Activity {
 
 
     /** Harita yuvası: pencere gelene kadar sade bir yer tutucu. */
-    final class MapSlot extends View {
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        MapSlot(Context c) {
-            super(c);
-            setClickable(true);
+    /** Haritanın alt kısmında klima panelinin (ayrı pencere) kapattığı yükseklik. */
+    int mapCover(View v) {
+        if (!(ov.overlaysUp && ov.panelShown)) return 0;
+        if (screenH == 0) {
+            android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
+            getWindowManager().getDefaultDisplay().getRealMetrics(dm);
+            screenH = dm.heightPixels;
         }
+        v.getLocationOnScreen(coverXY);
+        return Math.max(0, coverXY[1] + v.getHeight() - (screenH - ov.panelH));
+    }
 
-        @Override
-        protected void onDraw(Canvas c) {
-            p.setColor(isPressed() ? 0xFF1C222C : 0xFF141820);
-            c.drawRoundRect(new android.graphics.RectF(0, 0, getWidth(), getHeight()), dp(14), dp(14), p);
-            p.setColor(0xFF8A857C);
-            p.setTypeface(Typeface.MONOSPACE);
-            p.setTextAlign(Paint.Align.CENTER);
-            p.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13, getResources().getDisplayMetrics()));
-            c.drawText("HARİTA · " + prefs.getString("navName", "ORGANIC MAPS").toUpperCase(TR), getWidth() / 2f, getHeight() / 2f, p);
-            c.drawText("dokun: aç", getWidth() / 2f, getHeight() / 2f + dp(22), p);
-        }
-
-        @Override
-        protected void drawableStateChanged() {
-            super.drawableStateChanged();
-            invalidate();
-        }
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_BACKGROUND && map != null) map.release();
     }
 
 
@@ -615,10 +609,8 @@ public class MainActivity extends Activity {
         handler.post(voltTick);
         startGps();
         Drive.askLocation(this);
-        if (nav.freeform() && System.currentTimeMillis() - lastMapLaunch > 4000) {
-            handler.removeCallbacks(nav.mapLaunch);
-            handler.postDelayed(nav.mapLaunch, 700);
-        }
+        Drive dr = Drive.get(this);
+        if (dr.loc != null) map.setLocation(dr.loc);
     }
 
 

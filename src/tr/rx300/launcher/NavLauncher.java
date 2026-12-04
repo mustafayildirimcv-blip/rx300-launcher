@@ -51,13 +51,6 @@ final class NavLauncher {
     /** Organic Maps paketleri (tercih sırasıyla). */
     static final String[] OM = {"app.organicmaps.web", "app.organicmaps", "com.mapswithme.maps.pro"};
 
-    /** Harita kutusu için aday uygulamalar: elle seçilmiş ve kuruluysa o, yoksa Organic Maps. */
-    private String[] mapCands() {
-        String p = a.prefs.getString("navPkg", null);
-        if (p != null && a.getPackageManager().getLaunchIntentForPackage(p) != null) return new String[]{p};
-        return OM;
-    }
-
     void goTo(final String key) {
         if (SpeedActivity.current != null) {
             // hız sayfası açıksa önce kapat, yoksa harita penceresi onun üstüne biner
@@ -91,6 +84,14 @@ final class NavLauncher {
             Drive d = Drive.get(a);
             if (d.loc != null) a.lastLoc = d.loc;
         }
+        if (dest != null && a.map != null) {
+            try {
+                String[] ll = dest.split(",");
+                a.map.setDest(Double.parseDouble(ll[0].trim()), Double.parseDouble(ll[1].trim()), name);
+            } catch (Throwable ignored) {
+                RxLog.w(ignored);
+            }
+        }
         String url;
         try {
             if (dest == null) {
@@ -111,116 +112,30 @@ final class NavLauncher {
             }
         }
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        a.lastMapLaunch = System.currentTimeMillis();
         AutoStart.arm();
         try {
-            a.startActivity(i, boundsOpts());
+            // Organic Maps artık kutuda değil: navigasyon her zaman tam ekran
+            a.startActivity(i, Apps.fullscreen());
         } catch (Throwable t) {
             RxLog.w(t);
             Toast.makeText(a, "Organic Maps açılamadı (kurulu ve etkin mi?)", Toast.LENGTH_LONG).show();
         }
     }
 
+    /** Organic Maps'i tam ekran açar (haritadaki köşe düğmesi). */
     void openNav() {
-        // Serbest pencere açıksa her zaman kutu sınırlarıyla aç (sınırsız açılış pencereyi bozuk boyutta bırakır)
-        if (freeform() && a.navCard != null && a.navCard.getWidth() > 0 && embedMap(false)) return;
-        for (String k : mapCands()) {
+        for (String k : OM) {
             Intent li = a.getPackageManager().getLaunchIntentForPackage(k);
             if (li != null) {
                 li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 try {
-                    a.startActivity(li);
+                    a.startActivity(li, Apps.fullscreen());
                     return;
                 } catch (Exception ignored) {
                     RxLog.w(ignored);
                 }
             }
         }
-        Toast.makeText(a, "Harita uygulaması bulunamadı. Değiştirmek için basılı tutun.", Toast.LENGTH_LONG).show();
-    }
-
-    void assignNav() {
-        final List<ResolveInfo> apps = Apps.load(a);
-        final CharSequence[] names = new CharSequence[apps.size()];
-        for (int k = 0; k < apps.size(); k++) names[k] = apps.get(k).loadLabel(a.getPackageManager());
-        new AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Navigasyon kartına uygulama seç")
-                .setItems(names, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface d, int w) {
-                        a.prefs.edit().putString("navPkg", apps.get(w).activityInfo.packageName).putString("navName", names[w].toString()).apply();
-                        a.recreate();
-                    }
-                })
-                .setNegativeButton("Organic Maps'e dön", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface d, int w) {
-                        a.prefs.edit().remove("navPkg").remove("navName").apply();
-                        a.recreate();
-                    }
-                })
-                .show();
-    }
-
-    final Runnable mapLaunch = new Runnable() {
-        @Override
-        public void run() {
-            embedMap(false);
-        }
-    };
-
-    boolean freeform() {
-        try {
-            return android.provider.Settings.Global.getInt(a.getContentResolver(), "enable_freeform_support", 0) == 1;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    /** Harita kutusunun ekrandaki yeri; serbest pencere seçenekleri. Kutu hazır değilse null. */
-    android.os.Bundle boundsOpts() {
-        if (!freeform() || a.navCard == null || a.navCard.getWidth() == 0) return null;
-        int[] xy = new int[2];
-        a.navCard.getLocationOnScreen(xy);
-        android.graphics.Rect r = new android.graphics.Rect(xy[0], xy[1], xy[0] + a.navCard.getWidth(), xy[1] + a.navCard.getHeight());
-        // klima paneli hep açık ve haritanın altına biniyor: haritayı panelin üstünde bitir (araç işareti görünür kalsın)
-        if (a.ov.overlaysUp && a.ov.panelShown) {
-            android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
-            a.getWindowManager().getDefaultDisplay().getRealMetrics(dm);
-            int top = dm.heightPixels - a.ov.panelH - a.dp(Dims.MAP_MARGIN);
-            if (top > r.top + a.dp(120)) r.bottom = Math.min(r.bottom, top);
-        }
-        android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
-        o.setLaunchBounds(r);
-        try {
-            android.app.ActivityOptions.class.getMethod("setLaunchWindowingMode", int.class).invoke(o, 5);
-        } catch (Throwable ignored) {
-            RxLog.w(ignored);
-        }
-        android.util.Log.i("RX", "harita kutusu " + r.toShortString());
-        return o.toBundle();
-    }
-
-    /** Haritayı navigasyon kartının tam yerinde serbest pencere olarak açar. Açıldıysa true. */
-    boolean embedMap(boolean userTap) {
-        if (a.navCard == null || a.navCard.getWidth() == 0) return false;
-        Intent li = null;
-        for (String k : mapCands()) {
-            li = a.getPackageManager().getLaunchIntentForPackage(k);
-            if (li != null) break;
-        }
-        if (li == null) {
-            if (userTap) openNav();
-            return false;
-        }
-        li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        a.lastMapLaunch = System.currentTimeMillis();
-        try {
-            a.startActivity(li, boundsOpts());
-            return true;
-        } catch (Throwable t) {
-            RxLog.w(t);
-            return false;
-        }
+        Toast.makeText(a, "Organic Maps bulunamadı.", Toast.LENGTH_LONG).show();
     }
 }

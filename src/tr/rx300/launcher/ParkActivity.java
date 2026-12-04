@@ -32,6 +32,18 @@ import java.util.Locale;
 public class ParkActivity extends Activity {
     private static final int BG = 0xFF0A0C10, CARD = 0xFF161B24, LINE = 0xFF2A313D, TXT = 0xFFF2F5FA, DIM = 0xFF8A93A3;
     static final int C_PR = 0xFF3B82F6, C_PAID = 0xFFEF4444, C_SHOP = 0xFF10B981, C_FREE = 0xFF14B8A6;
+
+    static int typeColor(int t) {
+        return t == ParkData.PR ? C_PR : t == ParkData.PAID ? C_PAID : t == ParkData.FREE ? C_FREE : C_SHOP;
+    }
+
+    static String typeLabel(int t) {
+        return t == ParkData.PR ? "P+R" : t == ParkData.PAID ? "Ücretli" : t == ParkData.FREE ? "Ücretsiz" : "Market (süreli ücretsiz)";
+    }
+
+    static String km(double km) {
+        return km < 1 ? Math.round(km * 1000) + " m" : String.format(Locale.GERMANY, "%.1f km", km);
+    }
     private static final int MAX_ROWS = 40;
 
     private LinearLayout list;
@@ -305,7 +317,7 @@ public class ParkActivity extends Activity {
         v.addView(tx, new LinearLayout.LayoutParams(0, -2, 1));
 
         TextView dd = new TextView(this);
-        dd.setText(km < 1 ? Math.round(km * 1000) + " m" : String.format(Locale.GERMANY, "%.1f km", km));
+        dd.setText(km(km));
         dd.setTextColor(TXT);
         dd.setTextSize(24);
         dd.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
@@ -385,7 +397,7 @@ public class ParkActivity extends Activity {
         protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight();
             rf.set(0, 0, w, h);
-            p.setColor(type == ParkData.PR ? C_PR : type == ParkData.PAID ? C_PAID : type == ParkData.FREE ? C_FREE : C_SHOP);
+            p.setColor(typeColor(type));
             c.drawRoundRect(rf, w * 0.25f, w * 0.25f, p);
             p.setColor(0xFFFFFFFF);
             p.setTextAlign(Paint.Align.CENTER);

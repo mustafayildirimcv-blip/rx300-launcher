@@ -105,3 +105,11 @@ Son güncelleme: 3 Aralık 2026 (gece) · Güncel sürüm: v71
 - v88: OSM'den 1043 ücretsiz herkese açık otopark eklendi (res/raw/park_osm.txt; 200'ünde süre etiketi var, 843'ünde levhaya bak). Öncelikte ücretsiz marketlerle aynı kademe. Kaynak: oberbayern-261201.osm.pbf, Münih 40 km. Adlar en yakın önemli yerden türetildi ("P · Schloss Dachau").
 - v89: Kullanıcının park dosyası güvenilmez çıktı (merkez Lidl'da otopark yok; 56 marketin 21'i OSM'de konumunda yok). Hepsi OSM'den yeniden kuruldu: 546 market müşteri otoparkı (access=customers, mağazaya ≤80 m), 500 ücretsiz herkese açık (şarj/engelli/yol kenarı/<5 araç/bisiklet vb. hariç), 209 P+R, 38 OSM ile doğrulanmış ücretli. Kesinlik yerinde levhada.
 - v90 (temizlik/hafifletme): Console.java ve eski ana ekran parçaları (NavCard, ModeKey, MapFrame, makeTile, placeButton, destRow, musicPanel, modeButton…) silindi: −996 satır, dex 431→409 KB. GPS tek kayıt (ana ekran Drive'ı dinliyor; önceden iki ayrı 1 sn'lik kayıt). Ağ konum sağlayıcısı yalnızca varsa (logdaki "provider doesn't exist: network" hatası gitti). Park ilk-3 sıralaması 1,82→0,55 ms.
+
+## v91 (4 Aralık akşam): yerleşik harita
+- Organic Maps artık ana ekran kutusunda değil. Kutuda uygulamanın kendi çizdiği harita var (MapView/MapRender/MapData, tools/mapgen.py).
+- Veri: harita.bin (Münih 50 km, OSM, 18,5 MB) → /sdcard/Android/data/tr.rx300.launcher/files/harita.bin
+- Organic Maps sadece navigasyonda ve köşe düğmesinde, tam ekran.
+- Serbest pencere gereksiz: settings put global enable_freeform_support 0
+- Geri dönüş: rx300_v90_omkutu.apk (git etiketi v90).
+- Ünitede denenmedi: karo çizim hızı (bilgisayarda ~20–30 ms/karo), dokunma hareketleri, gündüz/gece geçişi.
