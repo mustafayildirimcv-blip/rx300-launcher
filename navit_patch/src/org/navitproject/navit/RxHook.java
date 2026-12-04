@@ -55,21 +55,16 @@ public final class RxHook {
         }
     }
 
+    private static int capId = -1;
+
+    /** Android 10 DecorCaptionView: içerik 0. sırada, başlık çubuğu "android:id/caption". Sadece başlığı gizle. */
     static void hideCaption(android.view.View d) {
-        if (!(d instanceof android.view.ViewGroup)) return;
-        android.view.ViewGroup g = (android.view.ViewGroup) d;
-        for (int i = 0; i < g.getChildCount(); i++) {
-            android.view.View c = g.getChildAt(i);
-            if (c instanceof android.view.ViewGroup && c.getClass().getName().contains("Caption")) {
-                android.view.ViewGroup cv = (android.view.ViewGroup) c;
-                if (cv.getChildCount() > 1) {
-                    android.view.View cap = cv.getChildAt(0);
-                    if (cap.getVisibility() != android.view.View.GONE) {
-                        cap.setVisibility(android.view.View.GONE);
-                        cv.requestLayout();
-                    }
-                }
-            }
+        if (capId == -1) capId = d.getResources().getIdentifier("caption", "id", "android");
+        if (capId <= 0) return;
+        android.view.View cap = d.findViewById(capId);
+        if (cap != null && cap.getVisibility() != android.view.View.GONE) {
+            cap.setVisibility(android.view.View.GONE);
+            if (cap.getParent() instanceof android.view.View) ((android.view.View) cap.getParent()).requestLayout();
         }
     }
 }
