@@ -23,7 +23,7 @@ final class Voltage {
                 float v = norm(mv);
                 if (ok(v)) { source = "battery"; return v; }
             }
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { RxLog.w(ignored); }
         // 2) Sistem dosyaları
         File ps = new File("/sys/class/power_supply");
         File[] dirs = ps.listFiles();

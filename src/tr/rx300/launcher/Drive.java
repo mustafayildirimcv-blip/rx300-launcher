@@ -83,6 +83,7 @@ final class Drive {
                 // içeride GPS yokken kaba konum (hız yok, sadece yol adı/sınır)
                 lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 5000, 0, gps, Looper.getMainLooper());
             } catch (Throwable ignored) {
+                RxLog.w(ignored);
             }
             Location last = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
             if (last == null) last = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);

@@ -70,6 +70,7 @@ final class Climate {
                 }
                 if (reply != null) reply.writeNoException();
             } catch (Throwable ignored) {
+                RxLog.w(ignored);
             }
             return true;
         }
@@ -110,6 +111,7 @@ final class Climate {
             try {
                 ctx.unbindService(conn);
             } catch (Throwable ignored) {
+                RxLog.w(ignored);
             }
         }
         bound = false;
@@ -172,7 +174,7 @@ final class Climate {
             @Override
             public void run() {
                 if (write(key, 1)) {
-                    try { Thread.sleep(100); } catch (InterruptedException ignored2) { }
+                    try { Thread.sleep(100); } catch (InterruptedException ignored2) { RxLog.w(ignored2); }
                     write(key, 0);
                 }
             }
@@ -194,6 +196,7 @@ final class Climate {
             service.transact(code, d, r, 0);
             r.readException();
         } catch (Throwable ignored) {
+            RxLog.w(ignored);
         } finally {
             d.recycle();
             r.recycle();
@@ -244,6 +247,7 @@ final class Climate {
                 c.startActivity(i);
                 return;
             } catch (Throwable ignored) {
+                RxLog.w(ignored);
             }
         }
     }

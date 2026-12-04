@@ -84,6 +84,7 @@ public class AppsActivity extends Activity {
                     startActivity(i);
                     finish();
                 } catch (Exception ignored) {
+                    RxLog.w(ignored);
                 }
             }
         });

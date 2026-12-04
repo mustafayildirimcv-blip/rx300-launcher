@@ -73,6 +73,7 @@ public class AutoStart extends AccessibilityService {
                 if (isOm(r)) return r;
             }
         } catch (Throwable ignored) {
+            RxLog.w(ignored);
         }
         return null;
     }

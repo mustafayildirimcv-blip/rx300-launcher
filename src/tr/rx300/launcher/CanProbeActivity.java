@@ -126,6 +126,7 @@ public class CanProbeActivity extends Activity {
             try {
                 desc = b.getInterfaceDescriptor();
             } catch (Throwable ignored) {
+                RxLog.w(ignored);
             }
             write("bağlandı: " + n + " arayüz=" + desc);
             for (int k = 0; k < ADD_CODES.length; k++) {
@@ -172,6 +173,7 @@ public class CanProbeActivity extends Activity {
             d.writeStrongBinder(cb);
             service.transact(code, d, r, 0);
         } catch (Throwable ignored) {
+            RxLog.w(ignored);
         } finally {
             d.recycle();
             r.recycle();
@@ -224,6 +226,7 @@ public class CanProbeActivity extends Activity {
             try {
                 if (reply != null) reply.writeNoException();
             } catch (Throwable ignored) {
+                RxLog.w(ignored);
             }
             return true;
         }
@@ -276,6 +279,7 @@ public class CanProbeActivity extends Activity {
             w.write(new Date() + "\n" + valuesText() + "\n");
             w.close();
         } catch (Throwable ignored) {
+            RxLog.w(ignored);
         }
     }
 
@@ -298,6 +302,7 @@ public class CanProbeActivity extends Activity {
                 out.flush();
             }
         } catch (Throwable ignored) {
+            RxLog.w(ignored);
         }
         shown.insert(0, line + "\n");
         if (shown.length() > 12000) shown.setLength(12000);
@@ -330,10 +335,12 @@ public class CanProbeActivity extends Activity {
         try {
             unbindService(conn);
         } catch (Throwable ignored) {
+            RxLog.w(ignored);
         }
         try {
             if (out != null) out.close();
         } catch (Throwable ignored) {
+            RxLog.w(ignored);
         }
     }
 }

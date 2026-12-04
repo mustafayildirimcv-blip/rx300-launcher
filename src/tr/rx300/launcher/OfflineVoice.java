@@ -182,6 +182,7 @@ final class OfflineVoice {
                     try {
                         ar.stop();
                     } catch (Throwable ignored) {
+                        RxLog.w(ignored);
                     }
                     ar.release();
                     rec.close();
@@ -214,6 +215,7 @@ final class OfflineVoice {
             try {
                 m.close();
             } catch (Throwable ignored) {
+                RxLog.w(ignored);
             }
             android.util.Log.i("RXSES", "ses modeli bellekten atıldı");
         }

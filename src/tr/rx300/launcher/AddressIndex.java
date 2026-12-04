@@ -247,10 +247,12 @@ final class AddressIndex {
                 if (seen.add(nmD + "|" + dispField(i, 1))) streetsOnly.add(new Hit(nmD, sub, lat[i] / 1e6, lon[i] / 1e6, type[i]));
             }
         } catch (IOException ignored) {
+            RxLog.w(ignored);
         } finally {
             if (raf != null) try {
                 raf.close();
             } catch (IOException ignored) {
+                RxLog.w(ignored);
             }
         }
         for (Hit h : streetsOnly) {

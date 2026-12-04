@@ -117,6 +117,7 @@ public class MainActivity extends Activity {
                 um.setNightMode(UiModeManager.MODE_NIGHT_NO);
             }
         } catch (Throwable ignored) {
+            RxLog.w(ignored);
         }
 
         final int C = OemConsole.BG;
@@ -564,6 +565,7 @@ public class MainActivity extends Activity {
             if (tone == null) tone = new android.media.ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION, 80);
             tone.startTone(android.media.ToneGenerator.TONE_PROP_BEEP2, 300);
         } catch (Throwable ignored) {
+            RxLog.w(ignored);
         }
     }
 
@@ -599,6 +601,7 @@ public class MainActivity extends Activity {
             if (l != null) lastLoc = l;
             lm.requestLocationUpdates(android.location.LocationManager.GPS_PROVIDER, 1000, 0, gps);
         } catch (Throwable ignored) {
+            RxLog.w(ignored);
         }
     }
 
@@ -606,6 +609,7 @@ public class MainActivity extends Activity {
         try {
             ((android.location.LocationManager) getSystemService(LOCATION_SERVICE)).removeUpdates(gps);
         } catch (Throwable ignored) {
+            RxLog.w(ignored);
         }
     }
 
@@ -697,6 +701,7 @@ public class MainActivity extends Activity {
             android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) cs = cm.getPrimaryClip().getItemAt(0).coerceToText(this);
         } catch (Throwable ignored) {
+            RxLog.w(ignored);
         }
         String v = parseCoord(cs);
         if (v == null) {
@@ -794,6 +799,7 @@ public class MainActivity extends Activity {
                 try {
                     android.app.ActivityOptions.class.getMethod("setLaunchWindowingMode", int.class).invoke(o, 5);
                 } catch (Throwable ignored) {
+                    RxLog.w(ignored);
                 }
                 startActivity(i, o.toBundle());
             } else {
@@ -809,6 +815,7 @@ public class MainActivity extends Activity {
                     startActivity(ni);
                     return;
                 } catch (Throwable ignored) {
+                    RxLog.w(ignored);
                 }
             }
             Toast.makeText(this, "Navigasyon uygulaması açılamadı (Navit ya da Organic Maps kurulu mu?)", Toast.LENGTH_LONG).show();
@@ -990,11 +997,13 @@ public class MainActivity extends Activity {
                     try {
                         wm.updateViewLayout(musBar, musLp);
                     } catch (Throwable ignored) {
+                        RxLog.w(ignored);
                     }
                 }
                 try {
                     wm.updateViewLayout(expBtn, btnLp);
                 } catch (Throwable ignored) {
+                    RxLog.w(ignored);
                 }
             }
         });
@@ -1515,6 +1524,7 @@ public class MainActivity extends Activity {
             am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, code));
             am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, code));
         } catch (Throwable ignored) {
+            RxLog.w(ignored);
         }
     }
 
@@ -1561,6 +1571,7 @@ public class MainActivity extends Activity {
                     startActivity(li);
                     return;
                 } catch (Exception ignored) {
+                    RxLog.w(ignored);
                 }
             }
         }
@@ -1724,6 +1735,7 @@ public class MainActivity extends Activity {
         try {
             android.app.ActivityOptions.class.getMethod("setLaunchWindowingMode", int.class).invoke(o, 5);
         } catch (Throwable ignored) {
+            RxLog.w(ignored);
         }
         li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         lastMapLaunch = System.currentTimeMillis();
@@ -1742,6 +1754,7 @@ public class MainActivity extends Activity {
         try {
             unregisterReceiver(tick);
         } catch (Exception ignored) {
+            RxLog.w(ignored);
         }
     }
 
@@ -1797,6 +1810,7 @@ public class MainActivity extends Activity {
                 if (musBar != null) wm.removeView(musBar);
                 if (srchBar != null) wm.removeView(srchBar);
             } catch (Throwable ignored) {
+                RxLog.w(ignored);
             }
             overlaysUp = false;
         }
@@ -1805,6 +1819,7 @@ public class MainActivity extends Activity {
         try {
             getApplicationContext().unregisterReceiver(wheelKey);
         } catch (Throwable ignored) {
+            RxLog.w(ignored);
         }
         if (recog != null) recog.destroy();
         OfflineVoice.get(this).stop();
@@ -1976,6 +1991,7 @@ public class MainActivity extends Activity {
             try {
                 android.app.ActivityOptions.class.getMethod("setLaunchWindowingMode", int.class).invoke(o, 1); // tam ekran
             } catch (Throwable ignored) {
+                RxLog.w(ignored);
             }
             startActivity(z, o.toBundle());
         } catch (Throwable t) {

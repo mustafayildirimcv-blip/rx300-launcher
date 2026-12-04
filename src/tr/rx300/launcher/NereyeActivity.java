@@ -285,6 +285,7 @@ public class NereyeActivity extends Activity {
             try {
                 out.add(new AddressIndex.Hit(f[0], f[1], Double.parseDouble(f[2]), Double.parseDouble(f[3]), 9));
             } catch (NumberFormatException ignored) {
+                RxLog.w(ignored);
             }
         }
         return out;
