@@ -293,7 +293,7 @@ public class SpeedActivity extends Activity implements Drive.Listener {
             c.drawText("km/sa", cx, cy + R * 0.38f, p);
 
             // --- levha + yol hapı
-            drawPill(c, cx, cy + R * 0.60f, R);
+            drawPill(c, cx, cy + R * 0.72f, R);
 
             // --- üst satır
             p.setTypeface(med);
@@ -343,23 +343,26 @@ public class SpeedActivity extends Activity implements Drive.Listener {
             return s.startsWith("yol dosyası") || s.startsWith("yakında");
         }
 
+        /** Hız sınırı levhası + yol adı hapı (sürüşte bir bakışta okunsun diye büyük). */
         private void drawPill(Canvas c, float cx, float cy, float R) {
             boolean sign = limit >= 0;
             if (!sign && road.isEmpty()) return;
-            float sr = 19;
+            final float k = 1.7f;
+            float sr = 19 * k;
             p.setTypeface(med);
-            p.setTextSize(19);
-            float tw = road.isEmpty() ? 0 : p.measureText(road);
-            float w = (sign ? sr * 2 + 12 : 0) + (tw > 0 ? tw + 28 : 0) + 16;
-            w = Math.max(w, 70);
-            float hh = 26;
+            p.setTextSize(19 * k);
+            String rd = road.isEmpty() ? "" : fitText(road, getWidth() * 0.78f - (sign ? sr * 2 + 12 * k : 0));
+            float tw = rd.isEmpty() ? 0 : p.measureText(rd);
+            float w = (sign ? sr * 2 + 12 * k : 0) + (tw > 0 ? tw + 28 * k : 0) + 16 * k;
+            w = Math.max(w, 70 * k);
+            float hh = 26 * k;
             rf.set(cx - w / 2, cy - hh, cx + w / 2, cy + hh);
             p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(1.5f);
+            p.setStrokeWidth(2f);
             p.setColor(OemConsole.LINE);
             c.drawRoundRect(rf, hh, hh, p);
             p.setStyle(Paint.Style.FILL);
-            float x = rf.left + 10;
+            float x = rf.left + 10 * k;
             if (sign) {
                 float sx = x + sr;
                 boolean flash = over() && blink;
@@ -367,41 +370,47 @@ public class SpeedActivity extends Activity implements Drive.Listener {
                     p.setColor(0xFFF2F2F2);
                     c.drawCircle(sx, cy, sr, p);
                     p.setColor(0xFF333333);
-                    p.setStrokeWidth(2);
-                    for (int k = -2; k <= 2; k++) {
-                        float o = k * 4;
+                    p.setStrokeWidth(2 * k);
+                    for (int q = -2; q <= 2; q++) {
+                        float o = q * 4 * k;
                         c.drawLine(sx - sr * 0.6f + o, cy + sr * 0.6f + o, sx + sr * 0.6f + o, cy - sr * 0.6f + o, p);
                     }
                 } else {
                     p.setColor(flash ? RoadViews.RED : 0xFFF7F7F7);
                     c.drawCircle(sx, cy, sr, p);
                     p.setStyle(Paint.Style.STROKE);
-                    p.setStrokeWidth(4.5f);
+                    p.setStrokeWidth(4.5f * k);
                     p.setColor(RoadViews.RED);
-                    c.drawCircle(sx, cy, sr - 2.5f, p);
+                    c.drawCircle(sx, cy, sr - 2.5f * k, p);
                     p.setStyle(Paint.Style.FILL);
                     p.setColor(flash ? 0xFFFFFFFF : 0xFF111111);
                     String t = limit == 0 ? "?" : String.valueOf(limit);
-                    p.setTextSize(t.length() >= 3 ? 13 : 16);
+                    p.setTextSize((t.length() >= 3 ? 13 : 16) * k);
                     p.setTypeface(Typeface.DEFAULT_BOLD);
-                    c.drawText(t, sx, cy + 5.5f, p);
+                    c.drawText(t, sx, cy + 5.5f * k, p);
                 }
                 if (est || cond) {
                     p.setTypeface(med);
-                    p.setTextSize(12);
+                    p.setTextSize(12 * k);
                     p.setColor(RoadViews.AMBER);
-                    c.drawText(cond ? "⏱" : "~", sx + sr + 2, cy - sr + 8, p);
+                    c.drawText(cond ? "⏱" : "~", sx + sr + 2 * k, cy - sr + 8 * k, p);
                 }
-                x += sr * 2 + 12;
+                x += sr * 2 + 12 * k;
             }
             if (tw > 0) {
                 p.setTypeface(med);
-                p.setTextSize(19);
+                p.setTextSize(19 * k);
                 p.setTextAlign(Paint.Align.LEFT);
                 p.setColor(r0(road) ? RoadViews.AMBER : OemConsole.TXT);
-                c.drawText(road, x + 6, cy + 7, p);
+                c.drawText(rd, x + 6 * k, cy + 7 * k, p);
                 p.setTextAlign(Paint.Align.CENTER);
             }
+        }
+
+        private String fitText(String t, float max) {
+            if (p.measureText(t) <= max) return t;
+            while (t.length() > 1 && p.measureText(t + "…") > max) t = t.substring(0, t.length() - 1);
+            return t + "…";
         }
     }
 

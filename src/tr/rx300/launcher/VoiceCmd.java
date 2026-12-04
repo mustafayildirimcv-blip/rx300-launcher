@@ -91,7 +91,8 @@ final class VoiceCmd {
 
         // radar
         if (has(s, "radar")) {
-            if (has(s, "en yakın", "yakın", "nerede", "var mı", " var ")) return new VoiceCmd(Kind.RADAR_NEAR, 0);
+            if (has(s, "en yakın", "yakın", "nerede", "var mı", " var ", "kilometre", " km", "kaç", "mesafe", "uzak"))
+                return new VoiceCmd(Kind.RADAR_NEAR, 0);
             if (off) return new VoiceCmd(Kind.RADAR_OFF, 0);
             return new VoiceCmd(Kind.RADAR_ON, 0);
         }

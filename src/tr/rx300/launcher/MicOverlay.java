@@ -64,7 +64,7 @@ final class MicOverlay {
             if (view == null) view = new MicView(ctx);
             float d = ctx.getResources().getDisplayMetrics().density;
             int px = Math.round(SIZE * d);
-            WindowManager.LayoutParams lp = new WindowManager.LayoutParams(px, Math.round(px * 1.22f),
+            WindowManager.LayoutParams lp = new WindowManager.LayoutParams(px * 3, Math.round(px * 1.22f),
                     WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                             | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
@@ -82,7 +82,7 @@ final class MicOverlay {
 
     /** Komut sonucu: kısa süre ✓ ya da ✕ ve komutun adı, sonra kaybolur. */
     void result(String text, boolean ok) {
-        if (text != null && text.length() > 24) text = text.substring(0, 23) + "…";
+        if (text != null && text.length() > 46) text = text.substring(0, 45) + "…";
         show(text);
         mode = ok ? 1 : 2;
         level = 0;
@@ -119,7 +119,7 @@ final class MicOverlay {
 
         @Override
         protected void onDraw(Canvas c) {
-            float w = getWidth(), s = w;
+            float w = getWidth(), s = getHeight() / 1.22f;
             float cx = w / 2f, cy = s / 2f;
             float base = s * 0.30f;
             // ses seviyesini yumuşat
