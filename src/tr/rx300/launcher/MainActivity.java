@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
+    final HomeOverlays ov = new HomeOverlays(this);
 
     static final int BG = 0xFF181715;
     static final int TILE = 0xFF1C1E22;
@@ -61,7 +62,7 @@ public class MainActivity extends Activity {
     private TextView clock;
     private TextView date;
     private final TextView[] tiles = new TextView[DEF_NAME.length];
-    private SharedPreferences prefs;
+    SharedPreferences prefs;
     private OemConsole oem;
     private TextView speedText;
     private ModeKey defogKey, defrostKey;
@@ -77,7 +78,7 @@ public class MainActivity extends Activity {
     private LinearLayout voltRow;
     private TextView voltText;
     private VoltBar voltBar;
-    private final Handler handler = new Handler();
+    final Handler handler = new Handler();
     private final Runnable voltTick = new Runnable() {
         @Override
         public void run() {
@@ -222,45 +223,45 @@ public class MainActivity extends Activity {
         np.bottomMargin = dp(8);
         np.rightMargin = dp(10);
         np.leftMargin = dp(8);
-        navHolder = new FrameLayout(this);
-        navHolder.addView(nav, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        top.addView(navHolder, np);
+        ov.navHolder = new FrameLayout(this);
+        ov.navHolder.addView(nav, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        top.addView(ov.navHolder, np);
         outer.addView(top, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         // ---------------- alt klima paneli (haritanın üstünde duran ayrı pencere)
-        panelBox = new LinearLayout(this);
-        panelBox.setOrientation(LinearLayout.VERTICAL);
-        panelBox.setBackgroundColor(C);
+        ov.panelBox = new LinearLayout(this);
+        ov.panelBox.setOrientation(LinearLayout.VERTICAL);
+        ov.panelBox.setBackgroundColor(C);
         View line = new View(this);
         line.setBackgroundColor(OemConsole.LINE);
-        panelBox.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(1))));
+        ov.panelBox.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(1))));
         oem = new OemConsole(this);
-        panelBox.addView(oem, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(204)));
-        panelH = dp(204) + Math.max(1, dp(1));
-        expBtn = new ExpandBtn(this);
-        expBtn.setOnClickListener(new View.OnClickListener() {
+        ov.panelBox.addView(oem, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(204)));
+        ov.panelH = dp(204) + Math.max(1, dp(1));
+        ov.expBtn = new ExpandBtn(this);
+        ov.expBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                setPanel(!panelShown, true);
+                ov.setPanel(!ov.panelShown, true);
             }
         });
-        overlayMode = canOverlay();
-        if (overlayMode) {
-            addOverlays();
+        ov.overlayMode = ov.canOverlay();
+        if (ov.overlayMode) {
+            ov.addOverlays();
         } else {
-            outer.addView(panelBox, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, panelH));
+            outer.addView(ov.panelBox, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ov.panelH));
             FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM | Gravity.LEFT);
             bp.leftMargin = dp(12);
             bp.bottomMargin = dp(12);
-            navHolder.addView(expBtn, bp);
+            ov.navHolder.addView(ov.expBtn, bp);
             // pencere izni yoksa (telefon): Nereye? çubuğu haritanın sol üstünde, düzen içinde
             FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(dp(300), dp(56), Gravity.TOP | Gravity.LEFT);
             slp.leftMargin = dp(16);
             slp.topMargin = dp(16);
-            navHolder.addView(searchPill(), slp);
+            ov.navHolder.addView(ov.searchPill(), slp);
         }
-        handler.postDelayed(autoHide, 60000);
-        handler.postDelayed(autoPlay, 10000);
+        handler.postDelayed(ov.autoHide, 60000);
+        handler.postDelayed(ov.autoPlay, 10000);
         NavTurn.init(this); // Navit dönüş bilgisi (seyir sayfasındaki kart için) // araç açılınca Spotify kaldığı yerden çalar // ilk 1 dakikadan sonra klima kendiliğinden gizlenir
 
         // eski parçalar (görünmez, kodun geri kalanı için)
@@ -890,385 +891,23 @@ public class MainActivity extends Activity {
         return t;
     }
 
-    // ---------------------------------------------------------------- klima paneli aç / kapa
-    private LinearLayout panelBox;
-    private FrameLayout navHolder;
-    private ExpandBtn expBtn;
-    private boolean panelShown = true, overlayMode, overlaysUp;
-    private int panelH;
-    private android.view.WindowManager wm;
-    private android.view.WindowManager.LayoutParams panelLp, btnLp;
-    private android.animation.ValueAnimator btnAnim;
-
-    private final Runnable autoHide = new Runnable() {
-        @Override
-        public void run() {
-            setPanel(false, false);
-        }
-    };
-
-    private boolean canOverlay() {
-        try {
-            return android.provider.Settings.canDrawOverlays(this);
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    private int btnY(boolean shown) {
-        // kapalıyken Navit'in sol alttaki hız kartının hemen üstünde durur
-        return shown ? panelH + dp(18) : dp(142);
-    }
-
-    private void addOverlays() {
-        try {
-            wm = (android.view.WindowManager) getSystemService(WINDOW_SERVICE);
-            int type = android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
-            int fl = android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                    | android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                    | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
-            panelLp = new android.view.WindowManager.LayoutParams(android.view.WindowManager.LayoutParams.MATCH_PARENT, panelH, type, fl, android.graphics.PixelFormat.TRANSLUCENT);
-            panelLp.gravity = Gravity.BOTTOM | Gravity.LEFT;
-            panelLp.setTitle("rx-klima");
-            wm.addView(panelBox, panelLp);
-            btnLp = new android.view.WindowManager.LayoutParams(dp(56), dp(56), type, fl, android.graphics.PixelFormat.TRANSLUCENT);
-            btnLp.gravity = Gravity.BOTTOM | Gravity.LEFT;
-            btnLp.x = RAIL_W() + dp(20);
-            btnLp.y = btnY(panelShown);
-            btnLp.setTitle("rx-genislet");
-            wm.addView(expBtn, btnLp);
-            overlaysUp = true;
-            addMusicBar();
-            addSearchBar();
-        } catch (Throwable t) {
-            android.util.Log.e("RXUI", "üst pencere eklenemedi", t);
-            overlayMode = false;
-        }
-    }
-
-    /** Ana ekran görünmez olunca (tam ekran uygulama açılınca) üst pencereler de saklanır. */
-    private void overlaysVisible(boolean v) {
-        if (!overlaysUp) return;
-        panelBox.animate().cancel();
-        panelBox.setTranslationY(0);
-        panelBox.setVisibility(v && panelShown ? View.VISIBLE : View.GONE);
-        expBtn.setVisibility(v ? View.VISIBLE : View.GONE);
-        if (musBar != null) musBar.setVisibility(v ? View.VISIBLE : View.GONE);
-        if (srchBar != null) srchBar.setVisibility(v && !NavTurn.active() ? View.VISIBLE : View.GONE);
-    }
-
-    void setPanel(boolean show, boolean user) {
-        if (user) handler.removeCallbacks(autoHide);
-        if (show == panelShown) return;
-        panelShown = show;
-        expBtn.setExpanded(!show);
-        if (!overlaysUp) {
-            panelBox.setVisibility(show ? View.VISIBLE : View.GONE);
-            if (freeform()) {
-                handler.removeCallbacks(mapLaunch);
-                handler.postDelayed(mapLaunch, 300);
-            }
-            return;
-        }
-        panelBox.animate().cancel();
-        if (show) {
-            panelBox.setVisibility(View.VISIBLE);
-            panelBox.setTranslationY(panelH);
-            panelBox.animate().translationY(0).setDuration(220).start();
-        } else {
-            panelBox.animate().translationY(panelH).setDuration(220).withEndAction(new Runnable() {
-                @Override
-                public void run() {
-                    if (!panelShown) panelBox.setVisibility(View.GONE);
-                    panelBox.setTranslationY(0);
-                }
-            }).start();
-        }
-        if (btnAnim != null) btnAnim.cancel();
-        final int m0 = musLp != null ? musLp.y : 0, m1 = musY(show);
-        btnAnim = android.animation.ValueAnimator.ofInt(btnLp.y, btnY(show));
-        btnAnim.setDuration(220);
-        btnAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
-            @Override
-            public void onAnimationUpdate(android.animation.ValueAnimator a) {
-                btnLp.y = (Integer) a.getAnimatedValue();
-                if (musBar != null) {
-                    musLp.y = Math.round(m0 + (m1 - m0) * a.getAnimatedFraction());
-                    try {
-                        wm.updateViewLayout(musBar, musLp);
-                    } catch (Throwable ignored) {
-                        RxLog.w(ignored);
-                    }
-                }
-                try {
-                    wm.updateViewLayout(expBtn, btnLp);
-                } catch (Throwable ignored) {
-                    RxLog.w(ignored);
-                }
-            }
-        });
-        btnAnim.start();
-    }
-
-    // ---------------------------------------------------------------- "Nereye?" çubuğu (haritanın sol üstünde)
-    private View srchBar;
-
-    private View searchPill() {
-        TextView t = new TextView(this);
-        t.setText("Nereye?");
-        t.setTextColor(0xFFE6EBF1);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, dp(22));
-        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        t.setGravity(Gravity.CENTER_VERTICAL);
-        t.setPadding(dp(18), 0, dp(18), 0);
-        t.setCompoundDrawablePadding(dp(12));
-        Drawable d = OemConsole.icon(this, "ic_search");
-        if (d != null) {
-            d.setColorFilter(new android.graphics.PorterDuffColorFilter(0xFF8FE9FF, android.graphics.PorterDuff.Mode.SRC_IN));
-            d.setBounds(0, 0, dp(24), dp(24));
-            t.setCompoundDrawables(d, null, null, null);
-        }
-        StateListDrawable s = new StateListDrawable();
-        GradientDrawable dn = new GradientDrawable();
-        dn.setColor(0xF0243042);
-        dn.setCornerRadius(dp(28));
-        dn.setStroke(Math.max(1, dp(1)), 0x40FFFFFF);
-        GradientDrawable nm = new GradientDrawable();
-        nm.setColor(0xE0161B24);
-        nm.setCornerRadius(dp(28));
-        nm.setStroke(Math.max(1, dp(1)), 0x40FFFFFF);
-        s.addState(new int[]{android.R.attr.state_pressed}, dn);
-        s.addState(new int[]{}, nm);
-        t.setBackground(s);
-        t.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(MainActivity.this, NereyeActivity.class));
-                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-            }
-        });
-        return t;
-    }
-
-    private void addSearchBar() {
-        srchBar = searchPill();
-        android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(dp(300), dp(56), android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                        | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, android.graphics.PixelFormat.TRANSLUCENT);
-        lp.gravity = Gravity.TOP | Gravity.LEFT;
-        lp.x = RAIL_W() + dp(24);
-        lp.y = dp(72);
-        lp.setTitle("rx-nereye");
-        try {
-            wm.addView(srchBar, lp);
-        } catch (Throwable t) {
-            srchBar = null;
-        }
-    }
-
-    // ---------------------------------------------------------------- müzik düğmeleri (harita üstünde)
-    static final String SPOTIFY = "com.spotify.music";
-    private MusicBar musBar;
-    private android.view.WindowManager.LayoutParams musLp;
-
-    private int musY(boolean shown) {
-        return shown ? panelH + dp(18) : dp(43);
-    }
-
-    private void addMusicBar() {
-        musBar = new MusicBar(this);
-        musLp = new android.view.WindowManager.LayoutParams(dp(176), dp(54), android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                        | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, android.graphics.PixelFormat.TRANSLUCENT);
-        musLp.gravity = Gravity.BOTTOM | Gravity.LEFT;
-        musLp.x = RAIL_W() + dp(146);
-        musLp.y = musY(panelShown);
-        musLp.setTitle("rx-muzik");
-        try {
-            wm.addView(musBar, musLp);
-        } catch (Throwable t) {
-            musBar = null;
-        }
-    }
-
-    private final Runnable musTick = new Runnable() {
-        @Override
-        public void run() {
-            if (musBar != null) {
-                android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
-                musBar.setPlaying(am != null && am.isMusicActive());
-            }
-            if (srchBar != null && overlaysUp && expBtn.getVisibility() == View.VISIBLE) {
-                // navigasyon sürerken Navit'in dönüş kartı aynı köşede: çubuğu gizle
-                int want = NavTurn.active() ? View.GONE : View.VISIBLE;
-                if (srchBar.getVisibility() != want) srchBar.setVisibility(want);
-            }
-            handler.postDelayed(this, 1000);
-        }
-    };
-
-    /** Çalmaya başlat: önce etkin oynatıcıya PLAY, müzik başlamazsa doğrudan Spotify'a. */
-    void musicPlay() {
-        mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PLAY);
-        handler.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
-                if (am != null && am.isMusicActive()) return;
-                if (getPackageManager().getLaunchIntentForPackage(SPOTIFY) == null) return;
-                for (int a : new int[]{android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.ACTION_UP}) {
-                    Intent i = new Intent(Intent.ACTION_MEDIA_BUTTON);
-                    i.setPackage(SPOTIFY);
-                    i.putExtra(Intent.EXTRA_KEY_EVENT, new android.view.KeyEvent(a, android.view.KeyEvent.KEYCODE_MEDIA_PLAY));
-                    sendBroadcast(i);
-                }
-            }
-        }, 2500);
-    }
-
-    private final Runnable autoPlay = new Runnable() {
-        @Override
-        public void run() {
-            if (!prefs.getBoolean("autoPlay", true)) return;
-            android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
-            if (am != null && am.isMusicActive()) return;
-            if (getPackageManager().getLaunchIntentForPackage(SPOTIFY) == null) return;
-            musicPlay();
-        }
-    };
-
-    /** Yarı saydam kapsül: önceki · çal/duraklat · sonraki. Uzun basış: açılışta otomatik çalmayı aç/kapa. */
-    final class MusicBar extends View {
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF r = new RectF();
-        private final android.graphics.Path path = new android.graphics.Path();
-        private boolean playing;
-        private int down = -1;
-
-        MusicBar(Context c) {
-            super(c);
-            setContentDescription("Müzik");
-            setOnLongClickListener(new View.OnLongClickListener() {
-                @Override
-                public boolean onLongClick(View v) {
-                    boolean ap = !prefs.getBoolean("autoPlay", true);
-                    prefs.edit().putBoolean("autoPlay", ap).apply();
-                    Toast.makeText(MainActivity.this, ap ? "Açılışta müzik otomatik çalar" : "Açılışta otomatik çalma kapalı", Toast.LENGTH_SHORT).show();
-                    down = -1;
-                    invalidate();
-                    return true;
-                }
-            });
-        }
-
-        void setPlaying(boolean v) {
-            if (v != playing) {
-                playing = v;
-                invalidate();
-            }
-        }
-
-        private int zone(float x) {
-            return Math.max(0, Math.min(2, (int) (x / (getWidth() / 3f))));
-        }
-
-        @Override
-        public boolean onTouchEvent(android.view.MotionEvent e) {
-            switch (e.getActionMasked()) {
-                case android.view.MotionEvent.ACTION_DOWN:
-                    down = zone(e.getX());
-                    invalidate();
-                    break;
-                case android.view.MotionEvent.ACTION_UP:
-                    if (down >= 0 && zone(e.getX()) == down && e.getEventTime() - e.getDownTime() < 500) {
-                        if (down == 0) mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS);
-                        else if (down == 2) mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_NEXT);
-                        else if (playing) {
-                            mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PAUSE);
-                            playing = false;
-                        } else {
-                            musicPlay();
-                            playing = true;
-                        }
-                    }
-                    down = -1;
-                    invalidate();
-                    break;
-                case android.view.MotionEvent.ACTION_CANCEL:
-                    down = -1;
-                    invalidate();
-                    break;
-            }
-            super.onTouchEvent(e);
-            return true;
-        }
-
-        @Override
-        protected void onDraw(Canvas c) {
-            float w = getWidth(), h = getHeight(), d = getResources().getDisplayMetrics().density, cy = h / 2f;
-            r.set(d, d, w - d, h - d);
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(0x960C1016);
-            c.drawRoundRect(r, h / 2f, h / 2f, p);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(d);
-            p.setColor(0x32FFFFFF);
-            c.drawRoundRect(r, h / 2f, h / 2f, p);
-            p.setStyle(Paint.Style.FILL);
-            float cw = w / 3f;
-            if (down >= 0) {
-                p.setColor(0x30FFFFFF);
-                c.drawCircle(cw * down + cw / 2f, cy, h * 0.42f, p);
-            }
-            p.setColor(0x28FFFFFF);
-            c.drawCircle(w / 2f, cy, 20 * d, p);
-            p.setColor(0xFFF2F5F8);
-            float s = 9 * d;
-            // önceki
-            float x = cw / 2f;
-            c.drawRect(x - s, cy - s, x - s + 3 * d, cy + s, p);
-            tri(c, x + s, cy - s, x + s, cy + s, x - s + 4 * d, cy);
-            // sonraki
-            x = w - cw / 2f;
-            c.drawRect(x + s - 3 * d, cy - s, x + s, cy + s, p);
-            tri(c, x - s, cy - s, x - s, cy + s, x + s - 4 * d, cy);
-            // çal / duraklat
-            x = w / 2f;
-            if (playing) {
-                c.drawRect(x - 7 * d, cy - s, x - 3 * d, cy + s, p);
-                c.drawRect(x + 3 * d, cy - s, x + 7 * d, cy + s, p);
-            } else {
-                tri(c, x - 5 * d, cy - s, x - 5 * d, cy + s, x + 9 * d, cy);
-            }
-        }
-
-        private void tri(Canvas c, float ax, float ay, float bx, float by, float cx2, float cy2) {
-            path.reset();
-            path.moveTo(ax, ay);
-            path.lineTo(bx, by);
-            path.lineTo(cx2, cy2);
-            path.close();
-            c.drawPath(path, p);
-        }
-    }
-
     @Override
     protected void onStart() {
         super.onStart();
         // ana ekran görünürken çalışan zamanlayıcılar (arka planda boşuna uyanmasın)
         handler.removeCallbacks(blinkTick);
         handler.post(blinkTick);
-        handler.removeCallbacks(musTick);
-        handler.post(musTick);
-        overlaysVisible(true);
+        handler.removeCallbacks(ov.musTick);
+        handler.post(ov.musTick);
+        ov.overlaysVisible(true);
     }
 
     @Override
     protected void onStop() {
         super.onStop();
         handler.removeCallbacks(blinkTick);
-        handler.removeCallbacks(musTick);
-        overlaysVisible(false);
+        handler.removeCallbacks(ov.musTick);
+        ov.overlaysVisible(false);
     }
 
 
@@ -1457,7 +1096,7 @@ public class MainActivity extends Activity {
         return m;
     }
 
-    private void mediaKey(int code) {
+    void mediaKey(int code) {
         try {
             android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
             am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, code));
@@ -1637,14 +1276,14 @@ public class MainActivity extends Activity {
         }
     }
 
-    private final Runnable mapLaunch = new Runnable() {
+    final Runnable mapLaunch = new Runnable() {
         @Override
         public void run() {
             embedMap(false);
         }
     };
 
-    private boolean freeform() {
+    boolean freeform() {
         try {
             return android.provider.Settings.Global.getInt(getContentResolver(), "enable_freeform_support", 0) == 1;
         } catch (Throwable t) {
@@ -1714,16 +1353,16 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (overlaysUp) {
+        if (ov.overlaysUp) {
             try {
-                wm.removeView(panelBox);
-                wm.removeView(expBtn);
-                if (musBar != null) wm.removeView(musBar);
-                if (srchBar != null) wm.removeView(srchBar);
+                ov.wm.removeView(ov.panelBox);
+                ov.wm.removeView(ov.expBtn);
+                if (ov.musBar != null) ov.wm.removeView(ov.musBar);
+                if (ov.srchBar != null) ov.wm.removeView(ov.srchBar);
             } catch (Throwable ignored) {
                 RxLog.w(ignored);
             }
-            overlaysUp = false;
+            ov.overlaysUp = false;
         }
         if (climate != null) climate.stop();
         Drive.get(this).remove(driveL);
@@ -1943,7 +1582,7 @@ public class MainActivity extends Activity {
                 startCarPlay();
                 return;
             case MUSIC_PLAY:
-                musicPlay();
+                ov.musicPlay();
                 return;
             case MUSIC_PAUSE:
                 mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PAUSE);
@@ -2105,7 +1744,7 @@ public class MainActivity extends Activity {
                 swY = e.getRawY();
                 int[] xy = new int[2];
                 oem.getLocationOnScreen(xy);
-                swOk = overlaysUp || !panelShown || swY < xy[1];
+                swOk = ov.overlaysUp || !ov.panelShown || swY < xy[1];
                 break;
             case android.view.MotionEvent.ACTION_UP:
                 float dx = e.getRawX() - swX, dy = e.getRawY() - swY;

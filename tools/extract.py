@@ -23,6 +23,9 @@ def javac():
 
 def main():
     cls, field, a, b = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
+    if a == 0:  # devam: sadece düzeltme döngüsü
+        names = set(re.findall(r'^    (?:[\w<>\[\],.]+\s+)*?(\w+)\s*(?:\(|=|;|,)', open(f'{SRC}/{cls}.java').read(), re.M))
+        return fixloop(cls, field, names)
     excl = [tuple(map(int, x.split('-'))) for x in sys.argv[5:]]
     lines = open(MAIN).read().split('\n')
     keep, moved = [], []
@@ -62,6 +65,10 @@ final class {cls} {{
     keep_s = keep_s[:i] + f'\n    final {cls} {field} = new {cls}(this);' + keep_s[i:]
     open(MAIN, 'w').write(keep_s)
 
+    fixloop(cls, field, names)
+
+
+def fixloop(cls, field, names):
     for it in range(60):
         err = javac()
         if 'error' not in err:
@@ -77,9 +84,9 @@ final class {cls} {{
             path, ln, msg = m.group(1), int(m.group(2)), m.group(3)
             bl = blk.split('\n')
             caret = next((x.index('^') for x in bl[1:4] if x.strip() == '^'), None)
-            pm = re.search(r'(\w+)(?:\([^)]*\))? has private access in MainActivity', msg)
+            pm = re.search(r'(\w+)(?:\([^)]*\))? has private access in (\w+)', msg)
             if pm:
-                priv.add(pm.group(1))
+                priv.add((pm.group(2), pm.group(1)))
                 continue
             if 'cannot find symbol' in msg and caret is not None:
                 sym = re.search(r'symbol:\s+(?:variable|method|class) (\w+)', blk)
@@ -102,11 +109,13 @@ final class {cls} {{
                     t = t[:c] + pre + t[c:]
             L[ln - 1] = t
             open(path, 'w').write('\n'.join(L))
-        if priv:
-            s = open(MAIN).read()
-            for p in priv:
-                s = re.sub(r'(\n\s+)private ((?:static |final |volatile )*[\w<>\[\],. ]+?\b%s\b)' % re.escape(p), r'\1\2', s)
-            open(MAIN, 'w').write(s)
+        for owner, p in priv:
+            fp = f'{SRC}/{owner}.java'
+            if not os.path.exists(fp):
+                continue
+            s = open(fp).read()
+            s = re.sub(r'(\n\s+)private ((?:static |final |volatile )*[\w<>\[\],. ]+?\b%s\b)' % re.escape(p), r'\1\2', s)
+            open(fp, 'w').write(s)
     sys.exit(f'{cls}: 60 turda bitmedi')
 
 
