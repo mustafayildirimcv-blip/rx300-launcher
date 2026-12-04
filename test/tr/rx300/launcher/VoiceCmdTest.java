@@ -58,7 +58,10 @@ final class VoiceCmdTest {
         k("radarı kapat", "RADAR_OFF");
         k("radar en yakın", "RADAR_NEAR");
         k("radar kilometre", "RADAR_NEAR");
+        k("park", "PARK");
+        k("Park", "PARK");
         k("park yeri", "PARK");
+        k("en yakın park", "PARK");
         k("en yakın otopark", "PARK");
         k("radar kaç kilometre", "RADAR_NEAR");
         k("yakında radar var mı", "RADAR_NEAR");
