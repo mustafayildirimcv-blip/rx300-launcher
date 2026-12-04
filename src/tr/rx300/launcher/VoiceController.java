@@ -111,13 +111,58 @@ final class VoiceController {
                 if (v instanceof Byte && ((Byte) v & 0xFF) == WHEEL_VOICE_KEY) hit = true;
             }
             android.util.Log.i("RXSES", "tuş: " + dbg);
+            if (!hit) return;
             long now = System.currentTimeMillis();
-            if (hit && now - lastWheel > 1200) {
+            if (now - lastWheel < 150) return;          // aynı basışın kopyası
+            // Uzun basış: ünite bunu ayrı bildiriyorsa (uzun basış bayrağı ya da farklı tuş türü) klimayı kapat
+            if (longPress(b)) {
                 lastWheel = now;
-                listen();
+                climateOffByKey("uzun basış");
+                return;
             }
+            // Çift basış (1,5 sn içinde ikinci kez): dinlemeyi bırak, klimayı kapat.
+            // Fan gürültüsünde "kapat" duyulmayabiliyor; tuş her zaman çalışır.
+            if (now - lastWheel < 1500) {
+                lastWheel = 0;
+                climateOffByKey("çift basış");
+                return;
+            }
+            lastWheel = now;
+            listen();
         }
     };
+
+    /** Yayında uzun basış izi var mı: adında "long" geçen doğru değer ya da 2 (normal basış) dışında tuş türü. */
+    static boolean longPress(Bundle b) {
+        for (String k : b.keySet()) {
+            Object v = b.get(k);
+            String n = k.toLowerCase(java.util.Locale.ROOT);
+            if (n.contains("long") && (Boolean.TRUE.equals(v) || Integer.valueOf(1).equals(v))) return true;
+            if (n.contains("key_type") && v instanceof Integer && (Integer) v != 2 && (Integer) v != 0) return true;
+        }
+        return false;
+    }
+
+    /** Direksiyon tuşuyla klimayı kapat: dinlemeyi iptal et, kısa onay sesi, klimayı kapat. */
+    void climateOffByKey(String how) {
+        android.util.Log.i("RXSES", "klima kapat: " + how);
+        OfflineVoice.get(a).stop();
+        if (recog != null) {
+            try {
+                recog.cancel();
+            } catch (Throwable ignored) {
+                RxLog.w(ignored);
+            }
+        }
+        if (mic != null) mic.result("Klima kapanıyor", true);
+        beep(true);
+        unduckLater();
+        a.macro.run(ClimateMacro.ALL_OFF, new ClimateMacro.Progress() {
+            @Override
+            public void onStatus(String text, boolean done) {
+            }
+        });
+    }
 
     private final Runnable voskRelease = new Runnable() {
         @Override
