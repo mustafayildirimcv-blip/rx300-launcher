@@ -18,6 +18,13 @@ ABIS="armeabi-v7a arm64-v8a" SUFFIX=_telefon tools/build.sh <sürüm>           
 ```
 Gerekenler: JDK, Python 3 + `cryptography`; araçlar ~/.rx-tools, kütüphaneler third_party/ (bkz. tools/setup.sh).
 
+## Test
+```
+tools/test.sh                                 # 164 masaüstü testi
+python3 tools/test_apk.py build/rx300_vNN.apk # APK yapısı ve imzaları
+```
+Ayrıntı: `test/README.md`
+
 ## Veri dosyaları (repoda yok)
 - `roads.bin`: hız limitleri (tools/ ile OSM'den üretilir)
 - `adres_oberbayern.bin`: adres dizini (`adres/extract.py` + `adres/build.py`)

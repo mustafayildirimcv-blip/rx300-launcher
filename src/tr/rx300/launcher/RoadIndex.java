@@ -131,8 +131,12 @@ final class RoadIndex {
 
     /** "30 @ (Mo-Fr 07:00-18:00)" gibi koşullu sınırları şu ana göre değerlendirir; geçerli değilse 0. */
     static int conditional(String s) {
+        return conditional(s, Calendar.getInstance());
+    }
+
+    /** Test edilebilir sürüm: verilen zamana göre. */
+    static int conditional(String s, Calendar now) {
         if (s == null || s.isEmpty()) return 0;
-        Calendar now = Calendar.getInstance();
         for (String part : s.split(";(?![^()]*\\))")) {
             String[] kv = part.split("@", 2);
             if (kv.length < 2) continue;

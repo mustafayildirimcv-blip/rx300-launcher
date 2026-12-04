@@ -67,7 +67,7 @@ public class SpeedActivity extends Activity implements Drive.Listener {
         current = this;
         Drive.get(this).add(this);
         Drive.askLocation(this);
-        NavTurn.init(this);
+        NavTurnReceiver.init(this);
         NavTurn.listener = new NavTurn.Listener() {
             @Override
             public void onTurn() {

@@ -12,6 +12,18 @@ final class CanDecoder {
 
     static final int HEAD = 0x6E;
 
+    /** Baytları 4'lü gruplar halinde onaltılık yazar: "6e010a00 1f". */
+    static String hex(byte[] a, int from, int to) {
+        if (a == null) return "null";
+        StringBuilder sb = new StringBuilder();
+        for (int i = from; i < to && i < a.length; i++) {
+            int v = a[i] & 0xFF;
+            sb.append(Character.forDigit(v >> 4, 16)).append(Character.forDigit(v & 15, 16));
+            if (((i - from) & 3) == 3) sb.append(' ');
+        }
+        return sb.toString();
+    }
+
     /** Paket çözülebiliyorsa "Grup/Alan" -> değer haritası döner, değilse null. */
     static Map<String, String> decode(byte[] p) {
         if (p == null || p.length < 4 || (p[0] & 0xFF) != HEAD) return null;
@@ -24,7 +36,7 @@ final class CanDecoder {
             case 4: radar(p, m); break;
             case 7: camera(p, m); break;
             default:
-                m.put("Diğer/tip " + type, CanProbeActivity.hex(p, 0, p.length));
+                m.put("Diğer/tip " + type, hex(p, 0, p.length));
         }
         return m;
     }

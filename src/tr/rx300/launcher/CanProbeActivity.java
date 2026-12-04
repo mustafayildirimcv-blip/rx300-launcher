@@ -284,14 +284,7 @@ public class CanProbeActivity extends Activity {
     }
 
     static String hex(byte[] a, int from, int to) {
-        if (a == null) return "null";
-        StringBuilder sb = new StringBuilder();
-        for (int i = from; i < to && i < a.length; i++) {
-            int v = a[i] & 0xFF;
-            sb.append(Character.forDigit(v >> 4, 16)).append(Character.forDigit(v & 15, 16));
-            if (((i - from) & 3) == 3) sb.append(' ');
-        }
-        return sb.toString();
+        return CanDecoder.hex(a, from, to);
     }
 
     private synchronized void write(String s) {

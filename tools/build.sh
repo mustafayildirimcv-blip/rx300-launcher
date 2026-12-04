@@ -30,9 +30,9 @@ java -jar $T/dx-30.0.2.jar --dex --min-sdk-version=21 --output=app/classes.dex b
 sed -i "s/android:versionCode=\"[0-9]*\" android:versionName=\"[0-9.]*\"/android:versionCode=\"$V\" android:versionName=\"$V.0\"/" app/AndroidManifest.xml
 sed -i "s/versionCode: '[0-9]*'/versionCode: '$V'/; s/versionName: '[0-9.]*'/versionName: '$V.0'/" app/apktool.yml
 java -jar $T/apktool.jar b app -o build/u.apk
-jarsigner -keystore build/rx.jks -storepass "$RX_KS_PASS" -keypass "$RX_KS_PASS" -signedjar build/rx300_v$V.apk build/u.apk rx >/dev/null
-[ -f /tmp/rx.p12 ] || keytool -importkeystore -srckeystore build/rx.jks -srcstorepass "$RX_KS_PASS" -srcalias rx -destkeystore /tmp/rx.p12 -deststoretype PKCS12 -deststorepass "$RX_KS_PASS" -destkeypass "$RX_KS_PASS" >/dev/null 2>&1
+jarsigner -keystore build/rx.jks -storepass "$RX_KS_PASS" -keypass "$RX_KS_PASS" -signedjar build/v1_imzali.apk build/u.apk rx >/dev/null
+[ -f build/rx.p12 ] || keytool -importkeystore -srckeystore build/rx.jks -srcstorepass "$RX_KS_PASS" -srcalias rx -destkeystore build/rx.p12 -deststoretype PKCS12 -deststorepass "$RX_KS_PASS" -destkeypass "$RX_KS_PASS" >/dev/null 2>&1
 OUT=rx300_v$V${SUFFIX}.apk
-python3 tools/apk_v2.py build/rx300_v$V.apk build/$OUT /tmp/rx.p12 "$RX_KS_PASS" >/dev/null
+python3 tools/apk_v2.py build/v1_imzali.apk build/$OUT build/rx.p12 "$RX_KS_PASS" >/dev/null
 mkdir -p "$OUTDIR" && cp build/$OUT "$OUTDIR/"
 echo "hazır: $OUT"

@@ -265,7 +265,7 @@ public class MainActivity extends Activity {
         }
         handler.postDelayed(ov.autoHide, 60000);
         handler.postDelayed(ov.autoPlay, 10000);
-        NavTurn.init(this); // Navit dönüş bilgisi (seyir sayfasındaki kart için) // araç açılınca Spotify kaldığı yerden çalar // ilk 1 dakikadan sonra klima kendiliğinden gizlenir
+        NavTurnReceiver.init(this); // Navit dönüş bilgisi (seyir sayfasındaki kart için) // araç açılınca Spotify kaldığı yerden çalar // ilk 1 dakikadan sonra klima kendiliğinden gizlenir
 
         // eski parçalar (görünmez, kodun geri kalanı için)
         clock = new TextView(this);

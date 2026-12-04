@@ -28,6 +28,7 @@ final class OfflineVoice {
     static final String[] WORDS = {
             "klima", "klimayı", "aç", "kapat", "otomatik", "derece", "sıcaklık", "sıcaklığı", "yap", "ayarla",
             "on", "yirmi", "otuz", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz", "buçuk",
+            "bire", "ikiye", "üçe", "dörde", "beşe", "al", "getir",
             "fan", "kademe", "artır", "azalt", "kıs", "yükselt", "düşür",
             "üşüdüm", "soğuk", "sıcak", "çok", "biraz", "ısıt", "serin", "ılık",
             "buhar", "terledi", "nem", "sis", "buz", "cam", "camlar", "camı", "çöz", "dondu", "ön", "arka",

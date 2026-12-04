@@ -51,7 +51,7 @@ final class VoiceCmd {
         String[] t = s.trim().split(" ");
         for (int i = 0; i < t.length; i++) {
             int tens = -1;
-            for (int k = 1; k < TENS.length; k++) if (t[i].equals(TENS[k])) tens = k * 10;
+            for (int k = 1; k < TENS.length; k++) if (t[i].equals(TENS[k]) || t[i].equals(TENS_DAT[k])) tens = k * 10;
             int ones = -1;
             if (tens >= 0 && i + 1 < t.length) ones = idx(t[i + 1]);
             if (tens >= 0) {
@@ -70,8 +70,12 @@ final class VoiceCmd {
         return Float.NaN;
     }
 
+    /** Yönelme ekli halleri de tanır: "beşe", "ikiye", "üçe", "dörde", "altıya". */
+    private static final String[] ONES_DAT = {"sıfıra", "bire", "ikiye", "üçe", "dörde", "beşe", "altıya", "yediye", "sekize", "dokuza"};
+    private static final String[] TENS_DAT = {"", "ona", "yirmiye", "otuza"};
+
     private static int idx(String w) {
-        for (int k = 0; k < ONES.length; k++) if (ONES[k].equals(w)) return k;
+        for (int k = 0; k < ONES.length; k++) if (ONES[k].equals(w) || ONES_DAT[k].equals(w)) return k;
         return -1;
     }
 

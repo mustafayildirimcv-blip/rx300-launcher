@@ -1,16 +1,11 @@
 package tr.rx300.launcher;
 
-import android.content.BroadcastReceiver;
-import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
-import android.os.SystemClock;
 
 import java.util.Locale;
 
 /**
  * Navit'ten gelen "sıradaki dönüş" bilgisi.
- * Yamalı Navit, navit.xml'deki görünmez OSD satırını (RXNAV|kısa talimat|mesafe|sokak) çizmek yerine
+ * Android bağımlılığı yok (alıcı: NavTurnReceiver). Yamalı Navit, navit.xml'deki görünmez OSD satırını (RXNAV|kısa talimat|mesafe|sokak) çizmek yerine
  * tr.rx300.NAVIT_TURN yayını olarak gönderir.
  */
 final class NavTurn {
@@ -29,27 +24,30 @@ final class NavTurn {
     }
 
     static volatile Listener listener;
-    private static boolean registered;
-    private static Context app;
+    /** Saat ve yolculuk sayacı: Android'de NavTurnReceiver bağlar, testte elle verilir. */
+    interface Clock {
+        long ms();
+    }
+
+    interface Odometer {
+        double meters();
+    }
+
+    static volatile Clock clock = new Clock() {
+        @Override
+        public long ms() {
+            return System.nanoTime() / 1000000L;
+        }
+    };
+    static volatile Odometer odometer;
     /** Navit'in son bildirdiği mesafe (m) ve o andaki yolculuk sayacı: arada kendi GPS'imizle geri sayarız. */
     private static double distM = Double.NaN, tripAt;
 
-    static synchronized void init(Context c) {
-        if (registered) return;
-        registered = true;
-        app = c.getApplicationContext();
-        c.getApplicationContext().registerReceiver(new BroadcastReceiver() {
-            @Override
-            public void onReceive(Context ctx, Intent i) {
-                String d = i.getStringExtra("d");
-                if (d != null) parse(d);
-            }
-        }, new IntentFilter(ACTION));
-    }
 
     private static double trip() {
+        Odometer o = odometer;
         try {
-            return app == null ? 0 : Drive.get(app).tripDist;
+            return o == null ? 0 : o.meters();
         } catch (Throwable t) {
             return 0;
         }
@@ -67,7 +65,7 @@ final class NavTurn {
      */
     static boolean active() {
         if (at == 0 || (dist.isEmpty() && text.isEmpty())) return false;
-        long age = SystemClock.elapsedRealtime() - at;
+        long age = clock.ms() - at;
         if (age < 4000) return true;
         if (age > 15 * 60000 || Double.isNaN(distM)) return false;
         return since() < distM + 60;
@@ -99,7 +97,7 @@ final class NavTurn {
         classify(t.toLowerCase(TR));
         distM = meters(dist);
         tripAt = trip();
-        at = SystemClock.elapsedRealtime();
+        at = clock.ms();
         Listener l = listener;
         if (l != null) l.onTurn();
     }
