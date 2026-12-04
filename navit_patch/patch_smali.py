@@ -74,3 +74,13 @@ body2, k = blk.subn('\n', body)
 t = t[:i] + body2 + t[j:]
 nv.write_text(t)
 print('onPause CMD_BLOCK kaldırıldı:', k)
+
+# Ünite serbest pencere: başlık çubuğunu gizle (onCreate sonunda RxHook.noCaption(this))
+t = nv.read_text()
+i = t.index('.method public onCreate(Landroid/os/Bundle;)V'); j = t.index('.end method', i)
+body = t[i:j]
+k = body.rindex('return-void')
+body = body[:k] + 'invoke-static {p0}, Lorg/navitproject/navit/RxHook;->noCaption(Landroid/app/Activity;)V\n\n    ' + body[k:]
+t = t[:i] + body + t[j:]
+nv.write_text(t)
+print('noCaption eklendi')

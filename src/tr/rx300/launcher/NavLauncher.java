@@ -120,20 +120,7 @@ final class NavLauncher {
         a.lastMapLaunch = System.currentTimeMillis();
         if (!navit) AutoStart.arm();
         try {
-            if (freeform() && a.navCard != null && a.navCard.getWidth() > 0) {
-                int[] xy = new int[2];
-                a.navCard.getLocationOnScreen(xy);
-                android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
-                o.setLaunchBounds(new android.graphics.Rect(xy[0], xy[1], xy[0] + a.navCard.getWidth(), xy[1] + a.navCard.getHeight()));
-                try {
-                    android.app.ActivityOptions.class.getMethod("setLaunchWindowingMode", int.class).invoke(o, 5);
-                } catch (Throwable ignored) {
-                    RxLog.w(ignored);
-                }
-                a.startActivity(i, o.toBundle());
-            } else {
-                a.startActivity(i);
-            }
+            a.startActivity(i, boundsOpts());
         } catch (Throwable t) {
             // ilk tercih açılamadıysa Navit'i dene
             if (!navit && a.getPackageManager().getLaunchIntentForPackage(NAVIT) != null) {
@@ -141,7 +128,7 @@ final class NavLauncher {
                     Intent ni = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("google.navigation:q=" + dest));
                     ni.setPackage(NAVIT);
                     ni.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    a.startActivity(ni);
+                    a.startActivity(ni, boundsOpts());
                     return;
                 } catch (Throwable ignored) {
                     RxLog.w(ignored);
@@ -152,8 +139,10 @@ final class NavLauncher {
     }
 
     void openNav() {
+        // Serbest pencere açıksa her zaman kutu sınırlarıyla aç (sınırsız açılış pencereyi bozuk boyutta bırakır)
+        if (freeform() && a.navCard != null && a.navCard.getWidth() > 0 && embedMap(false)) return;
         String p = a.prefs.getString("navPkg", null);
-        String[] cands = p != null ? new String[]{p} : new String[]{"app.organicmaps", "app.organicmaps.web", "com.mapswithme.maps.pro"};
+        String[] cands = p != null ? new String[]{p, NAVIT} : new String[]{NAVIT, "app.organicmaps", "app.organicmaps.web", "com.mapswithme.maps.pro"};
         for (String k : cands) {
             Intent li = a.getPackageManager().getLaunchIntentForPackage(k);
             if (li != null) {
@@ -166,7 +155,7 @@ final class NavLauncher {
                 }
             }
         }
-        Toast.makeText(a, "Organic Maps bulunamadı. Değiştirmek için basılı tutun.", Toast.LENGTH_LONG).show();
+        Toast.makeText(a, "Harita uygulaması bulunamadı. Değiştirmek için basılı tutun.", Toast.LENGTH_LONG).show();
     }
 
     void assignNav() {
@@ -207,20 +196,9 @@ final class NavLauncher {
         }
     }
 
-    /** Haritayı navigasyon kartının tam yerinde serbest pencere olarak açar. */
-    void embedMap(boolean userTap) {
-        if (a.navCard == null || a.navCard.getWidth() == 0) return;
-        Intent li = null;
-        String p = a.prefs.getString("navPkg", null);
-        String[] cands = p != null ? new String[]{p} : new String[]{NAVIT, "app.organicmaps.web", "app.organicmaps", "com.mapswithme.maps.pro"};
-        for (String k : cands) {
-            li = a.getPackageManager().getLaunchIntentForPackage(k);
-            if (li != null) break;
-        }
-        if (li == null) {
-            if (userTap) openNav();
-            return;
-        }
+    /** Harita kutusunun ekrandaki yeri; serbest pencere seçenekleri. Kutu hazır değilse null. */
+    android.os.Bundle boundsOpts() {
+        if (!freeform() || a.navCard == null || a.navCard.getWidth() == 0) return null;
         int[] xy = new int[2];
         a.navCard.getLocationOnScreen(xy);
         android.graphics.Rect r = new android.graphics.Rect(xy[0], xy[1], xy[0] + a.navCard.getWidth(), xy[1] + a.navCard.getHeight());
@@ -231,12 +209,32 @@ final class NavLauncher {
         } catch (Throwable ignored) {
             RxLog.w(ignored);
         }
+        android.util.Log.i("RX", "harita kutusu " + r.toShortString());
+        return o.toBundle();
+    }
+
+    /** Haritayı navigasyon kartının tam yerinde serbest pencere olarak açar. Açıldıysa true. */
+    boolean embedMap(boolean userTap) {
+        if (a.navCard == null || a.navCard.getWidth() == 0) return false;
+        Intent li = null;
+        String p = a.prefs.getString("navPkg", null);
+        String[] cands = p != null ? new String[]{p, NAVIT} : new String[]{NAVIT, "app.organicmaps.web", "app.organicmaps", "com.mapswithme.maps.pro"};
+        for (String k : cands) {
+            li = a.getPackageManager().getLaunchIntentForPackage(k);
+            if (li != null) break;
+        }
+        if (li == null) {
+            if (userTap) openNav();
+            return false;
+        }
         li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         a.lastMapLaunch = System.currentTimeMillis();
         try {
-            a.startActivity(li, o.toBundle());
+            a.startActivity(li, boundsOpts());
+            return true;
         } catch (Throwable t) {
-            if (userTap) openNav();
+            RxLog.w(t);
+            return false;
         }
     }
 }
