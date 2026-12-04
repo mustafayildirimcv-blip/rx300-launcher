@@ -104,13 +104,14 @@ final class NavLauncher {
         } catch (Exception e) {
             return;
         }
-        Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url));
-        for (String k : OM) {
-            if (a.getPackageManager().getLaunchIntentForPackage(k) != null) {
-                i.setPackage(k);
-                break;
-            }
+        String om = omPackage();
+        if (om == null) {
+            // Organic Maps yok (ör. telefon): cihazın harita uygulamasıyla aç
+            otherMaps(dest, name, addr);
+            return;
         }
+        Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url));
+        i.setPackage(om);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         AutoStart.arm();
         try {
@@ -119,6 +120,35 @@ final class NavLauncher {
         } catch (Throwable t) {
             RxLog.w(t);
             Toast.makeText(a, "Organic Maps açılamadı (kurulu ve etkin mi?)", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** Kurulu Organic Maps paketi, yoksa null. */
+    String omPackage() {
+        for (String k : OM) if (a.getPackageManager().getLaunchIntentForPackage(k) != null) return k;
+        return null;
+    }
+
+    /** Organic Maps yoksa: Google Maps varsa doğrudan navigasyon, yoksa herhangi bir harita uygulaması (geo:). */
+    private void otherMaps(String dest, String name, String addr) {
+        try {
+            String q = dest != null ? dest : java.net.URLEncoder.encode(addr == null ? "" : addr, "UTF-8").replace("+", "%20");
+            Intent g = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("google.navigation:q=" + q));
+            g.setPackage("com.google.android.apps.maps");
+            g.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (g.resolveActivity(a.getPackageManager()) != null) {
+                a.startActivity(g);
+                return;
+            }
+            String geo = dest != null
+                    ? "geo:" + dest + "?q=" + dest + "(" + java.net.URLEncoder.encode(name == null ? "Hedef" : name, "UTF-8").replace("+", "%20") + ")"
+                    : "geo:0,0?q=" + q;
+            Intent v = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(geo));
+            v.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            a.startActivity(v);
+        } catch (Throwable t) {
+            RxLog.w(t);
+            Toast.makeText(a, "Harita uygulaması bulunamadı. Organic Maps'i kurun.", Toast.LENGTH_LONG).show();
         }
     }
 
@@ -136,6 +166,13 @@ final class NavLauncher {
                 }
             }
         }
-        Toast.makeText(a, "Organic Maps bulunamadı.", Toast.LENGTH_LONG).show();
+        // Organic Maps yoksa cihazın harita uygulamasını aç
+        try {
+            Intent v = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0"));
+            v.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            a.startActivity(v);
+        } catch (Throwable t) {
+            Toast.makeText(a, "Harita uygulaması bulunamadı. Organic Maps'i kurun.", Toast.LENGTH_LONG).show();
+        }
     }
 }
