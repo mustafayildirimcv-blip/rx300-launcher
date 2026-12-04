@@ -68,7 +68,7 @@ final class HomeOverlays {
 
     private int btnY(boolean shown) {
         // kapalıyken Navit'in sol alttaki hız kartının hemen üstünde durur
-        return shown ? panelH + a.dp(18) : a.dp(142);
+        return shown ? panelH + a.dp(Dims.FLOAT_GAP) : a.dp(Dims.EXPAND_Y_HIDDEN);
     }
 
     void addOverlays() {
@@ -82,9 +82,9 @@ final class HomeOverlays {
             panelLp.gravity = Gravity.BOTTOM | Gravity.LEFT;
             panelLp.setTitle("rx-klima");
             wm.addView(panelBox, panelLp);
-            btnLp = new android.view.WindowManager.LayoutParams(a.dp(56), a.dp(56), type, fl, android.graphics.PixelFormat.TRANSLUCENT);
+            btnLp = new android.view.WindowManager.LayoutParams(a.dp(Dims.EXPAND_BTN), a.dp(Dims.EXPAND_BTN), type, fl, android.graphics.PixelFormat.TRANSLUCENT);
             btnLp.gravity = Gravity.BOTTOM | Gravity.LEFT;
-            btnLp.x = a.RAIL_W() + a.dp(20);
+            btnLp.x = a.RAIL_W() + a.dp(Dims.EXPAND_X);
             btnLp.y = btnY(panelShown);
             btnLp.setTitle("rx-genislet");
             wm.addView(expBtn, btnLp);
@@ -203,12 +203,12 @@ final class HomeOverlays {
 
     private void addSearchBar() {
         srchBar = searchPill();
-        android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(a.dp(300), a.dp(56), android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+        android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(a.dp(Dims.SEARCH_W), a.dp(Dims.SEARCH_H), android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                         | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, android.graphics.PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.LEFT;
-        lp.x = a.RAIL_W() + a.dp(24);
-        lp.y = a.dp(72);
+        lp.x = a.RAIL_W() + a.dp(Dims.SEARCH_X);
+        lp.y = a.dp(Dims.SEARCH_Y);
         lp.setTitle("rx-nereye");
         try {
             wm.addView(srchBar, lp);
@@ -223,16 +223,16 @@ final class HomeOverlays {
     private android.view.WindowManager.LayoutParams musLp;
 
     private int musY(boolean shown) {
-        return shown ? panelH + a.dp(18) : a.dp(43);
+        return shown ? panelH + a.dp(Dims.FLOAT_GAP) : a.dp(Dims.MUSIC_Y_HIDDEN);
     }
 
     private void addMusicBar() {
         musBar = new MusicBar(a);
-        musLp = new android.view.WindowManager.LayoutParams(a.dp(176), a.dp(54), android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+        musLp = new android.view.WindowManager.LayoutParams(a.dp(Dims.MUSIC_W), a.dp(Dims.MUSIC_H), android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                         | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, android.graphics.PixelFormat.TRANSLUCENT);
         musLp.gravity = Gravity.BOTTOM | Gravity.LEFT;
-        musLp.x = a.RAIL_W() + a.dp(146);
+        musLp.x = a.RAIL_W() + a.dp(Dims.MUSIC_X);
         musLp.y = musY(panelShown);
         musLp.setTitle("rx-muzik");
         try {

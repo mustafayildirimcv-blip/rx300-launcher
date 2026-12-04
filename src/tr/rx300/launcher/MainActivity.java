@@ -239,8 +239,8 @@ public class MainActivity extends Activity {
         line.setBackgroundColor(OemConsole.LINE);
         ov.panelBox.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(1))));
         oem = new OemConsole(this);
-        ov.panelBox.addView(oem, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(204)));
-        ov.panelH = dp(204) + Math.max(1, dp(1));
+        ov.panelBox.addView(oem, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(Dims.CLIMATE_H)));
+        ov.panelH = dp(Dims.CLIMATE_H) + Math.max(1, dp(1));
         ov.expBtn = new ExpandBtn(this);
         ov.expBtn.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -253,12 +253,12 @@ public class MainActivity extends Activity {
             ov.addOverlays();
         } else {
             outer.addView(ov.panelBox, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ov.panelH));
-            FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM | Gravity.LEFT);
+            FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(dp(Dims.EXPAND_BTN), dp(Dims.EXPAND_BTN), Gravity.BOTTOM | Gravity.LEFT);
             bp.leftMargin = dp(12);
             bp.bottomMargin = dp(12);
             ov.navHolder.addView(ov.expBtn, bp);
             // pencere izni yoksa (telefon): Nereye? çubuğu haritanın sol üstünde, düzen içinde
-            FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(dp(300), dp(56), Gravity.TOP | Gravity.LEFT);
+            FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(dp(Dims.SEARCH_W), dp(Dims.SEARCH_H), Gravity.TOP | Gravity.LEFT);
             slp.leftMargin = dp(16);
             slp.topMargin = dp(16);
             ov.navHolder.addView(ov.searchPill(), slp);
@@ -621,11 +621,11 @@ public class MainActivity extends Activity {
     }
 
     int RAIL_W() {
-        return dp(76);
+        return dp(Dims.RAIL_W);
     }
 
     private LinearLayout.LayoutParams cell() {
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(60), dp(50));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(Dims.RAIL_CELL_W), dp(Dims.RAIL_CELL_H));
         p.topMargin = dp(2);
         p.bottomMargin = dp(2);
         return p;
