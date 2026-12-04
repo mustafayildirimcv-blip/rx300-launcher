@@ -102,3 +102,4 @@ Son güncelleme: 3 Aralık 2026 (gece) · Güncel sürüm: v71
 - Organic Maps yer imi: park_munih.kml
 - Radyo geri açma: bu araç tipinde CAN servisi kaynak 14'ü araca iletmiyor (toyota_crown_12/xinchi onCanSourceChange 14 → boş). Radyo ekranı kısa açılıp ana ekrana dönülüyor.
 - [ ] Ünite varsayılan ses %75 — ayar anahtarı bekleniyor
+- v88: OSM'den 1043 ücretsiz herkese açık otopark eklendi (res/raw/park_osm.txt; 200'ünde süre etiketi var, 843'ünde levhaya bak). Öncelikte ücretsiz marketlerle aynı kademe. Kaynak: oberbayern-261201.osm.pbf, Münih 40 km. Adlar en yakın önemli yerden türetildi ("P · Schloss Dachau").

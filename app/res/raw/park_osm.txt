@@ -1,0 +1,1044 @@
+# OpenStreetMap (ODbL) — ücretsiz herkese açık otoparklar, Münih 40 km, 2026-12-01 verisi
+3	P · Rathaus Unterhaching	Rathausplatz, Unterhaching	60 dk ücretsiz	48.06625	11.61093
+3	P · Rathaus Gilching	Pollinger Straße, 82205 Gilching	3 saat ücretsiz	48.10788	11.29867
+3	P · Grabkreuzmuseum M. Bergmeister	Attenberger-Schillinger-Straße, 85560 Ebersberg	10 saat ücretsiz	48.07537	11.97420
+3	P · Garchinger Rathaus	Steiningerweg, 85748 Garching bei München	3 saat ücretsiz	48.25116	11.64954
+3	P · Garchinger Rathaus	Rathausplatz, 85748 Garching bei München	3 saat ücretsiz	48.25111	11.64998
+3	P · Ismaning	Bahnhofplatz, 85737 Ismaning	1 dk ücretsiz	48.22542	11.67895
+3	P · Oberschleißheim	Mittenheimer Straße, 85764 Oberschleißheim	60 dk ücretsiz	48.25823	11.55789
+3	P · Rathaus	Bahnhofstraße, 85540 Haar	120 dk ücretsiz	48.11045	11.72772
+3	P · Maibaum	Sauerlacher Straße, 82515 Wolfratshausen	120 dk ücretsiz	47.91302	11.42368
+3	Parkplatz		4 saat ücretsiz	48.17148	11.97842
+3	P · Konradbad	Sankt-Konrad-Straße, 85540 Haar	5 saat ücretsiz	48.10868	11.73055
+3	P · St. Ägidius	Kirchenplatz, 85567 Grafing bei München	3 saat ücretsiz	48.04677	11.96879
+3	P · Rosenheimer Landstraße	Rosenheimer Landstraße, 85521 Hohenbrunn	8 saat ücretsiz	48.04555	11.67522
+3	P · Westfriedhof	Baldurstraße, 80637 München	120 dk ücretsiz	48.16906	11.52597
+3	P · Sportzentrum Neubiberg	Zwergerstraße, 85579 Neubiberg	3 saat ücretsiz	48.08139	11.64814
+3	P · St. Magdalena	Ludwig-Thoma-Straße, 85521 Ottobrunn	120 dk ücretsiz	48.06337	11.68043
+3	P · Sportzentrum Neubiberg	Carl-Wery-Straße, 81739 München	3 saat ücretsiz	48.08173	11.64822
+3	P · Museum Franz Xaver Stahl	Dorfener Straße, 85435 Erding	60 dk ücretsiz	48.30575	11.91618
+3	P · Rathaus Neubiberg	Lindenallee, 85579 Neubiberg	3 saat ücretsiz	48.07775	11.66107
+3	P · Sankt Korbinian	Ottobrunner Straße, 82008 Unterhaching	120 dk ücretsiz	48.05984	11.62591
+3	Bahnhof	Carl-Orff-Weg, 85375 Neufahrn bei Freising	23 saat ücretsiz	48.32015	11.65918
+3	P · Hörgeräte Seifert	Erdinger Straße, 85609 Aschheim	120 dk ücretsiz	48.17168	11.72107
+3	Parkplatz Neuer Friedhof	Heinrich-Vogl-Straße, 82327 Tutzing	120 dk ücretsiz	47.91197	11.27562
+3	P · Schloss Ismaning	An der Torfbahn, 85737 Ismaning	120 dk ücretsiz	48.22784	11.67715
+3	P · Grünanlage am Freihamer Weg	Freihamer Weg, 81249 München	3 saat ücretsiz	48.15348	11.41005
+3	Lagerhausstraße	Lagerhausstraße, 85567 Grafing bei München	3 saat ücretsiz	48.04621	11.96396
+3	P · Schloß Schwaben	Schloßplatz, 85570 Markt Schwaben	120 dk ücretsiz	48.19125	11.86817
+3	Friedhof Riem	Am Mitterfeld, 81829 München	3 saat ücretsiz	48.13375	11.68029
+3	P · Maria Königin	Gabriel-von-Seidl-Straße, 82031 Grünwald	4 saat ücretsiz	48.04905	11.54099
+3	P · DHGS Deutsche Hochschule für Gesundheit und Sport - Campus Ismaning	Osterfeldstraße, 85737 Ismaning	8 saat ücretsiz	48.23070	11.68006
+3	P · Ismaning	Sophienstraße, 85737 Ismaning	4 saat ücretsiz	48.22379	11.68090
+3	P · Apothekarium Neubiberg	Hauptstraße, 85579 Neubiberg	120 dk ücretsiz	48.07540	11.66534
+3	P · St. Laurentius	Marktplatz, 83607 Holzkirchen	60 dk ücretsiz	47.87678	11.70105
+3	P · Helios Amper-Klinikum Dachau	Hochstraße, 85221 Dachau	120 dk ücretsiz	48.26724	11.42866
+3	P · alte Floßlände	Am Wasen, 82515 Wolfratshausen	120 dk ücretsiz	47.91300	11.42103
+3	P · St. Peter	Am Gangsteig, 85551 Kirchheim	120 dk ücretsiz	48.16189	11.75633
+3	P · Neuhofener Berg	Ludwig-Krafft-Straße, München	4 saat ücretsiz	48.10554	11.54420
+3	P · Partnachplatz	Zillertalstraße, 81373 München	4 saat ücretsiz	48.11747	11.52738
+3	P · Harlachinger Tennis-Club	Bleyerstraße, München	120 dk ücretsiz	48.11047	11.54570
+3	P · Kirche der Landesschule	Harlachinger Straße, 81547 München	120 dk ücretsiz	48.10426	11.56637
+3	Parkplatz am Rathaus Markt Schwaben	Schloßplatz, 85570 Markt Schwaben	3 saat ücretsiz	48.19148	11.86824
+3	P · 2 Spielplatz	Kräuterstraße, 82515 Wolfratshausen	5 saat ücretsiz	47.90908	11.43771
+3	P · Unterhaching	Albrecht-Dürer-Straße, 82008 Unterhaching	4 saat ücretsiz	48.06517	11.61347
+3	P · Unique Burger	Grünwalder Weg, 82041 Oberhaching	60 dk ücretsiz	48.02914	11.58102
+3	P · Otto-König-von-Griechenland-Museum	Beiserstraße, 85521 Ottobrunn	120 dk ücretsiz	48.06728	11.66334
+3	P · St. Peter	Räterstraße, 85551 Kirchheim	120 dk ücretsiz	48.16344	11.75620
+3	P · An der Kreppe	Ismaninger Straße, 81675 München	120 dk ücretsiz	48.13674	11.59841
+3	P · Isarauenpark	Schlüterstraße, 85354 Freising	24 saat ücretsiz	48.38599	11.73733
+3	P · Bürgermeistergarten	Kufsteiner Platz, 81679 München	60 dk ücretsiz	48.14990	11.60210
+3	P · Bürgermeistergarten	Kufsteiner Platz, 81679 München	60 dk ücretsiz	48.15001	11.60193
+3	P · Truppenbibliothek	Bamerstraße	60 dk ücretsiz	48.07960	11.64541
+3	P · Business Campus Sportpark	Schleißheimer Straße	120 dk ücretsiz	48.25137	11.64111
+3	P · Südbad	Valleystraße, 81371 München	3 saat ücretsiz	48.11702	11.54584
+3	P · Präsidentenvilla	Wurzelseppstraße	120 dk ücretsiz	48.06489	11.52313
+3	P · Gemeindeverwaltung Weyarn	Johann-Baptist-Zimmermann-Straße, 83629 Weyarn	120 dk ücretsiz	47.85866	11.79760
+3	P · Rathaus Neubiberg	Lindenallee, 85579 Neubiberg	3 saat ücretsiz	48.07769	11.66132
+3	P · Harlachinger Tennis-Club	Dietramszeller Straße, München	4 saat ücretsiz	48.10883	11.54691
+3	P · Harlachinger Tennis-Club	Dietramszeller Straße, München	4 saat ücretsiz	48.10884	11.54831
+3	P · St. Nikolaus	Matthias-Stocker-Weg, 82205 Gilching	3 saat ücretsiz	48.10469	11.30875
+3	Gartenstraße	Pfarrer-Klug-Straße, 85567 Grafing bei München	3 saat ücretsiz	48.04458	11.96368
+3	P · Kleinkindbecken	Drosselweg, 83104 Tuntenhausen	3 saat ücretsiz	47.93545	12.01494
+3	P · Andachtsraum im Dominikuszentrum (Pfarrei St. Gertrud)	Neuherbergstraße, 80937 München	60 dk ücretsiz	48.20947	11.56773
+3	P · Königreichssaal	Neuherbergstraße, 80937 München	60 dk ücretsiz	48.20906	11.56614
+3	P · Pallotti-Kirche St. Johannes	Jochamstraße, 85354 Freising	120 dk ücretsiz	48.40481	11.74192
+3	P · Technische Universität München - Fakultät für Maschinenwesen	Parkring, 85748 Garching bei München	120 dk ücretsiz	48.25195	11.63385
+3	P · Technische Universität München - Fakultät für Maschinenwesen	Parkring, 85748 Garching bei München	120 dk ücretsiz	48.25199	11.63415
+3	P · Giesing	Schlierseestraße, 81539 München	120 dk ücretsiz	48.11129	11.59491
+3	P · St. Magdalena	Georg-Kerschensteiner-Straße, 85521 Hohenbrunn	120 dk ücretsiz	48.06142	11.68317
+3	P · Klosterpark	Marienstraße	24 saat ücretsiz	47.95780	11.36300
+3	Kurzzeitparkplatz	Hauptstraße, 85567 Grafing bei München	60 dk ücretsiz	48.04385	11.94075
+3	P · Wolfratshausen	Moosbauerweg, 82515 Wolfratshausen	3 saat ücretsiz	47.91210	11.42729
+3	P · Rathaus	Taubenberger Hof	120 dk ücretsiz	47.97227	11.65525
+3	P · Petuelring	Birnauer Straße, 80809 München	4 saat ücretsiz	48.17508	11.56569
+3	Sparkassenparkplatz	Bahnhofstraße, 83052 Bruckmühl	120 dk ücretsiz	47.88223	11.91491
+3	P · Bruckmühl	Bahnhofstraße, 83052 Bruckmühl	3 saat ücretsiz	47.88213	11.91492
+3	Volksfestplatz	Attenberger-Schillinger-Straße, 85560 Ebersberg	10 saat ücretsiz	48.07391	11.97224
+3	P · St. Georg	Hallstattfeld, 85579 Neubiberg	60 dk ücretsiz	48.08270	11.62933
+3	P · Würmseestadion	Bernrieder Straße, 82327 Tutzing	4 saat ücretsiz	47.90072	11.27236
+3	P · Maibaum Tutzing	Kirchenstraße, 82327 Tutzing	120 dk ücretsiz	47.91089	11.27674
+3	P · Andachtsraum im Dominikuszentrum (Pfarrei St. Gertrud)	Schneeheideanger, 80937 München	60 dk ücretsiz	48.20933	11.56699
+3	P · Schloss Ismaning	An der Torfbahn, 85737 Ismaning	120 dk ücretsiz	48.22767	11.67782
+3	P · Ismaning	Bahnhofplatz, 85737 Ismaning	60 dk ücretsiz	48.22648	11.67887
+3	P · Schloss Ismaning	Erich-Zeitler-Straße, 85737 Ismaning	3 saat ücretsiz	48.22792	11.67585
+3	P · Freie Evangelische Gemeinde München Südost	Rosenheimer Landstraße, 85521 Ottobrunn	120 dk ücretsiz	48.06947	11.65765
+3	P · Rathaus	Münchener Straße, 82054 Sauerlach	60 dk ücretsiz	47.97270	11.65412
+3	P · Business Campus Sportpark	Parkring, 85748 Garching	120 dk ücretsiz	48.25158	11.63762
+3	P · Rathaus Oberhaching	Alpenstraße, 82041 Oberhaching	120 dk ücretsiz	48.02426	11.59062
+3	P · Kriegerdenkmal	Böcklhofweg, 85540 Haar	120 dk ücretsiz	48.13054	11.71688
+3	P · Rathaus Brunnthal	Münchner Straße, 85649 Brunnthal	60 dk ücretsiz	48.00724	11.68541
+3	P · Rathaus Oberhaching	Abt-Petto-Straße, 82041 Oberhaching	120 dk ücretsiz	48.02370	11.59004
+3	P · Derbolfinger Platz	Wilhelm-Keim-Straße, 82031 Grünwald	60 dk ücretsiz	48.04178	11.52437
+3	P · St. Peter und Paul	Tadinger Straße	5 saat ücretsiz	48.18491	11.98045
+3	P · St. Nikolaus	Matthias-Stocker-Weg, 82205 Gilching	3 saat ücretsiz	48.10461	11.30860
+3	P · St. Nikolaus	Am Römerstein, 82205 Gilching	3 saat ücretsiz	48.10434	11.30814
+3	P · St. Nikolaus	Matthias-Stocker-Weg, 82205 Gilching	3 saat ücretsiz	48.10443	11.30830
+3	P · St. Nikolaus	Am Römerstein, 82205 Gilching	3 saat ücretsiz	48.10428	11.30804
+3	P · St. Nikolaus	Matthias-Stocker-Weg, 82205 Gilching	3 saat ücretsiz	48.10452	11.30845
+3	P · Gemeindebücherei Feldkirchen	Münchener Straße, 83620 Feldkirchen-Westerham	120 dk ücretsiz	47.90965	11.84386
+3	P · Gemeindebücherei Feldkirchen	Schießstattstraße, 83620 Feldkirchen-Westerham	120 dk ücretsiz	47.91004	11.84554
+3	P · Westerham	Bahnhofstraße, 83620 Feldkirchen-Westerham	3 saat ücretsiz	47.90413	11.82882
+3	P · Gewerbegebiet Putzham Süd A	Münchner Straße, 82041 Oberhaching	60 dk ücretsiz	48.03363	11.60502
+3	P · Beim Jäger	Kirchenstraße, 82065 Baierbrunn	60 dk ücretsiz	48.02012	11.48646
+3	P · Haus der Donauschwaben	Bahnhofplatz, 85540 Haar	120 dk ücretsiz	48.11082	11.73141
+3	P · Kreillerstraße	Gronsdorfer Straße, 81825 München	4 saat ücretsiz	48.12395	11.64430
+3	P · Platzl	Maximilianstraße, 80539 München	4 saat ücretsiz	48.13888	11.58090
+3	P · Sportpark Savoyer Au	Ismaninger Straße, 85356 Freising	24 saat ücretsiz	48.39077	11.75362
+3	P · St. Martin Riem	Riemer Straße	4 saat ücretsiz	48.14066	11.68134
+3	P · St. Sebastian	Bechsteinstraße, München	4 saat ücretsiz	48.16858	11.56536
+3	P · Skylift	Lerchenauer Straße, 80809 München	4 saat ücretsiz	48.17232	11.56249
+3	P · Grabkreuzmuseum M. Bergmeister	Sparkassenplatz, 85560 Ebersberg	60 dk ücretsiz	48.07417	11.96531
+3	P · Grabkreuzmuseum M. Bergmeister	Kolpingstraße, 85560 Ebersberg	120 dk ücretsiz	48.07426	11.96547
+3	P · Westfriedhof	Emmy-Noether-Straße, 80992 München	4 saat ücretsiz	48.17126	11.53105
+3	P · Partnachplatz	Krüner Straße, 81373 München	4 saat ücretsiz	48.11845	11.52810
+3	P · Erinnerungsort Badehaus	Sudetenstraße, 82515 Wolfratshausen	30 dk ücretsiz	47.89962	11.43910
+3	Tiefgarage Rotter Straße	Kellerstraße, 85567 Grafing bei München	5 saat ücretsiz	48.04592	11.96964
+3	P · Öffentliche Grünfläche Hochäckerstraße	Dieter-Hildebrandt-Straße, 81737 München	4 saat ücretsiz	48.10180	11.62200
+3	P · Autobahnpolizeistation Holzkirchen	Fichtholz, 83607 Holzkirchen	4 saat ücretsiz	47.89344	11.72279
+3	P · Kriegerdenkmal Herrsching	Arzbergerstraße, 82211 Herrsching am Ammersee	120 dk ücretsiz	48.00164	11.17546
+3	P · St. Johann Baptist	Taubenbergstraße, 83627 Warngau	3 saat ücretsiz	47.83078	11.72310
+3	P · Landratsamt	Freisinger Straße, 85435 Erding	4 saat ücretsiz	48.30969	11.90578
+3	P · Bayerisches Nationalmuseum	Oettingenstraße, 80538 München	4 saat ücretsiz	48.14598	11.59289
+3	P · Architekturgalerie München	Theresienstraße, 80333 München	4 saat ücretsiz	48.14843	11.57394
+3	P · Mediadesign Hochschule	Laibacher Straße, 81669 München	4 saat ücretsiz	48.11603	11.60440
+3	P · Trauerhilfe Denk	Itzlinger Straße, 85435 Erding	120 dk ücretsiz	48.29388	11.89029
+3	P · Heimatmuseum	Friedensplatz, 82008 Unterhaching	120 dk ücretsiz	48.05969	11.62143
+3	P · Grünanlage am Freihamer Weg	Freihamer Weg, 81249 München	3 saat ücretsiz	48.15418	11.41056
+3	P · Rieperdinger Haus	Vazaninistraße, 85567 Grafing bei München	3 saat ücretsiz	48.04637	11.96512
+3	P · St. Martin	Lochhamer Straße	120 dk ücretsiz	48.10964	11.45179
+3	P · Josephsplatz	Georgenstraße, 80798 München	4 saat ücretsiz	48.15680	11.56768
+3	P · Kosmetikstudio Helga	Kolbergerstraße, 81679 München	4 saat ücretsiz	48.15102	11.60583
+3	P · Bürgermeistergarten	Sternwartstraße	4 saat ücretsiz	48.14564	11.60391
+3	P · Rathaus VG Hörlkofen	Erdinger Straße	30 dk ücretsiz	48.24246	11.93740
+3	P · Kraft Baustoffe GmbH	Drygalski-Allee, 81477 München	4 saat ücretsiz	48.09629	11.50701
+3	P · St. Georg	Burgstraße, 85604 Zorneding	60 dk ücretsiz	48.09540	11.83347
+3	P · Waldkinder 🦊	Dorfstraße, 85737 Ismaning	8 saat ücretsiz	48.21417	11.67995
+3	P · St. Peter und Paul	Kirchenweg, 82340 Feldafing	120 dk ücretsiz	47.94944	11.29630
+3	P · Rathaus	Bahnhofstraße, 82340 Feldafing	30 dk ücretsiz	47.94657	11.29077
+3	P · Rathaus	Bahnhofsplatz, 82340 Feldafing	30 dk ücretsiz	47.94633	11.29052
+3	P · Kaiserin-Elisabeth-Museum	Sternweg, 82343 Pöcking	4 saat ücretsiz	47.96406	11.30323
+3	Rotter Straße	Rotter Straße, 85567 Grafing bei München	3 saat ücretsiz	48.04560	11.96901
+3	P · St. Johann Baptist	Hauptstraße	120 dk ücretsiz	47.89569	11.71648
+3	P · Johannispark	Veitsmüllerweg, 85354 Freising	120 dk ücretsiz	48.39791	11.73787
+3	P · St. Johann Baptist	Hauptstraße, 83607 Holzkirchen	120 dk ücretsiz	47.89580	11.71623
+3	P · Stadtmuseum Freising	Kammergasse, 85354 Freising	60 dk ücretsiz	48.40057	11.73975
+3	P · Holzbrücken über den Wieshamer Bach	Kellerstraße, 85567 Grafing bei München	3 saat ücretsiz	48.04547	11.96967
+3	P · Holzbrücken über den Wieshamer Bach	Kellerstraße, 85567 Grafing bei München	3 saat ücretsiz	48.04559	11.97011
+3	P · Rathaus Brunnthal	Hofoldinger Straße, 85649 Brunnthal	3 saat ücretsiz	48.00645	11.68443
+3	P · Bayerische Maximiliansbahn	Am Ladehof, 83607 Holzkirchen	3 saat ücretsiz	47.88759	11.69409
+3	P · Egglsee	Egglsee, 85560 Ebersberg	3 saat ücretsiz	48.07864	11.95037
+3	Sportanlagen Bürgerhaus	Am Sportplatz, 82275 Emmering	6 saat ücretsiz	48.18415	11.28119
+3	P · St. Peter	Am Gangsteig, 85551 Kirchheim	120 dk ücretsiz	48.16220	11.75774
+3	P · Partnachplatz	Zillertalstraße, 81373 München	4 saat ücretsiz	48.11760	11.52753
+3	P · Partnachplatz	Zillertalstraße, 81373 München	4 saat ücretsiz	48.11787	11.52785
+3	P · Partnachplatz	Zillertalstraße, 81373 München	4 saat ücretsiz	48.11798	11.52803
+3	P · Bäuerliche Gerätesammlung	Kleiststraße, 85386 Eching	4 saat ücretsiz	48.30257	11.62258
+3	P · Rieperdinger Haus	Lagerhausstraße, 85567 Grafing bei München	3 saat ücretsiz	48.04784	11.96383
+3	P · Rathaus	Bahnhofsplatz, 82340 Feldafing	30 dk ücretsiz	47.94622	11.29040
+3	P · Mausoleum des Prinzen Karl zu Bayern	Riedeselstraße, 82319 Starnberg	90 dk ücretsiz	48.00386	11.31842
+3	P · Evangelische Kapelle	Sanatoriumsplatz, 81545 München	30 dk ücretsiz	48.08696	11.55781
+3	P · Annakapelle	Kapellenweg	3 saat ücretsiz	47.96719	11.36436
+3	P · Sportanlage am Steinlacher Weg	Steinlacher Weg, 82239 Alling	4 saat ücretsiz	48.13459	11.29803
+3	P · Wasserrad	Bussardstraße	120 dk ücretsiz	48.11840	11.44821
+3	P · Wasserrad	Bussardstraße	120 dk ücretsiz	48.11841	11.44748
+3	P · Wasserrad	Bussardstraße	120 dk ücretsiz	48.11841	11.44678
+3	P · Rathaus Gilching	Pollinger Straße, 82205 Gilching	3 saat ücretsiz	48.10756	11.29868
+3	P · Rathaus Gilching	Pollinger Straße, 82205 Gilching	3 saat ücretsiz	48.10729	11.29904
+3	P · Museum der Stadt Geretsried	Egerlandstraße, 82538 Geretsried	30 dk ücretsiz	47.87527	11.46698
+3	P · Museum der Stadt Geretsried	Egerlandstraße, 82538 Geretsried	30 dk ücretsiz	47.87559	11.46643
+3	P · Alte Hauptstraße	Landshuter Straße, 85716 Unterschleißheim	120 dk ücretsiz	48.27521	11.56097
+3	P · Maibaum Schule	Glockenblumenweg, 85586 Poing	4 saat ücretsiz	48.17819	11.80512
+3	P · Heimatmuseum Wagnerhaus	Bahnhofstraße, 82041 Oberhaching	120 dk ücretsiz	48.01869	11.59056
+3	P · Heimatmuseum Wagnerhaus	Tisinstraße, 82041 Oberhaching	120 dk ücretsiz	48.01877	11.59065
+3	P · Heimatmuseum Wagnerhaus	Hubertusstraße, 82041 Oberhaching	120 dk ücretsiz	48.01883	11.59035
+3	P · Kirchseeon	Wasserburger Straße, 85614 Kirchseeon	120 dk ücretsiz	48.07118	11.88797
+3	P · Kirchseeon	Münchner Straße, 85614 Kirchseeon	120 dk ücretsiz	48.07125	11.88786
+3	P · St. Johannes der Täufer	Schloßgasse, 82285 Hattenhofen	120 dk ücretsiz	48.22190	11.11810
+3	P · Germering-Unterpfaffenhofen	Gabriele-Münter-Straße, 82110 Germering	120 dk ücretsiz	48.12963	11.36576
+3	P · Landratsamt	Freisinger Straße, 85435 Erding	4 saat ücretsiz	48.30970	11.90595
+3	P · Landratsamt	Freisinger Straße, 85435 Erding	4 saat ücretsiz	48.30969	11.90562
+3	P · St. Georg	Moosstraße, 85445 Oberding	6 saat ücretsiz	48.32229	11.84157
+3	P · Garching	Schleißheimer Straße, 85748 Garching bei München	120 dk ücretsiz	48.24931	11.65040
+3	P · Garchinger Rathaus	Steiningerweg, 85748 Garching bei München	120 dk ücretsiz	48.25106	11.64913
+3	P · Technische Universität München - Fakultät für Maschinenwesen	Parkring, 85748 Garching bei München	120 dk ücretsiz	48.25175	11.63337
+3	P · Technische Universität München - Fakultät für Maschinenwesen	Parkring, 85748 Garching bei München	120 dk ücretsiz	48.25029	11.63434
+3	P · Kriegerdenkmal	Am Kirchberg, 82239 Alling	120 dk ücretsiz	48.14188	11.29774
+3	P · Gemeinde Petershausen	Münchner Straße, 85238 Petershausen	30 dk ücretsiz	48.40844	11.47142
+3	P · Friedhofskapelle	Kirchstraße	6 saat ücretsiz	48.13640	11.21304
+3	P · Neuapostolische Kirche	Sparkassenplatz, 85221 Dachau	90 dk ücretsiz	48.25485	11.43975
+3	P · Garching	Münchener Straße, 85748 Garching bei München	120 dk ücretsiz	48.24850	11.65130
+3	P · Klinikum Ebersberg München Ost	Von-Feury-Straße, 85560 Ebersberg	3 saat ücretsiz	48.07720	11.95836
+3	P · St. Sebastian	Hochstift-Freising-Platz, 82205 Gilching	3 saat ücretsiz	48.10867	11.29536
+3	P · Gauting	Bahnhofplatz, 82131 Gauting	60 dk ücretsiz	48.07034	11.37657
+3	P · Maibaum	Kirchstraße, 82396 Pähl	Ücretsiz · süre levhada	47.90661	11.17826
+3	P · Rathaus	Pfarrer-Caspar-Mayr-Platz, 85551 Kirchheim bei München	Ücretsiz · süre levhada	48.17664	11.75599
+3	P · Rathaus	Münchner Straße, 85551 Kirchheim bei München	Ücretsiz · süre levhada	48.17654	11.75501
+3	P · Rathaus	Pfarrer-Caspar-Mayr-Platz, 85551 Kirchheim bei München	Ücretsiz · süre levhada	48.17619	11.75532
+3	P · Maibaum	Münchener Straße, 82131 Gauting	Ücretsiz · süre levhada	48.06611	11.38115
+3	P · Damwildgehege		Ücretsiz · süre levhada	48.03454	11.54688
+3	P · Alpha Jet	Eschenauerstraße, 82256 Fürstenfeldbruck	Ücretsiz · süre levhada	48.19462	11.26233
+3	Parkplatz Friedhof	Prinz-Karl-Straße, 82319 Starnberg	Ücretsiz · süre levhada	48.00411	11.32146
+3	Aidenried	Wartaweil, 82346 Andechs	Ücretsiz · süre levhada	47.95631	11.15236
+3	P · Gemeinde Grasbrunn	Saarlandstraße, 85630 Grasbrunn	Ücretsiz · süre levhada	48.09577	11.76196
+3	Wanderparkplatz Friedauer	Pähler Straße, 82346 Andechs	Ücretsiz · süre levhada	47.93926	11.20880
+3	P · Cherub	Tutzinger Straße, 82347 Bernried am Starnberger See	Ücretsiz · süre levhada	47.86797	11.29290
+3	P · Baumarten-Station	Fichtenweg, 85354 Freising	Ücretsiz · süre levhada	48.41726	11.73099
+3	Friedhof	Am Bifang, 85375 Neufahrn bei Freising	Ücretsiz · süre levhada	48.32205	11.68935
+3	P · Stadtgarten	Altstadtpassage, 85560 Ebersberg	Ücretsiz · süre levhada	48.07762	11.96986
+3	P · Kriegerdenkmal	Schleißheimer Straße, 80809 München	Ücretsiz · süre levhada	48.18474	11.56594
+3	P · Rathaus	Freisinger Straße	Ücretsiz · süre levhada	48.48646	11.50563
+3	P · Stadtgarten	Schloßplatz, 85560 Ebersberg	Ücretsiz · süre levhada	48.07791	11.97102
+3	ARAG, IBM	Hollerithstraße, 81829 München	Ücretsiz · süre levhada	48.13664	11.67041
+3	Kleingartenanlage Haar	Vaterstettener Straße, Haar	Ücretsiz · süre levhada	48.12401	11.74896
+3	Waldparkplatz		Ücretsiz · süre levhada	48.00212	11.60333
+3	P · Gemeindehaus Waldram	Remigerstraße, 82515 Wolfratshausen	Ücretsiz · süre levhada	47.90290	11.44749
+3	Wanderparkplatz		Ücretsiz · süre levhada	47.99273	11.57598
+3	P · Maibaum	Am Wasen, 82515 Wolfratshausen	Ücretsiz · süre levhada	47.91226	11.42018
+3	P · Gemeindehaus Waldram	Remigerstraße, 82515 Wolfratshausen	Ücretsiz · süre levhada	47.90319	11.44711
+3	P · Gemeindehaus Waldram	Remigerstraße, 82515 Wolfratshausen	Ücretsiz · süre levhada	47.90293	11.44673
+3	P · Gemeinde Kottgeisering	Ammerseestraße, 82288 Kottgeisering	Ücretsiz · süre levhada	48.11648	11.13104
+3	Kundenparkplatz	Albert-Roßhaupter-Straße, 81369 München	Ücretsiz · süre levhada	48.11644	11.52729
+3	P · Maibaum	Hörlkofener Straße	Ücretsiz · süre levhada	48.24547	11.90338
+3	Friedhof	An der Beermahd, 82229 Seefeld	Ücretsiz · süre levhada	48.04368	11.20492
+3	P · Schloss Leutstetten	Altostraße, 82319 Starnberg	Ücretsiz · süre levhada	48.02987	11.36890
+3	P · Insektenhaus		Ücretsiz · süre levhada	48.02400	11.51866
+3	P · Kaufland	Bayerwaldstraße, 82538 Geretsried	Ücretsiz · süre levhada	47.88276	11.46074
+3	P · Franzis-Wasserturbine	Freisinger Straße, 85435 Erding	Ücretsiz · süre levhada	48.31224	11.90251
+3	P · Gemeinde Pöcking	Hauptstraße, 82343 Pöcking	Ücretsiz · süre levhada	47.96662	11.29982
+3	Orterer Kundenparkplatz	Albert-Roßhaupter-Straße, 81369	Ücretsiz · süre levhada	48.11423	11.52054
+3	Parken am Marktplatz	Hirtenweg, 82031 Grünwald	Ücretsiz · süre levhada	48.03879	11.52358
+3	P · St. Valentin	Hofmarkstraße, 82544 Egling	Ücretsiz · süre levhada	47.93839	11.52354
+3	P · Schloss Burgrain	Burgstraße, 84424 Burgrain	Ücretsiz · süre levhada	48.18760	12.04928
+3	Tiefgarage Rathaus	Bahnhofstraße, 82131 Gauting	Ücretsiz · süre levhada	48.06672	11.37865
+3	P · Pumpwerk Herrsching Kienbach	Baderstraße, 82211 Herrsching am Ammersee	Ücretsiz · süre levhada	48.00006	11.17045
+3	P · Beim Jäger	Bahnhofstraße	Ücretsiz · süre levhada	48.01918	11.48550
+3	P · Rathaus Baierbrunn	Martlbauerfeld, 82065 Baierbrunn	Ücretsiz · süre levhada	48.01977	11.48453
+3	P · Rathaus Baierbrunn	Oberdiller Straße	Ücretsiz · süre levhada	48.01976	11.48424
+3	P · Rathaus Baierbrunn	Martlbauerfeld, 82065 Baierbrunn	Ücretsiz · süre levhada	48.01973	11.48388
+3	Rathaus/Wolf-Ferrari-Haus	Rathausstraße, 85521 Ottobrunn	Ücretsiz · süre levhada	48.06518	11.66498
+3	Wanderparkplatz	Dietramszeller Straße, 82041 Oberhaching	Ücretsiz · süre levhada	47.99659	11.57730
+3	Wanderparkplatz	Dietramszeller Straße, 82041 Oberhaching	Ücretsiz · süre levhada	48.00042	11.57860
+3	P · Den Toten der Heimat	Rosenheimer Straße, 83607 Holzkirchen	Ücretsiz · süre levhada	47.88114	11.70244
+3	P · Heimathaus Wolfschneiderhof	Köglweg, 82024 Taufkirchen	Ücretsiz · süre levhada	48.04603	11.61459
+3	P · Rathaus Steinhöring	Abersdorfer Straße, 85643 Steinhöring	Ücretsiz · süre levhada	48.08722	12.03301
+3	Ausweichparkplatz 1	Jahnstraße, 85567 Grafing bei München	Ücretsiz · süre levhada	48.04468	11.95898
+3	Ausweichparkplatz 2	Von-Hazzi-Straße, 85567 Grafing bei München	Ücretsiz · süre levhada	48.04417	11.95886
+3	P · Grünanlage Hirschkäferweg	Piccoloministraße, 80807 München	Ücretsiz · süre levhada	48.18277	11.56706
+3	P · Futterstelle		Ücretsiz · süre levhada	48.08268	11.89983
+3	P · Stadtpark	Bahnhofstraße, 85567 Grafing bei München	Ücretsiz · süre levhada	48.04713	11.96109
+3	P · Haus der Donauschwaben	Leibstraße	Ücretsiz · süre levhada	48.11341	11.73493
+3	P · Schloss Valley	Graf-Arco-Straße, 83626 Valley	Ücretsiz · süre levhada	47.89303	11.77916
+3	P · Rathaus der Gemeinde Pullach i. Isartal	Johann-Bader-Straße, 82049 Pullach i. Isartal	Ücretsiz · süre levhada	48.05447	11.52022
+3	P · Maibaum	Bahnhofstraße, 82131 Gauting	Ücretsiz · süre levhada	48.06677	11.37869
+3	P · Rathaus Icking	Mittenwalder Straße, 82057 Icking	Ücretsiz · süre levhada	47.95372	11.43770
+3	Friedhof	An der Beermahd, 82229 Seefeld	Ücretsiz · süre levhada	48.04384	11.20320
+3	P · Josephsburg	Josephsburgstraße	Ücretsiz · süre levhada	48.12623	11.63275
+3	P · Rathaus Haimhausen	Hauptstraße, 85778 Haimhausen	Ücretsiz · süre levhada	48.31421	11.55205
+3	P · Franzis-Wasserturbine	Freisinger Straße, 85435 Erding	Ücretsiz · süre levhada	48.31148	11.90029
+3	P · Franzis-Wasserturbine	Freisinger Straße, 85435 Erding	Ücretsiz · süre levhada	48.31149	11.90035
+3	P · Voliere	Erzabtei, 86941 Eresing	Ücretsiz · süre levhada	48.09727	11.04327
+3	P · Nähmaschinen-Museum	Erzabtei, 86941 Eresing	Ücretsiz · süre levhada	48.09719	11.04179
+3	P · Kreillerstraße	Kreillerstraße, 81825 München	Ücretsiz · süre levhada	48.12580	11.64766
+3	Kammerkörplatz	Loferer Straße, 81671 München	Ücretsiz · süre levhada	48.11946	11.63407
+3	P · Babybecken	Grünauer Allee, 82008 Unterhaching	Ücretsiz · süre levhada	48.06350	11.62108
+0	P · Taufkirchen	Am Bahnsteig, 82024 Taufkirchen	P+R ücretsiz	48.05157	11.60968
+0	P · Taufkirchen	Am Bahnsteig, 82024 Taufkirchen	P+R ücretsiz	48.05167	11.60910
+0	P+R am Bahnhof	Bahnhofplatz, 85354 Freising	P+R ücretsiz	48.39510	11.74616
+0	Luitpoldstraße	Parkstraße, 85356 Freising	P+R ücretsiz	48.39705	11.74929
+3	Volksfestplatz	Luitpoldstraße, 85356 Freising	Ücretsiz · süre levhada	48.40145	11.75525
+0	P · Rathaus	Bahnhofplatz, 82054 Sauerlach	P+R ücretsiz	47.97437	11.65410
+3	P · Gemeindebücherei Vaterstetten	Johann-Strauß-Straße, 85598 Vaterstetten	Ücretsiz · süre levhada	48.10579	11.78606
+0	P · Baldham	Marktplatz, 85598 Vaterstetten	P+R ücretsiz	48.09992	11.78707
+3	P · Leichtathletik-Stadion Vaterstetten	Baldhamer Straße, 85591 Vaterstetten	Ücretsiz · süre levhada	48.11059	11.78130
+0	P · Feldbahnmuseum	Bahnhofstraße, 82256 Fürstenfeldbruck	P+R ücretsiz	48.17245	11.25875
+0	P+R Unterschleißheim	Robert-Schuman-Straße, 85716 Unterschleißheim	P+R ücretsiz	48.27252	11.56911
+3	P · Glockenspiel	Sankt-Benedikt-Straße, 85716 Unterschleißheim	Ücretsiz · süre levhada	48.27479	11.56989
+3	P · Glockenspiel	Raiffeisenstraße, 85716 Unterschleißheim	Ücretsiz · süre levhada	48.27296	11.57189
+3	P · alte Floßlände	Steghiaslweg, 82515 Wolfratshausen	Ücretsiz · süre levhada	47.91348	11.42307
+3	P · Kapelle	Haidgraben, 85521 Ottobrunn	Ücretsiz · süre levhada	48.06159	11.65251
+3	P · Solebecken	Weinbergerstraße	Ücretsiz · süre levhada	48.14101	11.47237
+0	P · Erlebnisbücherei Esting	Dachauer Straße, 82140 Olching	P+R ücretsiz	48.21266	11.31846
+3	P · Gaudnek Europa Museum	Jörgerring, 85250 Altomünster	Ücretsiz · süre levhada	48.38694	11.25634
+3	TU München Campus Garching	Lichtenbergstraße, 85748 Garching bei München	Ücretsiz · süre levhada	48.26647	11.66559
+3	Friedhof	Am Haning, 84424 Isen	Ücretsiz · süre levhada	48.20787	12.06013
+3	Parkplatz Heimstettner See	Seestraße, 85609 Aschheim	Ücretsiz · süre levhada	48.15830	11.73494
+3	P · Cewe Arena	Johann-Sebastian-Bach-Straße, 82110 Germering	Ücretsiz · süre levhada	48.13311	11.37189
+3	P · Aussegnungshalle	Josef-Bergmann-Weg, 82140 Olching	Ücretsiz · süre levhada	48.20360	11.33599
+3	P · Museum Peter Gehring	Hartmannshofer Straße, 80997 München	Ücretsiz · süre levhada	48.17381	11.49326
+3	P · Rathaus Steinhöring	Bahnhofstraße, 85643 Steinhöring	Ücretsiz · süre levhada	48.08579	12.02917
+3	P · Haar Disciples	Höglweg, 85540 Haar	Ücretsiz · süre levhada	48.11418	11.72984
+0	Park + Ride	Karl-Valentin-Weg, 82223 Eichenau	P+R ücretsiz	48.17859	11.32898
+0	P · Feldbahnmuseum	Oskar-von-Miller-Straße	P+R ücretsiz	48.17202	11.26016
+3	P · Kletterinsel Monkee Island	Klosterstraße, 82256 Fürstenfeldbruck	Ücretsiz · süre levhada	48.17380	11.24428
+0	P · Germering-Unterpfaffenhofen	Südendstraße, 82110 Germering	P+R ücretsiz	48.12913	11.36689
+3	P · Rathaus Unterhaching	Anton-Schrobenhauser-Weg, 82008 Unterhaching	Ücretsiz · süre levhada	48.06590	11.60875
+0	P · Deisenhofen	Bahnhofstraße, 82041 Oberhaching	P+R ücretsiz	48.01951	11.58400
+3	P · Grünanlage am Freihamer Weg	Georg-Böhmer-Straße, 81245 München	Ücretsiz · süre levhada	48.15573	11.41057
+3	Freizeitgelände	Heidestraße, 85386 Eching	Ücretsiz · süre levhada	48.29122	11.62270
+0	P&R Gronsdorf	Heimgartenstraße, 85540 Haar	P+R ücretsiz	48.11855	11.69965
+3	Bürgerhaus-Parkplatz	Hohenbrunner Straße, 85640 Putzbrunn	Ücretsiz · süre levhada	48.07402	11.71427
+3	P · Rathaus Putzbrunn	Niedweg, 85640 Putzbrunn	Ücretsiz · süre levhada	48.07441	11.71397
+0	P+R Aufhausen	Pretzener Straße, 85435 Erding	P+R ücretsiz	48.27437	11.89414
+0	P · St. Koloman	Sankt Koloman	P+R ücretsiz	48.24415	11.88452
+3	P · Bauernhausmuseum	Taufkirchener Straße, 85435 Erding	Ücretsiz · süre levhada	48.30432	11.92474
+0	P+R	Am Bahnhof, 85653 Aying	P+R ücretsiz	47.96822	11.77058
+3	P · Michaelibad	Hechtseestraße, 81671 München	Ücretsiz · süre levhada	48.11843	11.62977
+3	P · Michaelibad	Hofangerstraße	Ücretsiz · süre levhada	48.11846	11.63017
+3	Eissporthalle	Am Stadion, 85435 Erding	Ücretsiz · süre levhada	48.31463	11.91473
+0	P · Altenerding	Dr.-Christian-Seidl-Weg, Erding	P+R ücretsiz	48.29369	11.90150
+0	Bahnhofstraße		P+R ücretsiz	48.14686	11.19147
+3	P · Heidepfad Münchner Norden		Ücretsiz · süre levhada	48.29213	11.64378
+0	P · Eching	Bahnweg, 85386 Eching	P+R ücretsiz	48.30246	11.61481
+3	Otterfing		Ücretsiz · süre levhada	47.94242	11.70009
+3	Park and Ride	Rudlfinger Straße, 85417 Marzling	Ücretsiz · süre levhada	48.41034	11.79931
+3	Uferlos-Parkplatz	Luitpoldstraße, 85356 Freising	Ücretsiz · süre levhada	48.40074	11.75630
+3	Feuerwehr	Zur Niedermühle, 85435 Erding	Ücretsiz · süre levhada	48.30984	11.90981
+3	Hallenfreibad	Am Stadion	Ücretsiz · süre levhada	48.31326	11.91403
+3	Am Stadion	Am Stadion, 85435 Erding	Ücretsiz · süre levhada	48.31243	11.91284
+3	Parkplatz am Rathausplatz	Hauptstraße, 85579 Neubiberg	Ücretsiz · süre levhada	48.07650	11.66247
+0	P · Neubiberg	Hauptstraße, 85579 Neubiberg	P+R ücretsiz	48.07664	11.65937
+3	P · Franzis-Wasserturbine	Freisinger Straße	Ücretsiz · süre levhada	48.31215	11.90026
+0	P · Ebersberg	Dr.-Wintrich-Straße, 85560 Ebersberg	P+R ücretsiz	48.07506	11.96883
+0	Bahnhof	Winterlestraße, 85435 Erding	P+R ücretsiz	48.30505	11.91384
+0	P · Höhenkirchen-Siegertsbrunn	Bahnhofplatz, 85635 Höhenkirchen-Siegertsbrunn	P+R ücretsiz	48.01778	11.71956
+3	Rosengarten P	Westendstraße, München	Ücretsiz · süre levhada	48.12371	11.50866
+3	P · Paindorf	Am Bahnhof, 85293 Reichertshausen	Ücretsiz · süre levhada	48.44314	11.48732
+3	Waldfriedhof	Landsberger Straße, 82256 Fürstenfeldbruck	Ücretsiz · süre levhada	48.17919	11.23097
+0	P · Grafrath	Waldstraße	P+R ücretsiz	48.13264	11.15407
+0	P · Aying	Am Bahnhof, 85653 Aying	P+R ücretsiz	47.96970	11.76798
+3	P · Maria Eich	Zu Maria-Eich	Ücretsiz · süre levhada	48.10716	11.41123
+0	P+R	Hofmarkstraße, 82152 Planegg	P+R ücretsiz	48.10605	11.41374
+3	Kloster Andechs	Andechser Straße	Ücretsiz · süre levhada	47.97415	11.18642
+3	Dorffestplatz	Geschwister-Scholl-Straße, 85625 Glonn	Ücretsiz · süre levhada	47.98572	11.86469
+0	P · Heimstetten	Sonnenallee, 85551 Kirchheim	P+R ücretsiz	48.15819	11.75920
+0	P+R Bahnhofstraße	Bahnhofstraße, 85586 Poing	P+R ücretsiz	48.17125	11.81071
+0	P · Hörlkofen	Bahnhofstraße, 85457 Wörth	P+R ücretsiz	48.24341	11.94302
+3	P · Stadtmuseum Unterschleißheim	Rathausplatz, 85716 Unterschleißheim	Ücretsiz · süre levhada	48.27303	11.56897
+3	Volksfestplatz	Marktstraße, 82110 Germering	Ücretsiz · süre levhada	48.12698	11.36021
+0	P · Großhelfendorf	Untere Bahnhofstraße, 85653 Aying	P+R ücretsiz	47.94585	11.78164
+0	P · Otterfing	Ludwig-Thoma-Straße, 83624 Otterfing	P+R ücretsiz	47.91211	11.68159
+0	P · Otterfing	Bahnhofstraße, 83624 Otterfing	P+R ücretsiz	47.91020	11.68226
+0	P · Ottenhofen	Raiffeisenstraße, 85570 Ottenhofen	P+R ücretsiz	48.21829	11.88020
+3	Olympiareitgelände	Landshamer Straße, 81929 München	Ücretsiz · süre levhada	48.14416	11.67005
+3	P · Maibaum Schule	Plieninger Straße, 85586 Poing	Ücretsiz · süre levhada	48.17413	11.81242
+0	P · Poing	Friedensstraße, 85586 Poing	P+R ücretsiz	48.17187	11.81034
+3	Kustermannparkplatz	Lindemannstraße, 82327 Tutzing	Ücretsiz · süre levhada	47.90382	11.27517
+3	P2 - An der Au	Industriestraße, 83607 Holzkirchen	Ücretsiz · süre levhada	47.88040	11.70446
+3	Parkplatz		Ücretsiz · süre levhada	47.90221	11.39594
+3	P · Schloss Garatshausen	Hans-Albers-Weg	Ücretsiz · süre levhada	47.91967	11.29045
+0	P&R Feldafing	Bahnhofsplatz, 82340 Feldafing	P+R ücretsiz	47.94693	11.28991
+0	Türkenfeld P+R	Bahnhofstraße	P+R ücretsiz	48.10493	11.07699
+0	P · Daglfing	Daglfinger Straße, 81929 München	P+R ücretsiz	48.14825	11.64917
+3	P · Campeon	Am Campeon, 85579 Neubiberg	Ücretsiz · süre levhada	48.08109	11.61378
+3	Veranstaltungsforum 2	Mühlanger, 82256 Fürstenfeldbruck	Ücretsiz · süre levhada	48.17282	11.25053
+3	P · Berggasse	Barbezieuxstraße, 82515 Wolfratshausen	Ücretsiz · süre levhada	47.90997	11.41805
+3	Veranstaltungsforum 1	Fürstenfeld, 82256 Fürstenfeldbruck	Ücretsiz · süre levhada	48.17150	11.24767
+0	P&R Zorneding	Bahnhofstraße, 85604 Zorneding	P+R ücretsiz	48.08937	11.83180
+3	P · Geburtshaus Ferdinand von Miller	Unfaltstraße, 82256 Fürstenfeldbruck	Ücretsiz · süre levhada	48.18066	11.25050
+3	P · Gerblkellerpark	Julie-Mayr-Straße	Ücretsiz · süre levhada	48.18165	11.25285
+3	Parkplatz der Hochschüle für den öffentlichen Dienst in Bayern	Fürstenfelder Straße, 82256 Fürstenfeldbruck	Ücretsiz · süre levhada	48.17189	11.24937
+3	P · Maria Eich	Zu Maria-Eich	Ücretsiz · süre levhada	48.10810	11.40926
+0	P&R Bruckmühl	Bahnhofstraße, 83052 Bruckmühl	P+R ücretsiz	47.88127	11.91325
+0	P&R Bruckmühl	Bahnhofstraße, 83052 Bruckmühl	P+R ücretsiz	47.88116	11.91448
+3	P · Rathaus & Bürgerbüro	Untere Hauptstraße, 85386 Eching	Ücretsiz · süre levhada	48.29694	11.62159
+3	P · Rathaus Gilching	Hochstift-Freising-Platz, 82205 Gilching	Ücretsiz · süre levhada	48.10846	11.29560
+3	P · Voliere	Erzabtei, 86941 Eresing	Ücretsiz · süre levhada	48.09732	11.04301
+3	P · Nähmaschinen-Museum	Erzabtei, 86941 Eresing	Ücretsiz · süre levhada	48.09737	11.04161
+0	P · Maisach	Herrenstraße, 82216 Maisach	P+R ücretsiz	48.21468	11.25496
+3	P · Schloss Wartaweil		Ücretsiz · süre levhada	47.95647	11.15224
+3	P · Kriegerdenkmal	Am Kirchberg, 82239 Alling	Ücretsiz · süre levhada	48.14173	11.29696
+3	Erhohlungsgebiet Pilsensee Ost	Seefelder Straße, 82211	Ücretsiz · süre levhada	48.02262	11.19630
+0	P · Röhrmoos	Bahnhofstraße	P+R ücretsiz	48.33483	11.44541
+3	P · Gemeinde Hohenlinden	Rathausplatz	Ücretsiz · süre levhada	48.15737	11.99812
+3	P · Rathaus Vaterstetten	Möschenfelder Straße, 85591 Vaterstetten	Ücretsiz · süre levhada	48.10422	11.77098
+0	P · Malching (Oberbay)	Bürgermeister-Bals-Straße, 82216 Maisach	P+R ücretsiz	48.21517	11.22020
+0	P&R Steinhöring	Bahnhofstraße, 85643 Steinhöring	P+R ücretsiz	48.08378	12.03225
+0	P · Pfarrheim	Bahnhofstraße, 82278 Althegnenberg	P+R ücretsiz	48.23609	11.06305
+3	P · Althegnenberg, Schule	Am Dornet, 82278 Althegnenberg	Ücretsiz · süre levhada	48.23925	11.07026
+3	P · Aussegnungshalle	Tölzer Straße, 82031 Grünwald	Ücretsiz · süre levhada	48.03109	11.51990
+0	P&R Vaterstetten (Süd)	Luitpoldring, 85591 Vaterstetten	P+R ücretsiz	48.10341	11.76593
+3	P · Forsthaus Falkenau	Klosterplatz, 83623 Dietramszell	Ücretsiz · süre levhada	47.84878	11.59747
+3	P · Bücherei Neuried	Fasanenweg, 82061 Neuried	Ücretsiz · süre levhada	48.09446	11.46357
+0	P+R Olching	Blütenstraße, 82140 Olching	P+R ücretsiz	48.21040	11.33691
+3	P · Bezirksmuseum Dachau	Dr.-Engert-Straße	Ücretsiz · süre levhada	48.25994	11.43806
+3	P · Maibaum Tutzing	Hörmannstraße, 82327 Tutzing	Ücretsiz · süre levhada	47.91069	11.27631
+3	P · Maibaum	Geltinger Straße, 85652 Pliening	Ücretsiz · süre levhada	48.19667	11.80661
+3	P · Cewe Arena	Max-Reger-Straße, 82110 Germering	Ücretsiz · süre levhada	48.13428	11.37238
+0	P · Germering-Unterpfaffenhofen	Bahnhofplatz, 82110 Germering	P+R ücretsiz	48.12875	11.36189
+3	P · Baumarten-Station	Plantage, 85354 Freising	Ücretsiz · süre levhada	48.41647	11.72839
+3	Parkplatz Nordfriedhof / Ungererstraße	Ungererstraße, 80805 München	Ücretsiz · süre levhada	48.17678	11.60146
+3	P · Baumpark Gernlinden	Marianne-Baader-Weg, 82216 Maisach	Ücretsiz · süre levhada	48.21504	11.29908
+3	P · Kinderbecken	Traubestraße, 80805 München	Ücretsiz · süre levhada	48.17146	11.59311
+0	P · Röhrmoos	Inzemooser Straße	P+R ücretsiz	48.33146	11.44424
+0	P · Harthaus	Jakob-Huber-Straße, 82110 Germering	P+R ücretsiz	48.13447	11.38880
+0	P · Harthaus	Stegmairstraße, 82110 Germering	P+R ücretsiz	48.13361	11.38906
+3	P · Binette-Schroeder-Kabinett	Pippinger Straße, 81247 München	Ücretsiz · süre levhada	48.16403	11.45579
+3	P · Erbauer Heimstetten	Maurerstraße, 81549 München	Ücretsiz · süre levhada	48.09637	11.59267
+0	P · Otterfing	Ludwig-Thoma-Straße, 83624 Otterfing	P+R ücretsiz	47.91143	11.68183
+3	P · Sankt-Quirin-Platz	Rotbuchenstraße, 81547 München	Ücretsiz · süre levhada	48.10365	11.58232
+3	P · Gemeinde Seefeld	Hauptstraße, 82229 Seefeld	Ücretsiz · süre levhada	48.03349	11.21105
+0	P · Baumpark Gernlinden	Heinestraße, 82216 Maisach	P+R ücretsiz	48.21261	11.29934
+3	P · St Bonifatius	Jagdfeldring, 85540 Haar	Ücretsiz · süre levhada	48.10811	11.72063
+3	P · MVG-Museum	Schwanseestraße, 81549 München	Ücretsiz · süre levhada	48.10231	11.59751
+3	Parkplatz Walderlebniszentrum		Ücretsiz · süre levhada	48.02687	11.51985
+3	P · Maibaum Schule	Plieninger Straße, 85586 Poing	Ücretsiz · süre levhada	48.17719	11.81096
+3	Holzkirchen Nord		Ücretsiz · süre levhada	47.89242	11.73009
+3	P · Karl-Preis-Platz	Triester Straße, 81669 München	Ücretsiz · süre levhada	48.11646	11.60980
+3	Waldfriedhof	Enthammerstraße, 85567 Grafing bei München	Ücretsiz · süre levhada	48.03927	11.96758
+3	P · Zeit+Raum	Rathausplatz, 82110 Germering	Ücretsiz · süre levhada	48.13462	11.36308
+0	Park and Ride	Lochhauser Straße, 82178 Puchheim	P+R ücretsiz	48.17197	11.35435
+3	St.Hubertus	St. Hubertus, 85560 Ebersberg	Ücretsiz · süre levhada	48.10819	11.93066
+0	P · Feldkirchen	Kreuzstraße, 85622 Feldkirchen	P+R ücretsiz	48.15184	11.73341
+0	P · Kapelle	Keltenring, 82041 Oberhaching	P+R ücretsiz	48.03407	11.59328
+0	P+R Münterstraße	Enzensberger Straße, 85570 Markt Schwaben	P+R ücretsiz	48.19278	11.86012
+0	P · Höhenkirchen-Siegertsbrunn	Am Markt, 85635 Höhenkirchen-Siegertsbrunn	P+R ücretsiz	48.01738	11.71914
+0	P · Grub	Parsdorfer Straße, 85586 Poing	P+R ücretsiz	48.16537	11.78208
+0	P · Weßling	Hauptstraße, 82234 Weßling	P+R ücretsiz	48.07731	11.25212
+3	P · Grabkreuzmuseum M. Bergmeister	Bahnhofstraße, 85560 Ebersberg	Ücretsiz · süre levhada	48.07526	11.97302
+3	Kindergarten Mintraching	Kirchenstraße, 85375 Neufahrn bei Freising	Ücretsiz · süre levhada	48.31721	11.68529
+3	P · Zamilapark	Fritz-Lutz-Straße, 81929 München	Ücretsiz · süre levhada	48.14508	11.64470
+3	P · Rathaus	Birkenstraße, 85464 Finsing	Ücretsiz · süre levhada	48.22026	11.80248
+3	P · Rathaus	Hauptstraße, 85464 Finsing	Ücretsiz · süre levhada	48.22087	11.80222
+3	P · Heimatmuseum	Utzweg, 82008 Unterhaching	Ücretsiz · süre levhada	48.05980	11.61497
+3	P · Psychiatriemuseum	Vockestraße	Ücretsiz · süre levhada	48.11831	11.74360
+3	P · Heimatmuseum	Utzweg, 82008 Unterhaching	Ücretsiz · süre levhada	48.05978	11.61535
+3	P · Bajuwarenhof Kirchheim (Archäologisches Freilichtmuseum)	Am Sportpark, 85551 Kirchheim	Ücretsiz · süre levhada	48.16343	11.74929
+3	P · Bauernhofmuseum Jexhof		Ücretsiz · süre levhada	48.11566	11.20518
+3	P · Schloss Dachau	Schloßstraße, 85221 Dachau	Ücretsiz · süre levhada	48.25859	11.43331
+3	Parkplatz Karl-Weigl-Platz	Karl-Weigl-Platz, 83620 Feldkirchen-Westerham	Ücretsiz · süre levhada	47.90590	11.83741
+3	Parkplatz der Schule Feldkirchen	Karl-Weigl-Platz, 83620 Feldkirchen-Westerham	Ücretsiz · süre levhada	47.90639	11.83915
+3	P3	Ringstraße, 85540 Haar	Ücretsiz · süre levhada	48.11594	11.74826
+0	P&R Haar	Eglfinger Weg	P+R ücretsiz	48.11149	11.73199
+3	P · Desjoyaux Pools	Münchner Straße, 85375 Neufahrn bei Freising	Ücretsiz · süre levhada	48.31619	11.69055
+3	Mercedes Autohaus Nagel	Münchner Straße, 85375 Neufahrn bei Freising	Ücretsiz · süre levhada	48.31705	11.69187
+3	P · GARMIN Stadion am See	Am See, 85748 Garching bei München	Ücretsiz · süre levhada	48.25737	11.64248
+3	P · Maibaum	Berndorferstraße, 82396 Pähl	Ücretsiz · süre levhada	47.90666	11.17461
+0	P · Mammendorf	Schwarzgrabenweg, 82291 Mammendorf	P+R ücretsiz	48.21652	11.17560
+3	P · Streuobstwiese	Soiherweg, 85667 Oberpframmern	Ücretsiz · süre levhada	48.02010	11.81910
+3	P Freibad/Eishalle	Am Stadion, 85567 Grafing bei München	Ücretsiz · süre levhada	48.05199	11.96879
+3	P · St. Ägidius	Am Stadion, 85567 Grafing bei München	Ücretsiz · süre levhada	48.05084	11.96934
+3	P · Rathaus	Raiffeisenstraße, 85402 Kranzberg	Ücretsiz · süre levhada	48.40495	11.60772
+3	P · Waldlehrpfad	St.-Ulrich-Weg, 82054 Sauerlach	Ücretsiz · süre levhada	47.99570	11.63580
+3	P · Postanger	Herzog-Ludwig-Straße, 85570 Markt Schwaben	Ücretsiz · süre levhada	48.19101	11.85936
+3	Friedhof	Robert-Koch-Straße, 85375 Neufahrn bei Freising	Ücretsiz · süre levhada	48.31140	11.67041
+3	P · Gemeinde Petershausen	Münchner Straße, 85238 Petershausen	Ücretsiz · süre levhada	48.40726	11.47232
+3	P · Maibaum	Marktplatz, 85238 Petershausen	Ücretsiz · süre levhada	48.40941	11.46995
+3	P · Heimathaus Wolfschneiderhof	Köglweg, 82024 Taufkirchen	Ücretsiz · süre levhada	48.04593	11.61570
+3	P · Maibaum	Seestraße, 82229 Seefeld	Ücretsiz · süre levhada	48.03171	11.18833
+3	Vereinsparkplatz MTV Berg	Lohacker	Ücretsiz · süre levhada	47.96395	11.35741
+3	P · Scheidplatz	Scheidplatz, 80804 München	Ücretsiz · süre levhada	48.17080	11.57404
+3	Wiesböckanwesen	Schleißheimer Straße, 85221 Dachau	Ücretsiz · süre levhada	48.25694	11.43679
+3	P · Botanisches Institut	Menzinger Straße, 80638 München	Ücretsiz · süre levhada	48.16482	11.50115
+3	P · Rathaus	Münchner Straße, 85622 Feldkirchen	Ücretsiz · süre levhada	48.14668	11.72917
+3	P · St. Dionysius	Obere Hauptstraße, 85250 Altomünster	Ücretsiz · süre levhada	48.40519	11.28895
+3	P · Hirschgehege	Sustrisstraße, 80639	Ücretsiz · süre levhada	48.15004	11.51207
+0	P · Feldkirchen	Raiffeisenstraße, 85622 Feldkirchen	P+R ücretsiz	48.15083	11.72896
+0	P · Weßling	An der Grundbreite	P+R ücretsiz	48.07722	11.24990
+0	P+R	Zugspitzstraße, 82049 Pullach i. Isartal	P+R ücretsiz	48.04274	11.50948
+3	P · Gaudnek Europa Museum	Friedhofstraße, 85250 Altomünster	Ücretsiz · süre levhada	48.38482	11.25860
+0	Weßling Bahnhof	Bahnhofstraße, 82234 Weßling	P+R ücretsiz	48.07686	11.25064
+3	Praxis Dr. Kerler	Albrecht-Dürer-Straße, 82008 Unterhaching	Ücretsiz · süre levhada	48.06542	11.61412
+3	P · Zamilapark	Ruth-Schaumann-Straße, 81929 München	Ücretsiz · süre levhada	48.14210	11.64674
+0	P · Weßling	Bahnhofstraße, 82234 Weßling	P+R ücretsiz	48.07670	11.24922
+0	P · Weßling	Bahnhofstraße, 82234 Weßling	P+R ücretsiz	48.07679	11.24939
+0	P · Neugilching	Landsberger Straße, 82205 Gilching	P+R ücretsiz	48.09812	11.28827
+0	P · Gilching-Argelsried	Römerstraße, 82205 Gilching	P+R ücretsiz	48.10710	11.30185
+0	P · Gilching-Argelsried	Andechser Straße, 82205 Gilching	P+R ücretsiz	48.10595	11.29951
+3	P · Mangfallhalle	Karl-Weigl-Platz, 83620 Feldkirchen-Westerham	Ücretsiz · süre levhada	47.90289	11.83729
+3	P4	Ringstraße, Haar	Ücretsiz · süre levhada	48.11660	11.75214
+3	Pendlerparkplatz	Fichtholz, 83607 Holzkirchen	Ücretsiz · süre levhada	47.89264	11.72407
+3	P · Burg Grünwald	Zeillerstraße, 82031 Grünwald	Ücretsiz · süre levhada	48.04353	11.51839
+3	P · Stadtmuseum Unterschleißheim	Pegasusstraße, 85716 Unterschleißheim	Ücretsiz · süre levhada	48.27169	11.56689
+0	P · Schloss Nannhofen	Am Bahnhof, 82291 Mammendorf	P+R ücretsiz	48.21730	11.17450
+3	P · Heldentod	Büchlweg, 82041 Oberhaching	Ücretsiz · süre levhada	48.02603	11.59901
+3	Wanderparkplatz	Tillystraße, 85625 Glonn	Ücretsiz · süre levhada	47.98259	11.86290
+3	P · Grünanlage an der Colmdorfstraße	Georg-Böhmer-Straße, 81245 München	Ücretsiz · süre levhada	48.15611	11.41373
+3	P · 8 Hasen- und Igelbahn	Kräuterstraße, 82515 Wolfratshausen	Ücretsiz · süre levhada	47.90800	11.43552
+3	P · Rüttenauerplatz	Bergsonstraße, 81245 München	Ücretsiz · süre levhada	48.16422	11.44736
+3	P · Ortspark	Schäftlarnstraße	Ücretsiz · süre levhada	48.06390	11.60887
+3	P · Gaudnek Europa Museum	Friedhofstraße, 85250 Altomünster	Ücretsiz · süre levhada	48.38573	11.25901
+3	Parkplatz am Kogl Weiher		Ücretsiz · süre levhada	47.81101	11.59160
+3	P · Apokalypse	Rathausstraße, 82031 Grünwald	Ücretsiz · süre levhada	48.04100	11.52082
+3	P · Rathaus Unterföhring	Münchner Straße, 85774 Unterföhring	Ücretsiz · süre levhada	48.19190	11.64118
+3	Insel Mühle	Von-Kahr-Straße, 80999 München	Ücretsiz · süre levhada	48.17665	11.46215
+3	P · Fristo	Mitterfeldallee, 85774 Unterföhring	Ücretsiz · süre levhada	48.18498	11.63854
+3	Böhmwiese	Karl-Lederer-Platz, 82538 Geretsried	Ücretsiz · süre levhada	47.87359	11.46417
+3	P · Voliere	Erzabtei, 86941 Eresing	Ücretsiz · süre levhada	48.09607	11.04292
+3	P · Heinrich-Nicolaus-Anlage	Dr.-Engert-Straße, 85221 Dachau	Ücretsiz · süre levhada	48.26024	11.43899
+3	P · Bezirksmuseum Dachau	Ludwig-Thoma-Straße	Ücretsiz · süre levhada	48.25894	11.43679
+3	Lehrerparkplatz	Richard-Wagner-Straße, 82538 Geretsried	Ücretsiz · süre levhada	47.85706	11.48139
+3	P · Bahnhof Aßling-Süd Obb	Attelweg	Ücretsiz · süre levhada	47.99129	12.00796
+3	P · Grünstadter Platz	Pfarrweg, 81539 München	Ücretsiz · süre levhada	48.11076	11.60057
+3	P · Petuelring	Birnauer Straße, 80809 München	Ücretsiz · süre levhada	48.17570	11.56612
+3	Rathausparkplatz	Schulstraße, 85604 Zorneding	Ücretsiz · süre levhada	48.08480	11.82765
+3	P · Neubiberg	Bodenschneidstraße, 85579 Neubiberg	Ücretsiz · süre levhada	48.07737	11.65852
+3	Seebesucher Rundweg	Hauptstraße	Ücretsiz · süre levhada	47.85570	11.84996
+3	P · LGB Gartenbahn	Ebereschenstraße, 80935 München	Ücretsiz · süre levhada	48.19973	11.55404
+3	P · Rathaus Puchheim	Allinger Straße, 82178 Puchheim	Ücretsiz · süre levhada	48.17151	11.35058
+0	Park and Ride	Allinger Straße, 82178 Puchheim	P+R ücretsiz	48.17172	11.35361
+3	P · Apokalypse	Schloßstraße	Ücretsiz · süre levhada	48.04253	11.51999
+0	P · Zorneding	Freybergstraße, 85604 Zorneding	P+R ücretsiz	48.09005	11.83108
+3	Parkplatz Kinderhaus	Julius-Haerlin-Straße, 82131 Gauting	Ücretsiz · süre levhada	48.06572	11.38772
+3	P · Bürgerpark	Wildmoosstraße, 82194 Gröbenzell	Ücretsiz · süre levhada	48.19403	11.38299
+0	P · Steinebach	Bahnhofstraße	P+R ücretsiz	48.06190	11.20728
+3	Loipen Einstieg Leonhardi Kapelle		Ücretsiz · süre levhada	47.86604	11.58325
+3	P · Hinterbrühler Insel	Gerblstraße, 81479 München	Ücretsiz · süre levhada	48.08696	11.54084
+0	P · Michaelibad	Sankt-Michael-Straße, 81671 München	P+R ücretsiz	48.11926	11.63041
+3	P · Bäuerliche Gerätesammlung	Danziger Straße, 85386 Eching	Ücretsiz · süre levhada	48.29943	11.62230
+3	P · Aurikelstraße	Aurikelstraße, 82024 Taufkirchen	Ücretsiz · süre levhada	48.04577	11.62850
+3	P · Drittorden	Stefan-Zweig-Weg, München	Ücretsiz · süre levhada	48.10714	11.50286
+3	P · Schmied-von-Kochel-Denkmal	Margaretenplatz, 81373 München	Ücretsiz · süre levhada	48.12056	11.53914
+3	Eisweiher	Hennigweg, 85737 Ismaning	Ücretsiz · süre levhada	48.21769	11.67765
+3	P · Forstenrieder Allee	Forstenrieder Allee, 81476 München	Ücretsiz · süre levhada	48.09524	11.49736
+3	P · Maria Altenburg	Altenburg, 85665 Moosach	Ücretsiz · süre levhada	48.03466	11.86235
+3	P · Großhesselohe Isartalbahnhof	Sollner Straße, 82049 Pullach i. Isartal	Ücretsiz · süre levhada	48.07157	11.53089
+3	P · Gaudnek Europa Museum	Steinbergstraße, 85250 Altomünster	Ücretsiz · süre levhada	48.38645	11.25918
+3	P · Schloss Fürstenried	Graubündener Straße, München	Ücretsiz · süre levhada	48.09539	11.48181
+3	Parken / Bezirkssportanlage	Herterichstraße, München	Ücretsiz · süre levhada	48.08052	11.49967
+3	P · Backstube Wünsche	Wolfratshauser Straße, 82049 Pullach im Isartal	Ücretsiz · süre levhada	48.04589	11.50591
+3	P · Gemeindeverwaltung Weyarn	Ignaz-Günther-Straße, 83629 Weyarn	Ücretsiz · süre levhada	47.85770	11.79682
+3	P · Gemeindeverwaltung Weyarn	Klosterweg, 83629 Weyarn	Ücretsiz · süre levhada	47.85780	11.79712
+3	Parkplatz Tennisanlage	Forstenrieder Allee, München	Ücretsiz · süre levhada	48.07762	11.48841
+3	Parkplatz Am Ludwigs-Geräumt	Höllriegelskreuther Weg	Ücretsiz · süre levhada	48.03235	11.49713
+3	P · Schulsportgelände Gymnasium Oberhaching	Tisinstraße, 82041 Oberhaching	Ücretsiz · süre levhada	48.02286	11.59325
+3	P · AschheiMuseum	Eichenstraße, 85609 Aschheim	Ücretsiz · süre levhada	48.17256	11.71028
+0	P · Neubiberg	Bahnhofsplatz, 85579 Neubiberg	P+R ücretsiz	48.07507	11.66105
+3	P · Kriegerdenkmal	Max-Mannheimer-Ring, 85540 Haar	Ücretsiz · süre levhada	48.11405	11.73948
+0	Großhesselohe Isartalbahnhof	Kreuzeckstraße, 82049 Pullach i. Isartal	P+R ücretsiz	48.07139	11.53168
+0	Wirthsfeld	Wirthsfeld, 82065 Baierbrunn	P+R ücretsiz	48.01812	11.47984
+3	P · Rathaus Brunnthal	Englwartinger Straße, 85649 Brunnthal	Ücretsiz · süre levhada	48.00638	11.68331
+0	P · Ebenhausen-Schäftlarn	Wolfratshauser Straße	P+R ücretsiz	47.97857	11.45381
+3	Freibad	Ludwig-Dill-Straße, Dachau	Ücretsiz · süre levhada	48.25416	11.42694
+0	P · Buchenhain	Höllriegelskreuther Weg	P+R ücretsiz	48.03189	11.49773
+3	Parkplatz TSV Schäftlarn e.V.	Wangener Weg, 82069 Schäftlarn	Ücretsiz · süre levhada	47.99527	11.44460
+3	P · IPP Besucherzentrum	Walther-Meißner-Straße, 85748 Garching bei München	Ücretsiz · süre levhada	48.26466	11.67612
+3	Sportpark Ismaning	Grünfleckstraße, 85737 Ismaning	Ücretsiz · süre levhada	48.24144	11.68600
+3	Parkplatz Eisstadion	Jahnstraße, 82538 Geretsried	Ücretsiz · süre levhada	47.86904	11.47898
+3	P · Gemeinde Grünwald	Emil-Geis-Straße, 82031 Grünwald	Ücretsiz · süre levhada	48.04013	11.52162
+3	Volksfestplatz	Schützenstraße, 85435 Erding	Ücretsiz · süre levhada	48.31433	11.91279
+3	Josef-Aichler-Platz	Alex-Gugler-Straße, 83666 Waakirchen	Ücretsiz · süre levhada	47.79023	11.68583
+0	P · Neubiberg	Äußere Hauptstraße, 85579 Neubiberg	P+R ücretsiz	48.07611	11.65940
+0	P · Schwabhausen	Am Bahnhof, 85247	P+R ücretsiz	48.30075	11.36449
+3	P · Gilching-Argelsried	Landsberger Straße, 82205 Gilching	Ücretsiz · süre levhada	48.10563	11.30135
+3	P · Heimathaus Wolfschneiderhof	Münchener Straße, 82024 Taufkirchen	Ücretsiz · süre levhada	48.04536	11.61819
+3	Parkplatz		Ücretsiz · süre levhada	47.82231	11.35927
+3	P · Gemeindeverwaltung Egmating	Schloßstraße, 85658 Egmating	Ücretsiz · süre levhada	48.00159	11.79559
+3	P · Gemeindeverwaltung Egmating	Schloßstraße, 85658 Egmating	Ücretsiz · süre levhada	48.00200	11.79639
+3	P · Garchinger Rathaus	Telschowstraße, 85748 Garching bei München	Ücretsiz · süre levhada	48.25003	11.64982
+3	P · Maibaum Schwabhausen	Augsburger Straße, 85247 Schwabhausen	Ücretsiz · süre levhada	48.30377	11.35437
+3	P · Bürgerbüro Schwabhausen	Ludwig-Thoma-Straße, 85247 Schwabhausen	Ücretsiz · süre levhada	48.30262	11.35897
+3	P · Bürgerbüro Schwabhausen	Ludwig-Thoma-Straße, 85247 Schwabhausen	Ücretsiz · süre levhada	48.30243	11.35944
+3	P · Rathaus Schwabhausen	Münchener Straße, 85247 Schwabhausen	Ücretsiz · süre levhada	48.30270	11.35699
+3	P · Maibaum Schwabhausen	Augsburger Straße, 85247 Schwabhausen	Ücretsiz · süre levhada	48.30621	11.34737
+0	Furth Bahnhof	Sommerfeld, 82041 Oberhaching	P+R ücretsiz	48.03509	11.59325
+0	Furth Bahnhof	Sommerfeld, 82041 Oberhaching	P+R ücretsiz	48.03550	11.59360
+3	Schülerparkplatz des Viscardi Gymnasium Fürstenfeldbruck	Balduin-Helm-Straße, 82256 Fürstenfeldbruck	Ücretsiz · süre levhada	48.16771	11.22470
+3	P · Keltenhaus	Köglweg, 82024 Taufkirchen	Ücretsiz · süre levhada	48.04602	11.60706
+3	P · Pfarrgarten	Aicher Straße, Forstinning	Ücretsiz · süre levhada	48.17010	11.91420
+3	P · Pfarrgarten	Aicher Straße, Forstinning	Ücretsiz · süre levhada	48.17037	11.91404
+3	P · Pfarrgarten	Mühldorfer Straße, 85661 Forstinning	Ücretsiz · süre levhada	48.16881	11.91266
+3	P · Naturpfad Forstinning	Siegstätter Weg, 85661 Forstinning	Ücretsiz · süre levhada	48.16466	11.92239
+3	P · Gaudnek Europa Museum	Nerbstraße, 85250 Altomünster	Ücretsiz · süre levhada	48.38738	11.25787
+3	Zentrum 1	Pfarrstraße, 82140 Olching	Ücretsiz · süre levhada	48.20743	11.32936
+0	P · Heimstetten	Poinger Straße, 85551 Kirchheim	P+R ücretsiz	48.15910	11.76006
+3	P · Erinnerungsort Badehaus	Steinstraße, 82515 Wolfratshausen	Ücretsiz · süre levhada	47.90144	11.44625
+0	P · Rudolf-Diesel-Straße	Hauptstraße, 85235 Odelzhausen	P+R ücretsiz	48.30771	11.20395
+3	P · Gaudnek Europa Museum	Bahnhofstraße, 85250 Altomünster	Ücretsiz · süre levhada	48.38770	11.25518
+3	P · Schloss Lustheim	Hochmuttinger Straße, 85764 Oberschleißheim	Ücretsiz · süre levhada	48.25201	11.57583
+0	P · Darching	Bahnhofstraße	P+R ücretsiz	47.87090	11.77772
+0	P · Markt Indersdorf	Erhard-Prunner-Straße, 85229 Markt Indersdorf	P+R ücretsiz	48.35272	11.37844
+3	P · Psychiatriemuseum	Ringstraße, 85540 Haar	Ücretsiz · süre levhada	48.11739	11.74397
+3	P · Psychiatriemuseum	Vockestraße	Ücretsiz · süre levhada	48.11817	11.74371
+3	P1	Vockestraße	Ücretsiz · süre levhada	48.11780	11.74349
+3	P · St. Ägidius	Kapellenstraße, 85567 Grafing bei München	Ücretsiz · süre levhada	48.04982	11.97334
+3	P · Psychiatriemuseum	Ringstraße, 85540 Haar	Ücretsiz · süre levhada	48.11918	11.74480
+3	P · Psychiatriemuseum	Ringstraße, 85540 Haar	Ücretsiz · süre levhada	48.11899	11.74531
+3	P · Psychiatriemuseum	Ringstraße, 85540 Haar	Ücretsiz · süre levhada	48.11872	11.74582
+3	P · Flugwerft Schleißheim	Ernst-Udet-Straße, 85764 Oberschleißheim	Ücretsiz · süre levhada	48.24525	11.55529
+0	P&R Haar	Ladehofstraße, 85540 Haar	P+R ücretsiz	48.11144	11.72904
+0	P · Altomünster	Bahnhofstraße, 85250 Altomünster	P+R ücretsiz	48.38596	11.25432
+3	P · Heimat- und Torfmuseum	Ährenfeldstraße, 82194 Gröbenzell	Ücretsiz · süre levhada	48.19252	11.37515
+3	P · Johannisbrunnhaus	Maria-Ward-Straße, 80638 München	Ücretsiz · süre levhada	48.16034	11.50555
+3	P · uhlsport Park	Am Sportpark, 82008 Unterhaching	Ücretsiz · süre levhada	48.07490	11.61582
+3	P · Rathaus Maisach	Josef-Sedlmayr-Straße, 82216 Maisach	Ücretsiz · süre levhada	48.21729	11.25821
+3	P · Rathaus Maisach	Kirchenstraße, 82216 Maisach	Ücretsiz · süre levhada	48.21842	11.25887
+3	P · Schloss Starnberg	Mühlbergstraße, 82319 Starnberg	Ücretsiz · süre levhada	47.99819	11.33499
+3	P · Schloß Schwaben	Erdinger Straße, 85570 Markt Schwaben	Ücretsiz · süre levhada	48.19245	11.87285
+3	P · Storchenkamera	Ebersberger Straße, 85570 Markt Schwaben	Ücretsiz · süre levhada	48.18765	11.86914
+3	P · Petuelring	Birnauer Straße, 80809 München	Ücretsiz · süre levhada	48.17525	11.56565
+3	P · Naturschwimmbad	Am Moos, 83627 Warngau	Ücretsiz · süre levhada	47.84224	11.74004
+3	Wallner Alm	Burgstraße, 83620 Feldkirchen-Westerham	Ücretsiz · süre levhada	47.86836	11.88481
+3	P · Bronzezeit Bayern Museum	Kirchbergstraße, 85402 Kranzberg	Ücretsiz · süre levhada	48.40386	11.62003
+3	Volksfestplatz	Jahnstraße, 85567 Grafing bei München	Ücretsiz · süre levhada	48.04531	11.96074
+3	P · Bagneres de Bigorre Park	Hauptstraße, 82327 Tutzing	Ücretsiz · süre levhada	47.91612	11.28505
+3	Waldparkplatz	Mühlgasse	Ücretsiz · süre levhada	47.97149	11.35357
+0	P · Mammendorf	Martin-Bauer-Weg, 82291 Mammendorf	P+R ücretsiz	48.21652	11.17852
+3	Parkplatz Oberberghausen (P1)		Ücretsiz · süre levhada	48.41169	11.68001
+3	Parkplatz Eisweiher (P2)		Ücretsiz · süre levhada	48.41656	11.67145
+3	P · Vierkirchen-Esterhofen	Indersdorfer Straße	Ücretsiz · süre levhada	48.36135	11.44867
+3	P · St. Laurentius	Am Weiher, 82064 Straßlach-Dingharting	Ücretsiz · süre levhada	47.98137	11.52020
+3	P · Psychiatriemuseum	Ringstraße, 85540 Haar	Ücretsiz · süre levhada	48.11936	11.74392
+3	P5	Ringstraße, 85540 Haar	Ücretsiz · süre levhada	48.11923	11.74856
+0	P · Röhrmoos	Rathausplatz	P+R ücretsiz	48.33173	11.44535
+3	P · Postanger	Bahnhofstraße, 85570 Markt Schwaben	Ücretsiz · süre levhada	48.19180	11.86025
+0	P · Ottenhofen	Raiffeisenstraße, 85570 Ottenhofen	P+R ücretsiz	48.21806	11.87947
+0	P · Rieperdinger Haus	Lagerhausstraße, 85567 Grafing bei München	P+R ücretsiz	48.04798	11.96361
+0	P+R	Hofmarkstraße, 82152 Planegg	P+R ücretsiz	48.10575	11.41459
+3	P · Villa Rustica	Hechtstraße, 85586 Poing	Ücretsiz · süre levhada	48.17767	11.79337
+3	P · Johanneskirchen	Musenbergstraße, 81929 München	Ücretsiz · süre levhada	48.16826	11.64612
+3	P · Keltenschanze	Zur Keltenschanze	Ücretsiz · süre levhada	48.06099	11.40747
+3	P · Isarau Stadion	Jahnstraße, 82538 Geretsried	Ücretsiz · süre levhada	47.87006	11.47322
+3	P · Ebenhausen-Schäftlarn	Wolfratshauser Straße, 82067	Ücretsiz · süre levhada	47.97884	11.45445
+3	P · Tiergehege	Ludwig-Simmet-Anger, 85435 Erding	Ücretsiz · süre levhada	48.29745	11.90998
+0	P · Pauillacplatz	Bahnhofstraße	P+R ücretsiz	48.05914	11.52222
+0	Furth Bahnhof	Sommerfeld, 82041 Oberhaching	P+R ücretsiz	48.03569	11.59377
+3	P · Keltenhaus	Köglweg, 82024 Taufkirchen	Ücretsiz · süre levhada	48.04628	11.60826
+3	P · Keltenhaus	Köglweg, 82024 Taufkirchen	Ücretsiz · süre levhada	48.04543	11.60562
+3	P · Keltenhaus	Köglweg, 82024 Taufkirchen	Ücretsiz · süre levhada	48.04754	11.60895
+0	S-Bahnhof Erding	Am Bahnhof, 85435 Erding	P+R ücretsiz	48.30259	11.91166
+3	P · Therese-Giehse-Allee	Helmut-Käutner-Straße, 81739 München	Ücretsiz · süre levhada	48.09359	11.64455
+3	P · Fürstenried West	Steinkirchner Straße, 81475 München	Ücretsiz · süre levhada	48.08854	11.47869
+3	P · Klaus-Buchheim-Stadion	Tutzinger Straße, 82340 Feldafing	Ücretsiz · süre levhada	47.94883	11.29942
+3	P · Olchinger Maibaum	Auf der Insel, 82140 Olching	Ücretsiz · süre levhada	48.20758	11.32695
+3	P · Olchinger Maibaum	Nöscherstraße, 82140 Olching	Ücretsiz · süre levhada	48.20780	11.32704
+3	P · Olchinger Maibaum	Nöscherstraße, 82140 Olching	Ücretsiz · süre levhada	48.20784	11.32687
+0	P · Kleinberghofen	Münchener Straße, 85253 Erdweg	P+R ücretsiz	48.35440	11.27491
+0	P+R Schwabhausen	Münchener Straße, 85247 Schwabhausen	P+R ücretsiz	48.30099	11.36486
+3	P · Rathaus Oberhaching	Abt-Petto-Straße, 82041 Oberhaching	Ücretsiz · süre levhada	48.02354	11.59015
+3	P · Apokalypse	Emil-Geis-Straße, 82031 Grünwald	Ücretsiz · süre levhada	48.04055	11.52090
+3	P · Isarau Stadion	Jahnstraße, 82538 Geretsried	Ücretsiz · süre levhada	47.87023	11.47490
+3	P · Mariengrotte (Lourdesgrotte)	Schwedensteinstraße, 81827 München	Ücretsiz · süre levhada	48.09838	11.68766
+0	P · Heimatmuseum	Bahnhofplatz, 85625 Glonn	P+R ücretsiz	47.98888	11.86428
+0	P · Altomünster	Bahnhofstraße, 85250 Altomünster	P+R ücretsiz	48.38598	11.25406
+3	Parkplatz Arkadenhaus	Kirchdorfer Straße, 83052 Bruckmühl	Ücretsiz · süre levhada	47.88445	11.91533
+3	P2	Rathausplatz, 83052 Bruckmühl	Ücretsiz · süre levhada	47.88360	11.91884
+3	P · Tierkundemuseum	Bahnhofstraße, 83052 Bruckmühl	Ücretsiz · süre levhada	47.88170	11.91429
+3	P · Bruck an der Leitha-Park	Rathausplatz, 83052 Bruckmühl	Ücretsiz · süre levhada	47.88312	11.91907
+3	P · Saturnstraße	Erdinger Straße, 85609 Aschheim	Ücretsiz · süre levhada	48.17197	11.72331
+3	Parkplatz am alten Feuerwehrhaus	Im Gries, 86919 Utting am Ammersee	Ücretsiz · süre levhada	48.02573	11.08948
+3	P · Olchinger Maibaum	Toni-März-Straße, 82140 Olching	Ücretsiz · süre levhada	48.20804	11.32409
+3	P · Schloss Valley	Graf-Arco-Straße, 83626 Valley	Ücretsiz · süre levhada	47.89251	11.77815
+3	P · Kriegerdenkmal	Säbener Straße, 81547 München	Ücretsiz · süre levhada	48.09952	11.57209
+0	P · Icking	Wenzberg, 82057 Icking	P+R ücretsiz	47.95193	11.43549
+3	P · Innsbrucker Ring	Achentalstraße	Ücretsiz · süre levhada	48.12199	11.61830
+3	P · Apokalypse	Auf der Eierwiese, 82031 Grünwald	Ücretsiz · süre levhada	48.03889	11.52137
+3	Parkplatz am Sportpark	Am Söldnermoos	Ücretsiz · süre levhada	48.32266	11.73568
+3	P · Gemeindebücherei Aying	Römerstraße	Ücretsiz · süre levhada	47.94636	11.79576
+3	Bahnhofplatz	Steinbruchweg, 85625 Glonn	Ücretsiz · süre levhada	47.98882	11.86493
+3	P · Heimatmuseum	Lena-Christ-Straße, 85625 Glonn	Ücretsiz · süre levhada	47.98833	11.86873
+3	P · Heimatmuseum	Wolfgang-Wagner-Straße, 85625 Glonn	Ücretsiz · süre levhada	47.98814	11.86843
+3	P · Heimatmuseum	Wolfgang-Wagner-Straße, 85625 Glonn	Ücretsiz · süre levhada	47.98830	11.86887
+3	P · Heimatmuseum	Wolfgang-Wagner-Straße, 85625 Glonn	Ücretsiz · süre levhada	47.98812	11.86850
+3	P · Rathaus Straßlach	Mittelweg, 82064 Straßlach-Dingharting	Ücretsiz · süre levhada	48.00607	11.51405
+0	P · Althegnenberg	Hochdorfer Straße, 82278 Althegnenberg	P+R ücretsiz	48.23711	11.06178
+3	P · Schloss Zinneberg	Zinneberger Straße, 85625	Ücretsiz · süre levhada	47.99344	11.88304
+3	P · Kriegerdenkmal	Portenstraße, 81379 München	Ücretsiz · süre levhada	48.10153	11.53794
+3	Riemer See	De-Gasperi-Bogen, 81829 München	Ücretsiz · süre levhada	48.13255	11.70839
+3	P · Museum Wald und Umwelt	Ludwigshöhe, 85560 Ebersberg	Ücretsiz · süre levhada	48.08848	11.96079
+3	P · Rathaus	Münchener Straße	Ücretsiz · süre levhada	48.10902	11.72540
+3	P · Gemeinde Grasbrunn	Neukeferloh, 85630 Grasbrunn	Ücretsiz · süre levhada	48.09637	11.76115
+3	P · Seeanlage Schondorf	An der Point, 86938 Schondorf am Ammersee	Ücretsiz · süre levhada	48.05393	11.09978
+3	P · Augustiner Chorherrenmuseum	Augustinerring, 85229 Markt Indersdorf	Ücretsiz · süre levhada	48.35986	11.38146
+3	Dreifeldsporthalle	Am Sportpark, 85604 Zorneding	Ücretsiz · süre levhada	48.07724	11.82972
+3	P · Gaudnek Europa Museum	Herzog-Georg-Straße, 85250 Altomünster	Ücretsiz · süre levhada	48.38849	11.25550
+3	P · Gaudnek Europa Museum	Bahnhofstraße, 85250 Altomünster	Ücretsiz · süre levhada	48.38708	11.25520
+3	P · 17 Brüderchen und Schwesterchen	Schießstättstraße, 82515 Wolfratshausen	Ücretsiz · süre levhada	47.91000	11.43203
+0	P · Wolfratshausen	Sauerlacher Straße, 82515 Wolfratshausen	P+R ücretsiz	47.91443	11.42737
+3	P · Richard-Strauss-Straße	Richard-Strauss-Straße, 81679	Ücretsiz · süre levhada	48.14859	11.61721
+3	P · Psychiatriemuseum	Ringstraße, 85540 Haar	Ücretsiz · süre levhada	48.11845	11.74640
+3	TSV Assling Parkplatz	Waldstraße	Ücretsiz · süre levhada	47.99766	12.00966
+3	P · Franzis-Wasserturbine	Freisinger Straße	Ücretsiz · süre levhada	48.31219	11.90057
+0	P · Germering-Unterpfaffenhofen	Frühlingstraße, 82110 Germering	P+R ücretsiz	48.12826	11.36116
+0	P · Harthaus	Jakob-Huber-Straße, 82110 Germering	P+R ücretsiz	48.13420	11.38878
+3	P · Postanger	Bahnhofstraße, 85570 Markt Schwaben	Ücretsiz · süre levhada	48.19247	11.86109
+3	P · Derbolfinger Platz	Schloßstraße, 82031 Grünwald	Ücretsiz · süre levhada	48.04171	11.52312
+0	P · Pulling (bei Freising)	Ringweg, 85354 Freising	P+R ücretsiz	48.36310	11.70651
+3	P · Mühlrad am Lederersteg	Grubmühlerfeldstraße, 82131 Gauting	Ücretsiz · süre levhada	48.06901	11.38262
+3	P · Mühlrad am Lederersteg	Am Würmufer, 82131 Gauting	Ücretsiz · süre levhada	48.06887	11.38355
+3	P · Tierkundemuseum	Müller-zu-Bruck-Straße, 83052 Bruckmühl	Ücretsiz · süre levhada	47.88255	11.91423
+3	P · Bauernhausmuseum	Müllerstraße, 85435 Erding	Ücretsiz · süre levhada	48.30585	11.92474
+0	P&R Forsting	Bahnweg	P+R ücretsiz	48.08182	12.09184
+0	P&R Tulling	Hauptstraße, 85643 Steinhöring	P+R ücretsiz	48.08307	12.05969
+3	REWE Tiefgarage	Angererstraße, 80796 München	Ücretsiz · süre levhada	48.16602	11.57184
+0	P · Germering-Unterpfaffenhofen	Bahnhofplatz, 82110 Germering	P+R ücretsiz	48.12872	11.36097
+0	P · Grafrath	Bahnhofstraße, 82284 Grafrath	P+R ücretsiz	48.13088	11.15107
+3	Rottenfußer Platz	Hauptplatz, 82131 Gauting	Ücretsiz · süre levhada	48.06745	11.38000
+3	P · Grünanlage Dornacher Feld	Händelstraße, 85622 Feldkirchen	Ücretsiz · süre levhada	48.15161	11.72449
+3	P · Grünanlage Dornacher Feld	Mozartstraße, 85622 Feldkirchen	Ücretsiz · süre levhada	48.15132	11.72350
+3	P · Rathaus Oberhaching	Alpenstraße, 82041 Oberhaching	Ücretsiz · süre levhada	48.02426	11.59098
+3	P · Rathaus Oberhaching	Alpenstraße, 82041 Oberhaching	Ücretsiz · süre levhada	48.02438	11.59105
+3	P · Rathaus Oberhaching	Alpenstraße, 82041 Oberhaching	Ücretsiz · süre levhada	48.02439	11.59091
+3	P · Kriegerdenkmal	Böcklhofweg, 85540 Haar	Ücretsiz · süre levhada	48.13056	11.71696
+3	P · Rathaus	Geltinger Straße, 85652	Ücretsiz · süre levhada	48.19637	11.79915
+3	P · Rathaus	Siglweg	Ücretsiz · süre levhada	48.19630	11.79933
+3	P · Oberland Pferdepark	Sonnleiten, 83607 Holzkirchen	Ücretsiz · süre levhada	47.84789	11.65194
+3	P · Psychiatriemuseum	Ringstraße, Haar	Ücretsiz · süre levhada	48.11828	11.74405
+3	P · Psychiatriemuseum	Ringstraße, Haar	Ücretsiz · süre levhada	48.11803	11.74409
+3	P · Psychiatriemuseum	Ringstraße, 85540 Haar	Ücretsiz · süre levhada	48.11853	11.74597
+3	P2		Ücretsiz · süre levhada	48.23984	11.89292
+3	P1		Ücretsiz · süre levhada	48.23768	11.89300
+3	P · Rathaus Brunnthal	Münchner Straße, 85649 Brunnthal	Ücretsiz · süre levhada	48.00729	11.68534
+3	P · Grünanlage Dornacher Feld	Mozartstraße, 85622 Feldkirchen	Ücretsiz · süre levhada	48.15111	11.72273
+3	P · Grünanlage Dornacher Feld	Johann-Sebastian-Bach-Straße, 85622 Feldkirchen	Ücretsiz · süre levhada	48.15306	11.72160
+3	P · Grünanlage Dornacher Feld	Beethovenstraße, 85622 Feldkirchen	Ücretsiz · süre levhada	48.15284	11.72174
+3	P · Grünanlage Dornacher Feld	Johann-Sebastian-Bach-Straße, 85622 Feldkirchen	Ücretsiz · süre levhada	48.15295	11.72167
+3	P · Rathaus	Sportplatzweg, 85229 Markt Indersdorf	Ücretsiz · süre levhada	48.36011	11.37459
+3	P · Schulsportgelände Gymnasium Oberhaching	Tisinstraße, 82041 Oberhaching	Ücretsiz · süre levhada	48.02213	11.59317
+3	P · Rathaus Oberhaching	Alpenstraße, 82041 Oberhaching	Ücretsiz · süre levhada	48.02399	11.59026
+3	P · Heimatmuseum Wagnerhaus	Pestalozzistraße, 82041 Oberhaching	Ücretsiz · süre levhada	48.02112	11.59092
+3	P · Heimatmuseum Wagnerhaus	Pestalozzistraße, 82041 Oberhaching	Ücretsiz · süre levhada	48.02091	11.59017
+3	P · Heimatmuseum Wagnerhaus	Pestalozzistraße, 82041 Oberhaching	Ücretsiz · süre levhada	48.02106	11.58971
+3	P · Heimatmuseum Wagnerhaus	Pestalozzistraße, 82041 Oberhaching	Ücretsiz · süre levhada	48.02101	11.59077
+0	P&R S-Bahn Eching	Dresdener Straße, 85386 Eching	P+R ücretsiz	48.30311	11.61642
+0	Türkenfeld P+R	Ammerseestraße, 82299 Türkenfeld	P+R ücretsiz	48.10491	11.07859
+0	Türkenfeld P+R	Ammerseestraße, 82299 Türkenfeld	P+R ücretsiz	48.10473	11.07854
+0	Nord		P+R ücretsiz	48.14726	11.19027
+3	P · Rathaus Oberhaching	Abt-Petto-Straße, 82041 Oberhaching	Ücretsiz · süre levhada	48.02357	11.58996
+3	P · Rathaus Oberhaching	Auf dem Kyberg, 82041 Oberhaching	Ücretsiz · süre levhada	48.02436	11.58927
+0	P · Fürstenfeldbruck	Bahnhofstraße, 82256 Fürstenfeldbruck	P+R ücretsiz	48.17237	11.26243
+3	P · Derbolfinger Platz	Schloßstraße, 82031 Grünwald	Ücretsiz · süre levhada	48.04133	11.52398
+3	P · Derbolfinger Platz	Wilhelm-Keim-Straße, 82031 Grünwald	Ücretsiz · süre levhada	48.04148	11.52499
+0	P · Langenbach (Oberbay)	Bahnhofstraße	P+R ücretsiz	48.43912	11.85427
+3	P · Die Bergpredigt (Fresko)	Robert-Koch-Straße, 82031 Grünwald	Ücretsiz · süre levhada	48.05520	11.54101
+3	P · Ehemaliger Luftwaffenbunker	Zeillerstraße, 82031 Grünwald	Ücretsiz · süre levhada	48.04611	11.52270
+0	P · Kreuzackerstraße/GADA	Kreuzackerstraße, 85232 Bergkirchen	P+R ücretsiz	48.23874	11.35442
+0	P+R Kirchseeon	Fritz-Litzlfelder-Straße, 85614 Kirchseeon	P+R ücretsiz	48.07157	11.88686
+3	P · Kirchseeon	Bahnhofsplatz, 85614 Kirchseeon	Ücretsiz · süre levhada	48.07119	11.88755
+3	P · Aying	Schieferweg, 85653 Aying	Ücretsiz · süre levhada	47.97063	11.76981
+3	P · Rathaus	Marktplatz, 85229 Markt Indersdorf	Ücretsiz · süre levhada	48.36101	11.37478
+0	P · Gauting	Bahnhofplatz, 82131 Gauting	P+R ücretsiz	48.07036	11.37649
+3	P · Heldentod	Münchner Straße, 82041 Oberhaching	Ücretsiz · süre levhada	48.02686	11.59851
+3	P · Rathaus Putzbrunn	Glonner Straße, 85640 Putzbrunn	Ücretsiz · süre levhada	48.07494	11.71630
+0	P · Bahnstrecke München-Simbach	Bahnhofstraße, 85609 Aschheim	P+R ücretsiz	48.14475	11.68207
+3	Parkplatz Kleiner Spessart (P3)		Ücretsiz · süre levhada	48.40742	11.65755
+3	Sportpark Ismaning	Grünfleckstraße, 85737 Ismaning	Ücretsiz · süre levhada	48.24090	11.68484
+0	P · Warngau	Bahnhofstraße, 83627 Warngau	P+R ücretsiz	47.83283	11.70945
+3	P · Kronepark, Am Nockherberg / Schmedererweg	Schwalbenstraße, 81541 München	Ücretsiz · süre levhada	48.12104	11.57924
+3	P · Schloß Schwaben	Erdinger Straße	Ücretsiz · süre levhada	48.19203	11.87168
+3	P · Augustinum Schwimmbad	Weitlstraße, 80935 München	Ücretsiz · süre levhada	48.20855	11.55457
+3	P · Gemeindebücherei	Grasfeldweg, 85445 Oberding	Ücretsiz · süre levhada	48.32092	11.84772
+3	P · Beim Jäger	Bahnhofstraße, Baierbrunn	Ücretsiz · süre levhada	48.01942	11.48608
+3	P · Beim Jäger	Bahnhofstraße	Ücretsiz · süre levhada	48.01937	11.48591
+3	P · Rathaus Steinhöring	Abersdorfer Straße, 85643 Steinhöring	Ücretsiz · süre levhada	48.08809	12.03272
+3	P · Ebersberg	Altstadtpassage, 85560 Ebersberg	Ücretsiz · süre levhada	48.07631	11.96987
+3	P · Baierbrunn	An der Ziegelei, 82065 Baierbrunn	Ücretsiz · süre levhada	48.01833	11.47901
+0	P · Bernried	Bahnhofstraße, 82347 Bernried am Starnberger See	P+R ücretsiz	47.86217	11.28361
+3	Bürgerhaus Karlsfeld	Adalbert-Stifter-Straße, 85757 Karlsfeld	Ücretsiz · süre levhada	48.22260	11.47051
+3	P · Mariä Geburt	Braunautal, 85625 Baiern	Ücretsiz · süre levhada	47.98028	11.91571
+0	P · Haspelmoor	Frühlingstraße	P+R ücretsiz	48.22339	11.09889
+3	P · Maibaum	Markt Schwabener Straße, 85652 Pliening	Ücretsiz · süre levhada	48.19749	11.81098
+3	P · Rathaus Vaterstetten	Wendelsteinstraße, 85591 Vaterstetten	Ücretsiz · süre levhada	48.10576	11.76915
+3	P · Oberschleißheim	Feierabendstraße, 85764 Oberschleißheim	Ücretsiz · süre levhada	48.25801	11.55679
+3	P · Maibaum	Heinz-Katzenberger-Straße, 85764 Oberschleißheim	Ücretsiz · süre levhada	48.25612	11.55205
+0	P · Schaftlach	Michael-Schreiber-Weg, 83666 Waakirchen	P+R ücretsiz	47.79499	11.68426
+3	Pippinger Flur Süd	An der A8, 81245 München	Ücretsiz · süre levhada	48.16960	11.44924
+3	P · Maibaum	Heinz-Katzenberger-Straße, 85764 Oberschleißheim	Ücretsiz · süre levhada	48.25601	11.55213
+3	P · Maibaum	Am Stutenanger, 85764 Oberschleißheim	Ücretsiz · süre levhada	48.25612	11.55237
+3	P · Forstenrieder Allee	Forstenrieder Allee, 81476 München	Ücretsiz · süre levhada	48.09556	11.49781
+3	P · Ebersberg	Im Klosterbauhof, 85560 Ebersberg	Ücretsiz · süre levhada	48.07600	11.97080
+3	Parkplatz Süd	Bahnhofstraße, 82229 Seefeld	Ücretsiz · süre levhada	48.04169	11.19868
+3	P · Rathaus Steinhöring	Berger Straße, 85643 Steinhöring	Ücretsiz · süre levhada	48.08775	12.03044
+3	P · Gierlinger Park	Wolfratshauser Straße, München	Ücretsiz · süre levhada	48.09601	11.54128
+3	P · Melkkarussell	Erzabtei, 86941 Eresing	Ücretsiz · süre levhada	48.09718	11.04935
+3	P · Rathaus	Bahnhofstraße, 85540 Haar	Ücretsiz · süre levhada	48.11041	11.72901
+3	P · Bavaria	Theresienhöhe, 80339 München	Ücretsiz · süre levhada	48.13251	11.54659
+3	P · Maibaum	Blumenstraße, 85764 Oberschleißheim	Ücretsiz · süre levhada	48.25331	11.55702
+3	P · Maibaum	Blumenstraße, 85764 Oberschleißheim	Ücretsiz · süre levhada	48.25330	11.55675
+3	P · Maibaum	Blumenstraße, 85764 Oberschleißheim	Ücretsiz · süre levhada	48.25330	11.55645
+3	P · Maibaum	Blumenstraße, 85764 Oberschleißheim	Ücretsiz · süre levhada	48.25329	11.55612
+3	P · Johanneskirchen	Johanneskirchner Straße, 81927 München	Ücretsiz · süre levhada	48.16849	11.64553
+3	P · Holzkirchen	Bahnhofplatz, 83607 Holzkirchen	Ücretsiz · süre levhada	47.88520	11.69576
+3	P · Freimann	Harnierplatz, 80939 München	Ücretsiz · süre levhada	48.19369	11.61400
+3	P 2	Pechlerweg, 82054 Sauerlach	Ücretsiz · süre levhada	47.96649	11.64576
+3	P 1	Pechlerweg, 82054 Sauerlach	Ücretsiz · süre levhada	47.96702	11.64580
+3	P · Psychiatriemuseum	Ringstraße, 85540 Haar	Ücretsiz · süre levhada	48.11588	11.74714
+3	P · Psychiatriemuseum	Ringstraße, 85540 Haar	Ücretsiz · süre levhada	48.11567	11.74625
+3	P · Psychiatriemuseum	Ringstraße, 85540 Haar	Ücretsiz · süre levhada	48.11555	11.74577
+3	P · Psychiatriemuseum	Ringstraße, 85540 Haar	Ücretsiz · süre levhada	48.11539	11.74554
+3	Volkfestplatz-Parkplatz	Kienberger Straße, 85391 Allershausen	Ücretsiz · süre levhada	48.43247	11.59519
+3	P · Mariensäule	Griesstraße, 85567 Grafing bei München	Ücretsiz · süre levhada	48.04293	11.96765
+3	P · Psychiatriemuseum	Ringstraße, 85540 Haar	Ücretsiz · süre levhada	48.11541	11.74655
+3	P · Psychiatriemuseum	Vockestraße, 85540 Haar	Ücretsiz · süre levhada	48.11663	11.74404
+0	P+R Schlossberg	Schlossberg, 82343 Pöcking	P+R ücretsiz	47.96222	11.30725
+3	P · Lohwald	Heimgartenstraße, 85716 Unterschleißheim	Ücretsiz · süre levhada	48.28410	11.58139
+3	P · Heinrich-Nicolaus-Anlage	Konrad-Adenauer-Straße, 85221 Dachau	Ücretsiz · süre levhada	48.26257	11.43696
+3	P · Heinrich-Nicolaus-Anlage	Konrad-Adenauer-Straße, 85221 Dachau	Ücretsiz · süre levhada	48.26214	11.43668
+3	Hochseilgarten	Fahrmannsbachstraße, 86919 Utting am Ammersee	Ücretsiz · süre levhada	48.03030	11.09422
+3	P · Kinderwies'n	Günzenhauser Straße, 85376 Fürholzen	Ücretsiz · süre levhada	48.33790	11.61053
+3	Fürholzen (Ost)		Ücretsiz · süre levhada	48.33684	11.61103
+3	P · Kinderwies'n	Günzenhauser Straße, 85376 Fürholzen	Ücretsiz · süre levhada	48.33799	11.61084
+0	P · Lohhof	Alexander-Pachmann-Straße, 85716 Unterschleißheim	P+R ücretsiz	48.28777	11.58088
+3	P2	Ringstraße, Haar	Ücretsiz · süre levhada	48.11651	11.74728
+3	P · Glonnpark	Schulstraße, 85235 Odelzhausen	Ücretsiz · süre levhada	48.31154	11.19537
+3	P · Villa Rustica	Hechtstraße, 85586 Poing	Ücretsiz · süre levhada	48.17745	11.79420
+0	P · Icking	Wenzberg, 82057 Icking	P+R ücretsiz	47.95173	11.43574
+3	Fürholzen (Ost)		Ücretsiz · süre levhada	48.33587	11.61077
+3	Fürholzen (Ost)		Ücretsiz · süre levhada	48.33646	11.61064
+0	P · Altomünster	Stumpfenbacher Straße, 85250 Altomünster	P+R ücretsiz	48.38531	11.25505
+3	Schulparkplatz	Bergfeldstraße, 85586 Poing	Ücretsiz · süre levhada	48.18112	11.80058
+3	P · Kinderkrippe Aschheimer Straße 37	Aschheimer Straße, 85737 Ismaning	Ücretsiz · süre levhada	48.22520	11.68510
+3	P · Maibaum Schwabhausen	Arnbacher Straße	Ücretsiz · süre levhada	48.30842	11.35236
+0	P+R Bachern	Ludwig-Thoma-Straße, 85232 Bergkirchen	P+R ücretsiz	48.27893	11.38128
+3	P · Maibaum	Am Stutenanger, 85764 Oberschleißheim	Ücretsiz · süre levhada	48.25600	11.55241
+3	P · Maibaum	Am Stutenanger, 85764 Oberschleißheim	Ücretsiz · süre levhada	48.25611	11.55296
+3	P · Heimatmuseum Karlsfeld	Parzivalstraße, 85757 Karlsfeld	Ücretsiz · süre levhada	48.22396	11.46615
+3	P · Heimatmuseum Karlsfeld	Parzivalstraße, 85757 Karlsfeld	Ücretsiz · süre levhada	48.22388	11.46624
+3	P · Ehemaliges Hofmarkschloss Höhenkirchen	Lena-Christ-Straße, 85635 Höhenkirchen-Siegertsbrunn	Ücretsiz · süre levhada	48.02075	11.71384
+3	P · Ehemaliges Hofmarkschloss Höhenkirchen	Lena-Christ-Straße, 85635 Höhenkirchen-Siegertsbrunn	Ücretsiz · süre levhada	48.02074	11.71402
+3	P · Ehemaliges Hofmarkschloss Höhenkirchen	Lena-Christ-Straße, 85635 Höhenkirchen-Siegertsbrunn	Ücretsiz · süre levhada	48.02078	11.71434
+3	P · Ehemaliges Hofmarkschloss Höhenkirchen	Lena-Christ-Straße, 85635 Höhenkirchen-Siegertsbrunn	Ücretsiz · süre levhada	48.02078	11.71353
+3	P · Ehemaliges Hofmarkschloss Höhenkirchen	Altlaufstraße, 85635 Höhenkirchen-Siegertsbrunn	Ücretsiz · süre levhada	48.02093	11.71524
+3	P · Ehemaliges Hofmarkschloss Höhenkirchen	Altlaufstraße, 85635 Höhenkirchen-Siegertsbrunn	Ücretsiz · süre levhada	48.02112	11.71524
+3	P · Ehemaliges Hofmarkschloss Höhenkirchen	Annette-Kolb-Weg, 85635 Höhenkirchen-Siegertsbrunn	Ücretsiz · süre levhada	48.02138	11.71524
+3	P · Ehemaliges Hofmarkschloss Höhenkirchen	Lena-Christ-Straße, 85635 Höhenkirchen-Siegertsbrunn	Ücretsiz · süre levhada	48.02136	11.71247
+3	P · Maibaum Tutzing	Traubinger Straße, 82327 Tutzing	Ücretsiz · süre levhada	47.91081	11.27880
+3	P · Psychiatriemuseum	Ringstraße, 85540 Haar	Ücretsiz · süre levhada	48.11656	11.74709
+3	Wanderparkplatz		Ücretsiz · süre levhada	48.00029	11.20030
+3	Parkplatz St. Leonhard	Barthstraße	Ücretsiz · süre levhada	48.35776	11.43522
+3	P · Grünanlage an der Gerberau Ost	Martha-Näbauer-Platz, 80997 München	Ücretsiz · süre levhada	48.21065	11.46532
+3	Hörger Biohotel	Hohenbercha, 85402 Kranzberg	Ücretsiz · süre levhada	48.38965	11.57331
+3	Hörger Biohotel	Hohenbercha, 85402 Kranzberg	Ücretsiz · süre levhada	48.38924	11.57368
+3	P · Oberschleißheim	Feierabendstraße, 85764 Oberschleißheim	Ücretsiz · süre levhada	48.25750	11.55710
+3	P · Oberschleißheim	Feierabendstraße, 85764 Oberschleißheim	Ücretsiz · süre levhada	48.25761	11.55710
+3	P · Oberschleißheim	Feierabendstraße, 85764 Oberschleißheim	Ücretsiz · süre levhada	48.25779	11.55710
+3	P · Prälatengarten	Klosterstraße	Ücretsiz · süre levhada	47.97751	11.46656
+0	P+R	Hofmarkstraße, 82152 Planegg	P+R ücretsiz	48.10558	11.41489
+3	P · Verwaltungsgemeinschaft Grafrath	Graf-Rasso-Straße, 82284 Grafrath	Ücretsiz · süre levhada	48.12280	11.15737
+3	P · Multifunktionshalle	Münchener Straße, 85643 Steinhöring	Ücretsiz · süre levhada	48.08498	12.02465
+3	P · Bürgermeister u Ehrenbürger	Münchner Straße, 83607 Holzkirchen	Ücretsiz · süre levhada	47.87897	11.69959
+3	P · Anne-Frank-Anger	Jella-Lepman-Straße, 81673 München	Ücretsiz · süre levhada	48.12338	11.63793
+3	P · Kirchseeon	Marktplatz, 85614 Kirchseeon	Ücretsiz · süre levhada	48.07164	11.88862
+3	P · MASKEUM	Rotwandstraße, 85614 Kirchseeon	Ücretsiz · süre levhada	48.07428	11.89288
+3	P · Bäuerliche Gerätesammlung	Waagstraße, 85386 Eching	Ücretsiz · süre levhada	48.29749	11.62753
+3	P · Bäuerliche Gerätesammlung	Waagstraße, 85386 Eching	Ücretsiz · süre levhada	48.29708	11.62801
+3	P · Rathaus	Ulrichstraße, 85560 Ebersberg	Ücretsiz · süre levhada	48.07778	11.96773
+3	Stadtpark	Bahnhofstraße, 85567 Grafing bei München	Ücretsiz · süre levhada	48.04697	11.96128
+3	P · Gemeinde Hohenlinden	Hauptstraße, 85664 Hohenlinden	Ücretsiz · süre levhada	48.15608	11.99970
+3	P · Psychiatriemuseum	Ringstraße, 85540 Haar	Ücretsiz · süre levhada	48.11878	11.74793
+3	P · Psychiatriemuseum	Ringstraße, 85540 Haar	Ücretsiz · süre levhada	48.11798	11.74568
+3	P · Psychiatriemuseum	Ringstraße, 85540 Haar	Ücretsiz · süre levhada	48.11799	11.74597
+3	P · Grabkreuzmuseum M. Bergmeister	Attenberger-Schillinger-Straße, 85560 Ebersberg	Ücretsiz · süre levhada	48.07435	11.97289
+0	P · Pfarrheim	Hochdorfer Straße, 82278 Althegnenberg	P+R ücretsiz	48.23639	11.06378
+3	P · Am Park	Anna-Wimschneider-Straße, 85716 Unterschleißheim	Ücretsiz · süre levhada	48.28302	11.56131
+3	P · Ludwigshöhe	Ludwigshöhe, 82064 Straßlach-Dingharting	Ücretsiz · süre levhada	47.96659	11.51355
+3	P · Aussegnungshalle	Adalbert-Stifter-Straße, 82538 Geretsried	Ücretsiz · süre levhada	47.86124	11.48193
+3	P · Zirngibl Bestattungen GmbH	Johann-Sebastian-Bach-Straße, 82538 Geretsried	Ücretsiz · süre levhada	47.85732	11.47753
+3	P · Rathaus Gilching	Hochstift-Freising-Weg, 82205 Gilching	Ücretsiz · süre levhada	48.10791	11.29730
+3	P · Rathaus Höhenkirchen-Siegertsbrunn	Rosenheimer Straße, 85635 Höhenkirchen-Siegertsbrunn	Ücretsiz · süre levhada	48.01611	11.71287
+3	P · Psychiatriemuseum	Ringstraße, 85540 Haar	Ücretsiz · süre levhada	48.11777	11.74396
+0	P+R  S-Bahn Lohhof	Südliche Ingolstädter Straße, 85716 Unterschleißheim	P+R ücretsiz	48.28833	11.58098
+3	Parkplatz für Besucher	Reichertshauser Straße, 85250 Altomünster	Ücretsiz · süre levhada	48.40912	11.28902
+3	P · Rathaus Steinhöring	Abersdorfer Straße, 85643 Steinhöring	Ücretsiz · süre levhada	48.08708	12.03263
+3	P · Derbolfinger Platz	Schloßstraße, 82031 Grünwald	Ücretsiz · süre levhada	48.04153	11.52334
+3	P · Olchinger Maibaum	Hauptstraße, 82140 Olching	Ücretsiz · süre levhada	48.20482	11.32408
+0	Langzeitparken Reichertshausen Bf	Münchener Straße, 85304 Ilmmünster	P+R ücretsiz	48.47365	11.50960
+3	P&R Haar	Richard-Reitzner-Allee	Ücretsiz · süre levhada	48.11191	11.73025
+3	P · Mühlrad am Lederersteg	August-Hörmann-Platz, 82131 Gauting	Ücretsiz · süre levhada	48.06586	11.38319
+3	P · Mühlrad am Lederersteg	August-Hörmann-Platz, 82131 Gauting	Ücretsiz · süre levhada	48.06609	11.38335
+3	Reception Parking	Münchener Straße, 85737 Ismaning	Ücretsiz · süre levhada	48.21064	11.65754
+3	P1	Am Sportpark, 82008 Unterhaching	Ücretsiz · süre levhada	48.07270	11.61567
+3	P · St. Anna	Sankt-Anna-Straße, 86938 Schondorf am Ammersee	Ücretsiz · süre levhada	48.05401	11.08496
+3	P · Rathaus Herrsching	Kienbachstraße, 82211 Herrsching am Ammersee	Ücretsiz · süre levhada	47.99791	11.17390
+3	Wanderparkplatz		Ücretsiz · süre levhada	48.11911	11.96372
+3	Parkplatz Seidlmühle	Mühlenstraße, 85737 Ismaning	Ücretsiz · süre levhada	48.22218	11.67664
+3	P · Haselgarten	Liesel-Beckmann-Straße, 85354 Freising	Ücretsiz · süre levhada	48.40280	11.72501
+3	TUM P36	Liesel-Beckmann-Straße, 85354 Freising	Ücretsiz · süre levhada	48.40263	11.72421
+3	P30	Hans-Carl-von-Carlowitz-Platz, 85354 Freising	Ücretsiz · süre levhada	48.39887	11.71760
+3	P · Gemeinde Pöcking	Ahornweg, 82343 Pöcking	Ücretsiz · süre levhada	47.96579	11.29884
+3	P · Gemeindeverwaltung Schäftlarn	Starnberger Straße, Schäftlarn	Ücretsiz · süre levhada	47.99154	11.45074
+3	P · Nachbildung Freiheitsstatue	Seumestraße, 81379 München	Ücretsiz · süre levhada	48.09396	11.52461
+3	Brunnthal Ost		Ücretsiz · süre levhada	47.99738	11.67721
+3	P · Teehalle Pfefferminz Museum Eichenau	Budrio-Allee, 82223 Eichenau	Ücretsiz · süre levhada	48.16823	11.31233
+3	P · Voliere	Erzabtei, 86941 Eresing	Ücretsiz · süre levhada	48.09632	11.04387
+3	P · Isarauenpark	Auenstraße, 85354 Freising	Ücretsiz · süre levhada	48.38535	11.73781
+0	P&R	Molkereistraße, 85653 Aying	P+R ücretsiz	47.96035	11.77660
+3	P · Rathaus Feldkirchen-Westerham	Ollinger Straße, 83620 Feldkirchen-Westerham	Ücretsiz · süre levhada	47.90619	11.84692
+3	P · LGB Gartenbahn	Ebereschenstraße, 80935 München	Ücretsiz · süre levhada	48.19964	11.55432
+3	Wanderparkplatz		Ücretsiz · süre levhada	48.10090	11.94329
+0	P · Rieperdinger Haus	Bahnhofsplatz, 85567 Grafing bei München	P+R ücretsiz	48.04701	11.96288
+3	P · Rieperdinger Haus	Bahnhofsplatz, 85567 Grafing bei München	Ücretsiz · süre levhada	48.04675	11.96253
+3	P · Stadtpark	Poststraße, 85567 Grafing bei München	Ücretsiz · süre levhada	48.04764	11.96118
+3	P · Geburtshaus Ferdinand von Miller	Pucher Straße, 82256 Fürstenfeldbruck	Ücretsiz · süre levhada	48.17949	11.25401
+3	Wanderparkplatz		Ücretsiz · süre levhada	48.12978	11.94012
+3	P · Augustiner Chorherrenmuseum	Ludwig-Thoma-Straße	Ücretsiz · süre levhada	48.35765	11.38132
+3	Kulturzentrum Trudering	Wasserburger Landstraße, 81825 München	Ücretsiz · süre levhada	48.11943	11.67011
+3	P · Franzis-Wasserturbine	Fichtenstraße, 85435 Erding	Ücretsiz · süre levhada	48.31133	11.90054
+3	P · Rathaus	Rathausstraße, 85665 Moosach	Ücretsiz · süre levhada	48.03129	11.87501
+3	P · Sportpark Langengeisling	Am Weiher, 85435 Erding	Ücretsiz · süre levhada	48.32869	11.92973
+3	P · Eglharting	Hauptstraße, 85614 Kirchseeon	Ücretsiz · süre levhada	48.08163	11.86396
+3	P · Damwild		Ücretsiz · süre levhada	48.13779	11.97390
+3	P · Rathaus Forstern	Wörlanger	Ücretsiz · süre levhada	48.18412	11.97650
+3	P · Museum der Stadt Geretsried	Geltinger Weg, 82538 Geretsried	Ücretsiz · süre levhada	47.87767	11.46538
+3	P · Rathaus Marzling	Am Bäckeranger, 85417 Marzling	Ücretsiz · süre levhada	48.40918	11.79113
+3	P2		Ücretsiz · süre levhada	47.84774	11.61255
+3	P · Gemeinde Hohenlinden	Hauptstraße	Ücretsiz · süre levhada	48.15665	11.99864
+3	P · Aying	Bahnhofstraße, 85653 Aying	Ücretsiz · süre levhada	47.96949	11.76978
+3	P · Turnhalle Gymnasium	Jahnstraße, 82538 Geretsried	Ücretsiz · süre levhada	47.86972	11.47163
+3	P · Rathaus Tuntenhausen	Graf-Arco-Straße, 83104 Tuntenhausen	Ücretsiz · süre levhada	47.93259	12.01250
+3	Parkplatz		Ücretsiz · süre levhada	48.22426	11.76570
+3	P · Psychiatriemuseum	Ringstraße, 85540 Haar	Ücretsiz · süre levhada	48.11959	11.74610
+3	P · Psychiatriemuseum	Ringstraße, 85540 Haar	Ücretsiz · süre levhada	48.11972	11.74578
+3	P · Psychiatriemuseum	Ringstraße, 85540 Haar	Ücretsiz · süre levhada	48.11974	11.74537
+3	P · Bernheimer-Platz	Bahnhofstraße, 82340 Feldafing	Ücretsiz · süre levhada	47.94809	11.29470
+3	P · Langwied	Bergsonstraße, 81245 München	Ücretsiz · süre levhada	48.16355	11.43212
+3	P · Hofgarten Dachau	Brunngartenstraße, 85221 Dachau	Ücretsiz · süre levhada	48.25615	11.43260
+3	P Freibad/Eishalle	Am Stadion, 85567 Grafing bei München	Ücretsiz · süre levhada	48.05324	11.96979
+3	P · Bahnhof Aßling-Süd Obb	Mitterweg	Ücretsiz · süre levhada	47.99032	12.00694
+3	P · St. Leonhard	Lagerhausstraße, 85567 Grafing bei München	Ücretsiz · süre levhada	48.04816	11.96445
+0	P · Feldolling	Vagener Straße, 83620 Feldkirchen-Westerham	P+R ücretsiz	47.89483	11.85370
+3	P · Psychiatriemuseum	Vockestraße, 85540 Haar	Ücretsiz · süre levhada	48.11722	11.74396
+3	P · SchichtWerk	Am Obstgarten, 82205 Gilching	Ücretsiz · süre levhada	48.11730	11.29485
+3	P · Rathaus Vaterstetten	Wendelsteinstraße, 85591 Vaterstetten	Ücretsiz · süre levhada	48.10549	11.77066
+3	P · St. Leonhard	Münchener Straße, 85567 Grafing bei München	Ücretsiz · süre levhada	48.04698	11.96713
+3	P · Krankenhauspark	Kohlstattstraße, 83607 Holzkirchen	Ücretsiz · süre levhada	47.88643	11.68807
+3	P · Wappenhalle	Graf-zu-Castell-Straße, 81829 München	Ücretsiz · süre levhada	48.13509	11.68898
+3	P · Messestadt West	Werner-Eckert-Straße, 81829 München	Ücretsiz · süre levhada	48.13458	11.68899
+3	P · Heimathaus Wolfschneiderhof	Rathausstraße, 82024 Taufkirchen	Ücretsiz · süre levhada	48.04613	11.61427
+3	Hirschgarten	De-la-Paz-Straße	Ücretsiz · süre levhada	48.14638	11.50910
+0	P · Kleinberghofen	Fliederweg, 85253 Erdweg	P+R ücretsiz	48.35377	11.27533
+3	P · Kriegerdenkmal WKII	Hoflacher Straße, 82239 Alling	Ücretsiz · süre levhada	48.14173	11.29999
+3	P · Psychiatriemuseum	Vockestraße, Haar	Ücretsiz · süre levhada	48.11502	11.74370
+3	P · Psychiatriemuseum	Vockestraße, Haar	Ücretsiz · süre levhada	48.11498	11.74355
+3	P · Psychiatriemuseum	Vockestraße, Haar	Ücretsiz · süre levhada	48.11496	11.74347
+3	P · Psychiatriemuseum	Vockestraße, Haar	Ücretsiz · süre levhada	48.11494	11.74331
+3	P · Babybecken	Goerdelerstraße	Ücretsiz · süre levhada	48.06319	11.62326
+3	P · Grünzug Ost	Albert-Brey-Straße, 85356 Freising	Ücretsiz · süre levhada	48.41086	11.75149
+3	P · Grünzug Ost	Carl-Dettenhofer-Straße, 85356 Freising	Ücretsiz · süre levhada	48.41018	11.75150
+3	P · Löschbecken	Aiblinger Straße, 83104	Ücretsiz · süre levhada	47.97565	11.95831
+3	P · curiocity	Angerbadergasse, 85354 Freising	Ücretsiz · süre levhada	48.40184	11.74996
+3	P · Isarau Stadion	Adalbert-Stifter-Straße, 82538 Geretsried	Ücretsiz · süre levhada	47.86887	11.47349
+3	P · Rathaus Bockhorn	Untere Hauptstraße, 85461 Bockhorn	Ücretsiz · süre levhada	48.31589	11.98660
+3	P · Maibaum	Heckener Straße, 85461 Bockhorn	Ücretsiz · süre levhada	48.31615	11.98715
+3	P · Rathaus Brunnthal	Hofoldinger Straße, 85649 Brunnthal	Ücretsiz · süre levhada	48.00617	11.68462
+3	P · Villa Stuck	Prinzregentenstraße	Ücretsiz · süre levhada	48.14123	11.59864
+3	Tesla Supercharger	Am Weiglfeld, 83629 Weyarn	Ücretsiz · süre levhada	47.86531	11.79087
+3	P · Verwaltungsgemeinschaft Mammendorf	Martin-Luther-Platz	Ücretsiz · süre levhada	48.20871	11.15948
+3	P · Verwaltungsgemeinschaft Mammendorf	Martin-Luther-Platz	Ücretsiz · süre levhada	48.20864	11.15966
+3	P · Verwaltungsgemeinschaft Mammendorf	Martin-Luther-Platz	Ücretsiz · süre levhada	48.20876	11.15981
+0	P · Bruckmühl	Adalbert-Stifter-Straße, 83052 Bruckmühl	P+R ücretsiz	47.88107	11.91489
+0	Bahnhofstraße	Bahnhofstraße	P+R ücretsiz	48.14628	11.19211
+3	P · Schloß Schwaben	Schloßplatz, 85570 Markt Schwaben	Ücretsiz · süre levhada	48.19108	11.86752
+3	P · St. Josef	Kirchstraße, 85391 Allershausen	Ücretsiz · süre levhada	48.43441	11.60198
+0	P · Markt Indersdorf	Erhard-Prunner-Straße, 85229 Markt Indersdorf	P+R ücretsiz	48.35268	11.37910
+0	P · Markt Indersdorf	Erhard-Prunner-Straße, 85229 Markt Indersdorf	P+R ücretsiz	48.35261	11.38014
+0	P · Maisach	Bahnhofstraße, 82216 Maisach	P+R ücretsiz	48.21453	11.25765
+0	P · Baumpark Gernlinden	Hugo-Brunninger-Straße, 82216 Maisach	P+R ücretsiz	48.21315	11.29913
+3	Parkplatz Friedhof		Ücretsiz · süre levhada	47.97009	11.19594
+3	P · Bürgerpark Vaterstetten	Johann-Sebastian-Bach-Straße, 85591 Vaterstetten	Ücretsiz · süre levhada	48.10737	11.77685
+3	P · Streuobstwiese	Soiherweg, 85667 Oberpframmern	Ücretsiz · süre levhada	48.02016	11.82118
+3	P · Ehemaliges Hofmarkschloss Höhenkirchen	Kleiberweg, Höhenkirchen-Siegertsbrunn	Ücretsiz · süre levhada	48.01647	11.71380
+3	P · Feldbahnmuseum	Bahnhofstraße, 82256 Fürstenfeldbruck	Ücretsiz · süre levhada	48.17216	11.26106
+3	P · Feldbahnmuseum	Bahnhofstraße, 82256 Fürstenfeldbruck	Ücretsiz · süre levhada	48.17215	11.26141
+3	P · Solarland Bayern Stadion	Jahnstraße	Ücretsiz · süre levhada	48.25351	11.44955
+3	P · Rathaus Reichertshausen	Münchener Straße, 85293 Reichertshausen	Ücretsiz · süre levhada	48.46565	11.50780
+3	P · Petuelring	Birnauer Straße, 80809 München	Ücretsiz · süre levhada	48.17551	11.56546
+3	P · Petuelring	Birnauer Straße, 80809 München	Ücretsiz · süre levhada	48.17568	11.56574
+3	P · Heimatmuseum Kirchseeon	Moosacher Straße, 85614 Kirchseeon	Ücretsiz · süre levhada	48.06755	11.89224
+3	P · Höhenkirchen-Siegertsbrunn	Bahnhofstraße, 85635 Höhenkirchen-Siegertsbrunn	Ücretsiz · süre levhada	48.01958	11.72070
+3	P · Ludwigshöhe	Ludwigshöhe, 82064 Straßlach-Dingharting	Ücretsiz · süre levhada	47.96767	11.51452
+3	P · Maibaum	Hauptstraße, 85452 Moosinning	Ücretsiz · süre levhada	48.27681	11.79248
+3	P · Archiv Geiger	Morgensternstraße	Ücretsiz · süre levhada	48.07282	11.50886
+3	P · Kleinkindbecken	Bahnweg, 83104 Tuntenhausen	Ücretsiz · süre levhada	47.93620	12.01881
+0	P&R	Breslauer Straße, 85386 Eching	P+R ücretsiz	48.30397	11.61829
+3	P · Schloss Harmating	Harmating, 82544 Egling	Ücretsiz · süre levhada	47.88657	11.54230
+3	P · Grünanlage am Freihamer Weg	Freihamer Weg, 81249 München	Ücretsiz · süre levhada	48.15353	11.41041
+3	P · Grünanlage am Freihamer Weg	Freihamer Weg, 81249 München	Ücretsiz · süre levhada	48.15363	11.41046
+3	P · Grünanlage am Freihamer Weg	Freihamer Weg, 81249 München	Ücretsiz · süre levhada	48.15372	11.41051
+3	P · Bajuwarenhof Kirchheim (Archäologisches Freilichtmuseum)	Barbi-Henneberger-Straße, 85551 Kirchheim bei München	Ücretsiz · süre levhada	48.16141	11.74920
+3	Klima-Walderlebnispfad		Ücretsiz · süre levhada	48.12248	11.81332
+3	P · Geburtshaus Ferdinand von Miller	Leonhardsplatz, 82256 Fürstenfeldbruck	Ücretsiz · süre levhada	48.17662	11.25578
+3	Parken Walderlebnispfad	Kieswerkstraße, 82256 Fürstenfeldbruck	Ücretsiz · süre levhada	48.17446	11.21746
+3	P · SchichtWerk	Brucker Straße, 82205 Gilching	Ücretsiz · süre levhada	48.11748	11.29106
+3	P3	Biberger Straße, 82008 Unterhaching	Ücretsiz · süre levhada	48.07435	11.61930
+3	P14 Am Kühberg	Karlsberg, 85221 Dachau	Ücretsiz · süre levhada	48.25765	11.43470
+3	P · Eichenau	Bahnhofstraße, 82223 Eichenau	Ücretsiz · süre levhada	48.17846	11.32765
+3	P · Hubertuskapelle		Ücretsiz · süre levhada	48.12677	11.94442
+3	P · Glonnpark	Benefiziumsweg, 85235 Odelzhausen	Ücretsiz · süre levhada	48.31206	11.19578
+3	P · Bürgerpark	Spechtweg, 82194 Gröbenzell	Ücretsiz · süre levhada	48.19300	11.38396
+3	P · Bürgerpark	Spechtweg, 82194 Gröbenzell	Ücretsiz · süre levhada	48.19361	11.38433
+3	P · Josef-Helfer-Stadion	Eduard-Ziegler-Straße	Ücretsiz · süre levhada	48.24383	11.43787
+3	P · Kriegerdenkmal	Casinostraße, 85540 Haar	Ücretsiz · süre levhada	48.11424	11.73846
+0	P · Forsting	Bahnweg	P+R ücretsiz	48.08155	12.09277
+3	P · Schloss Lauterbach	Palsweiser Straße	Ücretsiz · süre levhada	48.26671	11.30302
+3	P · Rathaus VG Aßling	Boschertweg	Ücretsiz · süre levhada	47.99321	12.00540
+3	P · Rathaus-Turnhalle	Weiherweg, 82205 Gilching	Ücretsiz · süre levhada	48.10933	11.30073
+3	P · Rathaus Gilching	Pollinger Straße, 82205 Gilching	Ücretsiz · süre levhada	48.10717	11.29922
+3	P · Rathaus Gilching	Pollinger Straße, 82205 Gilching	Ücretsiz · süre levhada	48.10771	11.29849
+3	P · Rathaus Gilching	Pollinger Straße, 82205 Gilching	Ücretsiz · süre levhada	48.10784	11.29834
+3	P · Rathaus Gilching	Hochstift-Freising-Weg, 82205 Gilching	Ücretsiz · süre levhada	48.10766	11.29681
+3	P · SchichtWerk	Römerstraße, 82205 Gilching	Ücretsiz · süre levhada	48.11398	11.29285
+3	P · Rathaus Gilching	Schergenamtsweg, 82205 Gilching	Ücretsiz · süre levhada	48.10704	11.29583
+3	P · Rathaus Gilching	Schergenamtsweg, 82205 Gilching	Ücretsiz · süre levhada	48.10694	11.29575
+3	P · Museum der Stadt Geretsried	Egerlandstraße, 82538 Geretsried	Ücretsiz · süre levhada	47.87613	11.46586
+3	P · Rathaus Schwabhausen	Münchener Straße, 85247 Schwabhausen	Ücretsiz · süre levhada	48.30315	11.35793
+3	P · Maibaum	Ritter-Orterer-Straße, 85457 Wörth	Ücretsiz · süre levhada	48.24400	11.90289
+3	LKW		Ücretsiz · süre levhada	48.35726	11.80439
+3	LKW		Ücretsiz · süre levhada	48.35638	11.80480
+0	P · Neugilching	Landsberger Straße, 82205 Gilching	P+R ücretsiz	48.09800	11.28798
+3	Mehrzweckhalle	Schornstraße	Ücretsiz · süre levhada	48.07201	11.14431
+3	P · Kirchseeon	Wasserburger Straße, 85614 Kirchseeon	Ücretsiz · süre levhada	48.07106	11.88831
+3	P · Kirchseeon	Wasserburger Straße, 85614 Kirchseeon	Ücretsiz · süre levhada	48.07113	11.88805
+3	P · Schloss Starnberg	Hanfelder Straße	Ücretsiz · süre levhada	48.00134	11.34235
+3	P · St. Leonhard	Münchener Straße, 85567 Grafing bei München	Ücretsiz · süre levhada	48.04617	11.96720
+3	P · Melkkarussell	Erzabtei, 86941 Eresing	Ücretsiz · süre levhada	48.09778	11.04474
+3	P · Gemeinde Pöcking	Weilheimer Straße, 82343 Pöcking	Ücretsiz · süre levhada	47.96558	11.29912
+3	P · Germering-Unterpfaffenhofen	Gabriele-Münter-Straße, 82110 Germering	Ücretsiz · süre levhada	48.12957	11.36587
+3	P · Germering-Unterpfaffenhofen	Gabriele-Münter-Straße, 82110 Germering	Ücretsiz · süre levhada	48.12958	11.36599
+3	Waldspielplatz Pöring	Köhlerstraße, 85604 Zorneding	Ücretsiz · süre levhada	48.09668	11.84135
+3	P · Kirchseeon	Münchner Straße, 85614 Kirchseeon	Ücretsiz · süre levhada	48.07162	11.88759
+3	P · Kirchseeon	Münchner Straße, 85614 Kirchseeon	Ücretsiz · süre levhada	48.07182	11.88786
+3	P · Amphitheater	Stadionstraße, 85716 Unterschleißheim	Ücretsiz · süre levhada	48.26945	11.58439
+3	P · Heimatmuseum Karlsfeld	Münchner Straße, 85757 Karlsfeld	Ücretsiz · süre levhada	48.22393	11.47122
+3	Parkplatz Gemeinde	Schloßstraße, 85737 Ismaning	Ücretsiz · süre levhada	48.22858	11.67422
+3	Parkplatz am Zwillingshof		Ücretsiz · süre levhada	48.28212	11.70420
+3	P · Rathaus Emmering	Amperstraße, 82275 Emmering	Ücretsiz · süre levhada	48.18107	11.27724
+3	P · Rathaus Emmering	Amperstraße, 82275 Emmering	Ücretsiz · süre levhada	48.18272	11.27595
+3	P · Haus der Donauschwaben	Annelies-Kupper-Allee	Ücretsiz · süre levhada	48.11409	11.73579
+3	P · Maibaum	Schlehbachweg, 85570 Ottenhofen	Ücretsiz · süre levhada	48.21352	11.87688
+3	P · Maibaum	Schlehbachweg, 85570 Ottenhofen	Ücretsiz · süre levhada	48.21342	11.87686
+3	P · Maibaum	An der Hofmark, 85570 Ottenhofen	Ücretsiz · süre levhada	48.21299	11.87623
+3	P · Maibaum	An der Hofmark, 85570 Ottenhofen	Ücretsiz · süre levhada	48.21288	11.87619
+3	P · Maibaum	An der Hofmark, 85570 Ottenhofen	Ücretsiz · süre levhada	48.21294	11.87537
+3	P · Maibaum	An der Hofmark, 85570 Ottenhofen	Ücretsiz · süre levhada	48.21285	11.87542
+3	P · Heimathaus Wolfschneiderhof	Postweg, 82024 Taufkirchen	Ücretsiz · süre levhada	48.04421	11.62076
+3	P · Merseburger Park	Wittenberger Straße, 80993 München	Ücretsiz · süre levhada	48.18721	11.51655
+3	P · Verwaltungsgemeinschaft Grafrath	Hauptstraße, 82284 Grafrath	Ücretsiz · süre levhada	48.12251	11.15968
+3	P · Maibaum	Münchener Straße, 82131 Gauting	Ücretsiz · süre levhada	48.06628	11.38173
+3	Waldfriedhof	Am Wald, 85293 Reichertshausen	Ücretsiz · süre levhada	48.46885	11.51338
+3	Biergarten Mühlenpark	Am Mühlbach	Ücretsiz · süre levhada	48.24226	11.66222
+3	P · Franzis-Wasserturbine	Fichtenstraße, 85435 Erding	Ücretsiz · süre levhada	48.31113	11.90027
+3	P · Gemeinde Bergkirchen	Am Riedlsberg	Ücretsiz · süre levhada	48.25643	11.36285
+3	P · Pelkovenschlössl	Chemnitzer Platz, 80992 München	Ücretsiz · süre levhada	48.18067	11.52054
+3	P · Maibaum	Hörlkofener Straße, 85457 Wörth	Ücretsiz · süre levhada	48.24524	11.90803
+3	P · Maibaum	Hörlkofener Straße, 85457 Wörth	Ücretsiz · süre levhada	48.24509	11.90794
+3	P · Maibaum	Hörlkofener Straße, 85457 Wörth	Ücretsiz · süre levhada	48.24496	11.90784
+3	P · Gemeinde Petershausen	Münchner Straße, 85238 Petershausen	Ücretsiz · süre levhada	48.40701	11.47275
+0	P · Wächterhof	Am Hart, 85635 Höhenkirchen-Siegertsbrunn	P+R ücretsiz	48.03275	11.71423
+3	P · Kriegerdenkmal	Am Kirchberg, 82239 Alling	Ücretsiz · süre levhada	48.14158	11.29699
+3	P · Kriegerdenkmal	Am Kirchberg, 82239 Alling	Ücretsiz · süre levhada	48.14142	11.29703
+3	P · Maibaum	Geltinger Straße, 85652 Pliening	Ücretsiz · süre levhada	48.19682	11.80659
+3	Wanderparkplatz Viereichen		Ücretsiz · süre levhada	48.14107	11.92753
+3	P · Gauting	Bahnhofplatz	Ücretsiz · süre levhada	48.07059	11.37685
+3	P · Psychiatriemuseum	Leibstraße, 85540 Haar	Ücretsiz · süre levhada	48.11606	11.74207
+3	P · Dampfwalzen-Trio	Margaretenanger, 85716 Unterschleißheim	Ücretsiz · süre levhada	48.27113	11.58848

@@ -2,7 +2,7 @@ package tr.rx300.launcher;
 
 /** Münih ve çevresi park yerleri (kullanıcının verdiği liste, 4 Ara 2026). tür: 0 P+R, 1 ücretli, 2 mağaza (ücretsiz süreli). */
 final class ParkData {
-    static final int PR = 0, PAID = 1, SHOP = 2;
+    static final int PR = 0, PAID = 1, SHOP = 2, FREE = 3; // FREE: OSM'den ücretsiz herkese açık otopark (süreli ya da levhada)
 
     static final Object[][] ROWS = {
             {0, "P+R Parkhaus Fröttmaning", "Werner-Heisenberg-Allee 21, 80939 München", "Ücretli (1,50 € - 10,00 €/gün)", 48.21190, 11.61740},
@@ -159,32 +159,42 @@ final class ParkData {
             {2, "ROSSMANN Pasing Arcaden", "Pasinger Bahnhofsplatz 5, 81241 München", "60 dk ücretsiz", 48.14940, 11.46220},
     };
 
-    /** Sesli "park" için sıra: önce ücretsiz (mağaza), sonra P+R, sonra ücretli. */
-    static final int[] PRIORITY = {SHOP, PR, PAID};
     /** Bir kademede en yakın yer bu mesafeden uzaksa sonraki kademeye geçilir (km). */
     static final double TIER_MAX_KM = 10;
 
-    /** Önceliğe göre seçilen park yeri; hiçbiri {@link #TIER_MAX_KM} içinde değilse en yakını. */
-    static Object[] best(double lat, double lon) {
-        Object[] any = null;
-        double anyD = Double.MAX_VALUE;
-        for (int type : PRIORITY) {
-            Object[] bestRow = null;
-            double bd = Double.MAX_VALUE;
-            for (Object[] r : ROWS) {
-                double d = dist(lat, lon, (Double) r[4], (Double) r[5]);
-                if (d < anyD) {
-                    anyD = d;
-                    any = r;
-                }
-                if ((Integer) r[0] == type && d < bd) {
-                    bd = d;
-                    bestRow = r;
-                }
+    /** Sesli "park" için sıra: 0 ücretsiz (mağaza + OSM ücretsiz), 1 P+R, 2 ücretli. */
+    static int rank(int type) {
+        return type == SHOP || type == FREE ? 0 : type == PR ? 1 : 2;
+    }
+
+    // ---- Tüm veri: kullanıcının listesi (ROWS) + OSM'den ücretsiz otoparklar (res/raw/park_osm.txt, yüklenince)
+    private static volatile Object[][] all = ROWS;
+
+    static Object[][] all() {
+        return all;
+    }
+
+    /** OSM listesini oku (satır: tür \t ad \t adres \t kural \t enlem \t boylam; # yorum). */
+    static synchronized void load(java.io.InputStream in) throws java.io.IOException {
+        if (all != ROWS) return;
+        java.util.ArrayList<Object[]> l = new java.util.ArrayList<>(java.util.Arrays.asList(ROWS));
+        java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(in, "UTF-8"));
+        String line;
+        while ((line = r.readLine()) != null) {
+            if (line.isEmpty() || line.charAt(0) == '#') continue;
+            String[] f = line.split("\t", -1);
+            if (f.length < 6) continue;
+            try {
+                l.add(new Object[]{Integer.parseInt(f[0]), f[1], f[2], f[3], Double.parseDouble(f[4]), Double.parseDouble(f[5])});
+            } catch (NumberFormatException ignored) {
             }
-            if (bestRow != null && bd <= TIER_MAX_KM) return bestRow;
         }
-        return any;
+        all = l.toArray(new Object[0][]);
+    }
+
+    /** Önceliğe göre seçilen park yeri (ilk 3'ün ilki). */
+    static Object[] best(double lat, double lon) {
+        return top(lat, lon, 1).get(0);
     }
 
     /**
@@ -192,8 +202,8 @@ final class ParkData {
      * en sonda 10 km dışındakiler mesafeye göre.
      */
     static java.util.List<Object[]> top(final double lat, final double lon, int n) {
-        java.util.ArrayList<Object[]> all = new java.util.ArrayList<>(java.util.Arrays.asList(ROWS));
-        java.util.Collections.sort(all, new java.util.Comparator<Object[]>() {
+        java.util.ArrayList<Object[]> l = new java.util.ArrayList<>(java.util.Arrays.asList(all));
+        java.util.Collections.sort(l, new java.util.Comparator<Object[]>() {
             @Override
             public int compare(Object[] x, Object[] y) {
                 double dx = dist(lat, lon, (Double) x[4], (Double) x[5]), dy = dist(lat, lon, (Double) y[4], (Double) y[5]);
@@ -201,12 +211,7 @@ final class ParkData {
                 return tx != ty ? Integer.compare(tx, ty) : Double.compare(dx, dy);
             }
         });
-        return all.subList(0, Math.min(n, all.size()));
-    }
-
-    private static int rank(int type) {
-        for (int i = 0; i < PRIORITY.length; i++) if (PRIORITY[i] == type) return i;
-        return PRIORITY.length;
+        return l.subList(0, Math.min(n, l.size()));
     }
 
     /** İki nokta arası kuş uçuşu mesafe (km). */

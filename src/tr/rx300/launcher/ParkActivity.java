@@ -31,7 +31,7 @@ import java.util.Locale;
  */
 public class ParkActivity extends Activity {
     private static final int BG = 0xFF0A0C10, CARD = 0xFF161B24, LINE = 0xFF2A313D, TXT = 0xFFF2F5FA, DIM = 0xFF8A93A3;
-    static final int C_PR = 0xFF3B82F6, C_PAID = 0xFFEF4444, C_SHOP = 0xFF10B981;
+    static final int C_PR = 0xFF3B82F6, C_PAID = 0xFFEF4444, C_SHOP = 0xFF10B981, C_FREE = 0xFF14B8A6;
     private static final int MAX_ROWS = 40;
 
     private LinearLayout list;
@@ -50,9 +50,21 @@ public class ParkActivity extends Activity {
         return false;
     }
 
+    /** OSM ücretsiz otopark listesini (res/raw/park_osm.txt) bir kez yükle. */
+    static void ensureData(android.content.Context c) {
+        if (ParkData.all() != ParkData.ROWS) return;
+        try {
+            int id = c.getResources().getIdentifier("park_osm", "raw", c.getPackageName());
+            if (id != 0) ParkData.load(c.getResources().openRawResource(id));
+        } catch (Throwable t) {
+            RxLog.w(t);
+        }
+    }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        ensureData(this);
         if (popup()) {
             buildPopup();
             return;
@@ -83,8 +95,8 @@ public class ParkActivity extends Activity {
         HorizontalScrollView hs = new HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout cr = new LinearLayout(this);
-        String[] labels = {"Tümü", "P+R", "Market (ücretsiz)", "Ücretli"};
-        final int[] vals = {-1, ParkData.PR, ParkData.SHOP, ParkData.PAID};
+        String[] labels = {"Tümü", "Ücretsiz", "P+R", "Ücretli"};
+        final int[] vals = {-1, ParkData.SHOP, ParkData.PR, ParkData.PAID};
         for (int i = 0; i < 4; i++) {
             final int f = vals[i];
             TextView c = chip(labels[i], i == 0);
@@ -234,7 +246,10 @@ public class ParkActivity extends Activity {
             for (Object[] r : rows) list.addView(row(r, dist(la, lo, (Double) r[4], (Double) r[5])));
             return;
         }
-        for (Object[] r : ParkData.ROWS) if (filter < 0 || (Integer) r[0] == filter) rows.add(r);
+        for (Object[] r : ParkData.all()) {
+            int t = (Integer) r[0];
+            if (filter < 0 || t == filter || (filter == ParkData.SHOP && t == ParkData.FREE)) rows.add(r);
+        }
         Collections.sort(rows, new Comparator<Object[]>() {
             @Override
             public int compare(Object[] x, Object[] y) {
@@ -362,7 +377,7 @@ public class ParkActivity extends Activity {
             else if (type == ParkData.PAID) label = "€";
             else {
                 String m = rule.replaceAll("[^0-9].*$", "");
-                label = m.isEmpty() ? "P" : m + "'";
+                label = m.isEmpty() ? "P" : rule.contains("saat") ? m + "s" : m + "'";
             }
         }
 
@@ -370,7 +385,7 @@ public class ParkActivity extends Activity {
         protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight();
             rf.set(0, 0, w, h);
-            p.setColor(type == ParkData.PR ? C_PR : type == ParkData.PAID ? C_PAID : C_SHOP);
+            p.setColor(type == ParkData.PR ? C_PR : type == ParkData.PAID ? C_PAID : type == ParkData.FREE ? C_FREE : C_SHOP);
             c.drawRoundRect(rf, w * 0.25f, w * 0.25f, p);
             p.setColor(0xFFFFFFFF);
             p.setTextAlign(Paint.Align.CENTER);
