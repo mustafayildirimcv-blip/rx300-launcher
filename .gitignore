@@ -1,0 +1,14 @@
+# derleme çıktıları ve imza anahtarı
+build/
+*.apk
+*.jks
+*.p12
+ks.pass
+# kişisel adresler
+src/tr/rx300/launcher/Places.java
+# büyük veri ve önizlemeler
+*.bin
+*.pbf
+preview/
+art/
+logo/

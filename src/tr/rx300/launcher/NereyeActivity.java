@@ -1,0 +1,424 @@
+package tr.rx300.launcher;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.Looper;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** "Nereye?" — çevrimdışı adres araması. Seçilen yer Navit'e (ya da Organic Maps'e) rota olarak gönderilir. */
+public class NereyeActivity extends Activity {
+
+    static final String FILE = "adres_oberbayern.bin";
+    private static final int BG = 0xFF0A0C10, CARD = 0xFF161B24, LINE = 0xFF2A313D, TXT = 0xFFF2F5FA, DIM = 0xFF8A93A3, ACC = 0xFF8FE9FF;
+
+    private static volatile AddressIndex index;
+    private static volatile boolean loading;
+    private static String loadError;
+
+    private EditText q;
+    private LinearLayout list;
+    private TextView status;
+    private SharedPreferences prefs;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private Handler bg;
+    private HandlerThread bgThread;
+    private int seq;
+
+    private int dp(float v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    static File findFile(Context c) {
+        ArrayList<File> cand = new ArrayList<>();
+        File ext = c.getExternalFilesDir(null);
+        if (ext != null) cand.add(new File(ext, FILE));
+        cand.add(new File(c.getFilesDir(), FILE));
+        cand.add(new File("/sdcard/Download/" + FILE));
+        cand.add(new File("/sdcard/" + FILE));
+        for (File f : cand) if (f.canRead() && f.length() > 1000) return f;
+        return null;
+    }
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        prefs = getSharedPreferences("rx", MODE_PRIVATE);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        bgThread = new HandlerThread("adres");
+        bgThread.start();
+        bg = new Handler(bgThread.getLooper());
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(BG);
+        root.setPadding(dp(16), dp(12), dp(16), dp(8));
+
+        // --- üst: geri, arama kutusu, temizle
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView back = button("‹", 44);
+        back.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                finish();
+            }
+        });
+        top.addView(back, new LinearLayout.LayoutParams(dp(64), dp(64)));
+        q = new EditText(this);
+        q.setHint("Nereye?  Adres, sokak ya da yer");
+        q.setHintTextColor(0xFF5D6675);
+        q.setTextColor(TXT);
+        q.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
+        q.setSingleLine(true);
+        q.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_VARIATION_POSTAL_ADDRESS);
+        q.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        q.setPadding(dp(20), 0, dp(20), 0);
+        GradientDrawable qb = new GradientDrawable();
+        qb.setColor(CARD);
+        qb.setCornerRadius(dp(18));
+        qb.setStroke(Math.max(1, dp(1)), 0xFF3C4656);
+        q.setBackground(qb);
+        LinearLayout.LayoutParams qp = new LinearLayout.LayoutParams(0, dp(64), 1f);
+        qp.leftMargin = dp(8);
+        qp.rightMargin = dp(8);
+        top.addView(q, qp);
+        TextView clr = button("✕", 28);
+        clr.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                q.setText("");
+            }
+        });
+        top.addView(clr, new LinearLayout.LayoutParams(dp(64), dp(64)));
+        root.addView(top);
+
+        status = new TextView(this);
+        status.setTextColor(DIM);
+        status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        status.setPadding(dp(80), dp(8), 0, dp(4));
+        root.addView(status);
+
+        ScrollView sv = new ScrollView(this);
+        list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        sv.addView(list);
+        root.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        setContentView(root);
+
+        q.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b2, int c) {
+            }
+
+            public void onTextChanged(CharSequence s, int a, int b2, int c) {
+            }
+
+            public void afterTextChanged(Editable e) {
+                query();
+            }
+        });
+        q.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            @Override
+            public boolean onEditorAction(TextView v, int id, KeyEvent e) {
+                if (lastHits != null && !lastHits.isEmpty()) pick(lastHits.get(0));
+                return true;
+            }
+        });
+        ensureIndex();
+        showHome();
+        q.requestFocus();
+        ui.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                InputMethodManager im = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                if (im != null) im.showSoftInput(q, InputMethodManager.SHOW_IMPLICIT);
+            }
+        }, 250);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        bgThread.quitSafely();
+    }
+
+    private void ensureIndex() {
+        if (index != null || loading) return;
+        final File f = findFile(this);
+        if (f == null) {
+            loadError = "Adres dosyası yok: " + FILE + " dosyasını Android/data/" + getPackageName() + "/files/ klasörüne koy";
+            status.setText(loadError);
+            return;
+        }
+        loading = true;
+        status.setText("Adresler yükleniyor…");
+        bg.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    index = new AddressIndex(f);
+                    loadError = null;
+                } catch (Throwable t) {
+                    loadError = "Adres dosyası okunamadı: " + t.getMessage();
+                }
+                loading = false;
+                ui.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isFinishing()) return;
+                        status.setText(loadError != null ? loadError : String.format(Locale.GERMANY, "%,d adres ve yer hazır", index.size()));
+                        if (q.length() > 0) query();
+                    }
+                });
+            }
+        });
+    }
+
+    private List<AddressIndex.Hit> lastHits;
+
+    private void query() {
+        final String s = q.getText().toString();
+        final int my = ++seq;
+        if (s.trim().length() < 2) {
+            lastHits = null;
+            showHome();
+            return;
+        }
+        if (index == null) return;
+        final Drive d = Drive.get(this);
+        final double la = d.loc != null ? d.loc.getLatitude() : Double.NaN, lo = d.loc != null ? d.loc.getLongitude() : Double.NaN;
+        bg.removeCallbacksAndMessages(null);
+        bg.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                final List<AddressIndex.Hit> r = index.search(s, la, lo, 12);
+                ui.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (my != seq || isFinishing()) return;
+                        lastHits = r;
+                        list.removeAllViews();
+                        if (r.isEmpty()) {
+                            TextView t = new TextView(NereyeActivity.this);
+                            t.setText("Sonuç yok. Sokak adını farklı yazmayı dene (ör. \"leopold 10\").");
+                            t.setTextColor(DIM);
+                            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+                            t.setPadding(dp(80), dp(24), 0, 0);
+                            list.addView(t);
+                        }
+                        for (AddressIndex.Hit h : r) list.addView(row(h));
+                    }
+                });
+            }
+        }, 120);
+    }
+
+    /** Boş sorgu: Ev / İş ve son gidilen yerler. */
+    private void showHome() {
+        list.removeAllViews();
+        LinearLayout chips = new LinearLayout(this);
+        chips.setPadding(dp(80), dp(8), 0, dp(16));
+        for (final String[] p : new String[][]{{"ev", "Ev"}, {"is", "İş"}}) {
+            TextView c = button(p[1], 22);
+            c.setPadding(dp(28), 0, dp(28), 0);
+            c.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    Intent i = new Intent(NereyeActivity.this, MainActivity.class);
+                    i.putExtra("nav_key", p[0]);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    startActivity(i);
+                    finish();
+                }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(60));
+            lp.rightMargin = dp(12);
+            chips.addView(c, lp);
+        }
+        list.addView(chips);
+        List<AddressIndex.Hit> rec = recents();
+        if (!rec.isEmpty()) {
+            TextView h = new TextView(this);
+            h.setText("SON GİDİLENLER");
+            h.setTextColor(DIM);
+            h.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            h.setLetterSpacing(0.1f);
+            h.setPadding(dp(80), 0, 0, dp(6));
+            list.addView(h);
+            for (AddressIndex.Hit x : rec) list.addView(row(x));
+        }
+    }
+
+    private List<AddressIndex.Hit> recents() {
+        ArrayList<AddressIndex.Hit> out = new ArrayList<>();
+        String s = prefs.getString("recent_dest", "");
+        for (String line : s.split("\n")) {
+            String[] f = line.split("\t");
+            if (f.length < 4) continue;
+            try {
+                out.add(new AddressIndex.Hit(f[0], f[1], Double.parseDouble(f[2]), Double.parseDouble(f[3]), 9));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return out;
+    }
+
+    private void remember(AddressIndex.Hit h) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(h.title).append('\t').append(h.sub).append('\t').append(h.lat).append('\t').append(h.lon);
+        int k = 1;
+        for (AddressIndex.Hit x : recents()) {
+            if (x.title.equals(h.title) && x.sub.equals(h.sub)) continue;
+            if (k++ >= 8) break;
+            sb.append('\n').append(x.title).append('\t').append(x.sub).append('\t').append(x.lat).append('\t').append(x.lon);
+        }
+        prefs.edit().putString("recent_dest", sb.toString()).apply();
+    }
+
+    private void pick(AddressIndex.Hit h) {
+        remember(h);
+        Intent i = new Intent(this, MainActivity.class);
+        i.putExtra("nav_ll", String.format(Locale.US, "%.6f,%.6f", h.lat, h.lon));
+        i.putExtra("nav_name", h.title);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        startActivity(i);
+        finish();
+    }
+
+    private View row(final AddressIndex.Hit h) {
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(0, dp(6), dp(16), dp(6));
+        StateListDrawable s = new StateListDrawable();
+        GradientDrawable dn = new GradientDrawable();
+        dn.setColor(0xFF1C2330);
+        dn.setCornerRadius(dp(14));
+        s.addState(new int[]{android.R.attr.state_pressed}, dn);
+        s.addState(new int[]{}, new android.graphics.drawable.ColorDrawable(0));
+        r.setBackground(s);
+        r.setMinimumHeight(dp(76));
+        r.addView(new Pin(this, h.type), new LinearLayout.LayoutParams(dp(80), dp(52)));
+        LinearLayout tx = new LinearLayout(this);
+        tx.setOrientation(LinearLayout.VERTICAL);
+        TextView t = new TextView(this);
+        t.setText(h.title);
+        t.setTextColor(TXT);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 23);
+        t.setSingleLine(true);
+        TextView st = new TextView(this);
+        st.setText(h.sub);
+        st.setTextColor(DIM);
+        st.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        st.setSingleLine(true);
+        tx.addView(t);
+        tx.addView(st);
+        r.addView(tx, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        if (h.km >= 0) {
+            TextView km = new TextView(this);
+            km.setText(h.km < 10 ? String.format(Locale.GERMANY, "%.1f km", h.km) : Math.round(h.km) + " km");
+            km.setTextColor(DIM);
+            km.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+            r.addView(km);
+        }
+        r.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pick(h);
+            }
+        });
+        View sep = new View(this);
+        sep.setBackgroundColor(LINE);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.addView(r);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(1)));
+        lp.leftMargin = dp(80);
+        box.addView(sep, lp);
+        return box;
+    }
+
+    private TextView button(String text, int sp) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextColor(TXT);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setGravity(Gravity.CENTER);
+        StateListDrawable s = new StateListDrawable();
+        GradientDrawable dn = new GradientDrawable();
+        dn.setColor(0xFF243042);
+        dn.setCornerRadius(dp(16));
+        GradientDrawable nm = new GradientDrawable();
+        nm.setColor(CARD);
+        nm.setCornerRadius(dp(16));
+        s.addState(new int[]{android.R.attr.state_pressed}, dn);
+        s.addState(new int[]{}, nm);
+        t.setBackground(s);
+        return t;
+    }
+
+    /** Sonuç simgesi: adres turkuaz iğne, sokak gri, yerleşim yeşil, son gidilen saat. */
+    static final class Pin extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int type;
+
+        Pin(Context c, int t) {
+            super(c);
+            type = t;
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float d = getResources().getDisplayMetrics().density, cx = getWidth() / 2f, cy = getHeight() / 2f;
+            int col = type == 0 ? ACC : type == 2 ? 0xFF3FB37F : type == 9 ? 0xFFB9C2D0 : 0xFF6B7585;
+            p.setColor((col & 0x00FFFFFF) | 0x26000000);
+            c.drawCircle(cx, cy, 22 * d, p);
+            p.setColor(col);
+            if (type == 9) {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(2.4f * d);
+                c.drawCircle(cx, cy, 10 * d, p);
+                c.drawLine(cx, cy, cx, cy - 6 * d, p);
+                c.drawLine(cx, cy, cx + 5 * d, cy + 2 * d, p);
+                p.setStyle(Paint.Style.FILL);
+            } else {
+                c.drawCircle(cx, cy - 3 * d, 8 * d, p);
+                android.graphics.Path path = new android.graphics.Path();
+                path.moveTo(cx - 7 * d, cy);
+                path.lineTo(cx + 7 * d, cy);
+                path.lineTo(cx, cy + 12 * d);
+                path.close();
+                c.drawPath(path, p);
+                p.setColor(0xFF0A0C10);
+                c.drawCircle(cx, cy - 3 * d, 3.2f * d, p);
+            }
+        }
+    }
+}

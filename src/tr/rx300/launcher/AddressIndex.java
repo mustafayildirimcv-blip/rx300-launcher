@@ -1,0 +1,260 @@
+package tr.rx300.launcher;
+
+import java.io.BufferedInputStream;
+import java.io.DataInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.RandomAccessFile;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Çevrimdışı adres araması (RXA1 dosyası, OSM'den üretilir).
+ * Kayıt türleri: 0 = numaralı sokak, 1 = numarasız sokak, 2 = yer adı (şehir/köy/mahalle).
+ * Android'e bağımlı değil; masaüstünde test edilebilir.
+ */
+final class AddressIndex {
+
+    static final class Hit {
+        final String title, sub;
+        final double lat, lon;
+        final int type;
+        double km = -1;
+
+        Hit(String t, String s, double la, double lo, int ty) {
+            title = t;
+            sub = s;
+            lat = la;
+            lon = lo;
+            type = ty;
+        }
+    }
+
+    private final File file;
+    private final long hnBase;
+    private final int n;
+    private final byte[] type;
+    private final String[] name, city, pc, nameN, cityN;
+    private final int[] lat, lon, hnOff;
+    private final char[] hnCnt;
+
+    AddressIndex(File f) throws IOException {
+        file = f;
+        DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(f), 1 << 16));
+        try {
+            byte[] mg = new byte[4];
+            in.readFully(mg);
+            if (mg[0] != 'R' || mg[1] != 'X' || mg[2] != 'A' || mg[3] != '1') throw new IOException("adres dosyası değil");
+            n = in.readInt();
+            int bodyLen = in.readInt();
+            hnBase = 12L + bodyLen;
+            type = new byte[n];
+            name = new String[n];
+            city = new String[n];
+            pc = new String[n];
+            nameN = new String[n];
+            cityN = new String[n];
+            lat = new int[n];
+            lon = new int[n];
+            hnOff = new int[n];
+            hnCnt = new char[n];
+            for (int i = 0; i < n; i++) {
+                type[i] = in.readByte();
+                name[i] = in.readUTF();
+                city[i] = in.readUTF();
+                pc[i] = in.readUTF();
+                lat[i] = in.readInt();
+                lon[i] = in.readInt();
+                hnOff[i] = in.readInt();
+                hnCnt[i] = in.readChar();
+                nameN[i] = " " + norm(name[i]) + " ";
+                cityN[i] = " " + norm(city[i]) + " " + pc[i] + " ";
+            }
+        } finally {
+            in.close();
+        }
+    }
+
+    int size() {
+        return n;
+    }
+
+    /** Küçük harf, aksansız; ä/ae→a, ö/oe→o, ü/ue→u, ß/ss→s; "straße" → "str"; sadece harf/rakam. Hızlı, regex'siz. */
+    static String norm(String s) {
+        StringBuilder b = new StringBuilder(s.length() + 4);
+        boolean sp = true;
+        for (int i = 0; i < s.length(); i++) {
+            char c = Character.toLowerCase(s.charAt(i));
+            String r = null;
+            if (c >= 'a' && c <= 'z' || c >= '0' && c <= '9') {
+            } else if (c == 'ß') r = "ss";
+            else if (c == 'ä' || c == 'á' || c == 'à' || c == 'â') c = 'a';
+            else if (c == 'ö' || c == 'ó' || c == 'ò' || c == 'ô') c = 'o';
+            else if (c == 'ü' || c == 'ú' || c == 'ù' || c == 'û') c = 'u';
+            else if (c == 'é' || c == 'è' || c == 'ê') c = 'e';
+            else if (c == 'ı' || c == 'í' || c == 'î') c = 'i';
+            else if (c == 'ş') c = 's';
+            else if (c == 'ç') c = 'c';
+            else if (c == 'ğ') c = 'g';
+            else c = ' ';
+            if (r != null) {
+                b.append(r);
+                sp = false;
+            } else if (c == ' ') {
+                if (!sp) b.append(' ');
+                sp = true;
+            } else {
+                b.append(c);
+                sp = false;
+            }
+        }
+        String o = b.toString().trim();
+        // Almanca harfsiz klavye: ä/ae/a, ö/oe/o, ü/ue/u, ß/ss/s hepsi aynı sayılır
+        o = o.replace("ae", "a").replace("oe", "o").replace("ue", "u");
+        while (o.contains("ss")) o = o.replace("ss", "s");
+        int k;
+        while ((k = o.indexOf("strase")) >= 0) o = o.substring(0, k) + "str" + o.substring(k + 6); // straße / strasse / strase → str
+        return o;
+    }
+
+    private static boolean isHn(String t) {
+        return t.length() <= 4 && Character.isDigit(t.charAt(0));
+    }
+
+    /** Sorgu: "leopold 10", "marienplatz muenchen", "80802", "dachau". */
+    List<Hit> search(String q, double refLat, double refLon, int max) {
+        String qn = norm(q);
+        ArrayList<Hit> out = new ArrayList<>();
+        if (qn.isEmpty()) return out;
+        String[] all = qn.split(" ");
+        ArrayList<String> words = new ArrayList<>();
+        String hn = null;
+        for (int i = 0; i < all.length; i++) {
+            String t = all[i];
+            if (i > 0 && hn == null && isHn(t)) hn = t;
+            else words.add(t);
+        }
+        if (words.isEmpty()) return out;
+        String first = words.get(0);
+
+        final int K = 60;
+        int[] best = new int[K];
+        int[] bestS = new int[K];
+        int cnt = 0;
+        boolean ref = !Double.isNaN(refLat);
+        for (int i = 0; i < n; i++) {
+            String nm = nameN[i], ct = cityN[i];
+            int score = 0;
+            boolean ok = true;
+            for (int w = 0; w < words.size(); w++) {
+                String t = words.get(w);
+                int s = 0;
+                if (nm.contains(" " + t)) s = (w == 0 && nm.startsWith(" " + t)) ? 100 : 60;
+                else if (t.length() >= 3 && nm.contains(t)) s = 35;
+                else if (ct.contains(" " + t)) s = 25;
+                if (s == 0) {
+                    ok = false;
+                    break;
+                }
+                score += s;
+            }
+            if (!ok) continue;
+            if (nm.trim().equals(qn) || nm.trim().equals(first)) score += 40;
+            if (type[i] == 2 && words.size() == 1) score += 30;
+            if (type[i] == 0) score += 5;
+            if (hn != null && type[i] != 0) score -= 40;
+            if (ref) {
+                double km = dist(refLat, refLon, lat[i] / 1e6, lon[i] / 1e6);
+                score -= (int) Math.min(60, km / 2.5);
+            }
+            // ilk K içinde en düşük puanlıyı değiştir
+            if (cnt < K) {
+                best[cnt] = i;
+                bestS[cnt++] = score;
+            } else {
+                int mi = 0;
+                for (int k = 1; k < K; k++) if (bestS[k] < bestS[mi]) mi = k;
+                if (score > bestS[mi]) {
+                    best[mi] = i;
+                    bestS[mi] = score;
+                }
+            }
+        }
+        Integer[] ord = new Integer[cnt];
+        for (int k = 0; k < cnt; k++) ord[k] = k;
+        final int[] bs = bestS;
+        java.util.Arrays.sort(ord, new Comparator<Integer>() {
+            @Override
+            public int compare(Integer a, Integer b) {
+                return bs[b] - bs[a];
+            }
+        });
+        RandomAccessFile raf = null;
+        ArrayList<Hit> streetsOnly = new ArrayList<>();
+        java.util.HashSet<String> seen = new java.util.HashSet<>();
+        try {
+            for (int k = 0; k < cnt; k++) {
+                int i = best[ord[k]];
+                String sub = place(i);
+                if (hn != null && type[i] == 0 && hnCnt[i] > 0) {
+                    if (raf == null) raf = new RandomAccessFile(file, "r");
+                    for (Hit x : numbers(raf, i, hn, sub)) if (seen.add(x.title + "|" + x.sub)) out.add(x);
+                    if (out.size() >= max) break;
+                }
+                String key = name[i] + "|" + city[i] + "|" + Math.round(lat[i] / 1e4) + "," + Math.round(lon[i] / 1e4);
+                String key2 = name[i] + "|" + city[i];
+                if (seen.add(key2)) streetsOnly.add(new Hit(name[i], sub, lat[i] / 1e6, lon[i] / 1e6, type[i]));
+            }
+        } catch (IOException ignored) {
+        } finally {
+            if (raf != null) try {
+                raf.close();
+            } catch (IOException ignored) {
+            }
+        }
+        for (Hit h : streetsOnly) {
+            if (out.size() >= max) break;
+            out.add(h);
+        }
+        if (ref) for (Hit h : out) h.km = dist(refLat, refLon, h.lat, h.lon);
+        return out;
+    }
+
+    private String place(int i) {
+        String c = city[i], p = pc[i];
+        if (type[i] == 2) {
+            String t = c.isEmpty() ? "Yerleşim" : c;
+            return p.isEmpty() ? t : p + " · " + t;
+        }
+        if (p.isEmpty()) return c;
+        if (c.isEmpty()) return p;
+        return p + " " + c;
+    }
+
+    private List<Hit> numbers(RandomAccessFile raf, int i, String hn, String sub) throws IOException {
+        ArrayList<Hit> exact = new ArrayList<>(), pre = new ArrayList<>();
+        raf.seek(hnBase + hnOff[i]);
+        DataInputStream in = new DataInputStream(new BufferedInputStream(new java.io.FileInputStream(raf.getFD()), 8192));
+        // FileInputStream(getFD) RandomAccessFile konumundan okur
+        int c = hnCnt[i];
+        for (int k = 0; k < c; k++) {
+            String num = in.readUTF();
+            int la = in.readInt(), lo = in.readInt();
+            String nn = num.toLowerCase(Locale.GERMAN).replace(" ", "");
+            if (nn.equals(hn)) exact.add(new Hit(name[i] + " " + num, sub, la / 1e6, lo / 1e6, 0));
+            else if (nn.startsWith(hn) && pre.size() < 4) pre.add(new Hit(name[i] + " " + num, sub, la / 1e6, lo / 1e6, 0));
+        }
+        exact.addAll(pre);
+        return exact;
+    }
+
+    static double dist(double la1, double lo1, double la2, double lo2) {
+        double x = (lo2 - lo1) * Math.cos(Math.toRadians((la1 + la2) / 2));
+        double y = la2 - la1;
+        return Math.sqrt(x * x + y * y) * 111.2;
+    }
+}
