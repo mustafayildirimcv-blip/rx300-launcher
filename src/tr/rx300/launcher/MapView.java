@@ -40,7 +40,16 @@ final class MapView extends View {
     private MapData data;
     private final MapRender render = new MapRender();
     private MapRender.Style style = MapRender.DAY;
-    private final LruCache<Long, Bitmap> tiles = new LruCache<Long, Bitmap>(64);
+    /** Atılan karo bitmap'leri yeniden kullanılır (her karo için yeni bellek ayrılmaz). */
+    private final java.util.ArrayDeque<Bitmap> pool = new java.util.ArrayDeque<>();
+    private final LruCache<Long, Bitmap> tiles = new LruCache<Long, Bitmap>(64) {
+        @Override
+        protected void entryRemoved(boolean evicted, Long k, Bitmap old, Bitmap nw) {
+            synchronized (pool) {
+                if (old != null && old != nw && pool.size() < 12) pool.add(old);
+            }
+        }
+    };
     private final HashSet<Long> pending = new HashSet<>();
     private volatile HashSet<Long> wanted = new HashSet<>();
     private final HandlerThread thread = new HandlerThread("harita");
@@ -64,6 +73,8 @@ final class MapView extends View {
     private double destLat = Double.NaN, destLon;
     private String destName;
     private Object[] sel;     // seçili park yeri (ParkData satırı)
+    private Object[][] pinRows = new Object[0][];
+    private double[] pinX = new double[0], pinY = new double[0];   // park yerlerinin dünya koordinatı (bir kez hesaplanır)
     private final RectF bubble = new RectF();
     private long sunCheck;
 
@@ -90,10 +101,19 @@ final class MapView extends View {
             @Override
             public void run() {
                 ParkActivity.ensureData(getContext());
+                Object[][] all = ParkData.all();
+                final double[] px = new double[all.length], py = new double[all.length];
+                for (int i = 0; i < all.length; i++) {
+                    px[i] = MapData.mx((Double) all[i][5]);
+                    py[i] = MapData.my((Double) all[i][4]);
+                }
                 final MapData d = MapData.open(dataFile(getContext()));
                 ui.post(new Runnable() {
                     @Override
                     public void run() {
+                        pinRows = all;
+                        pinX = px;
+                        pinY = py;
                         data = d;
                         tiles.evictAll();
                         invalidate();
@@ -189,6 +209,9 @@ final class MapView extends View {
 
     void release() {
         tiles.evictAll();
+        synchronized (pool) {
+            pool.clear();
+        }
     }
 
     // ---------------- hareket
@@ -253,10 +276,10 @@ final class MapView extends View {
         Object[] best = null;
         float bd = 28 * d * 28 * d;
         if (zoom >= 13.5f) {
-            for (Object[] r : ParkData.all()) {
-                float sx = sx(MapData.mx((Double) r[5])), sy = sy(MapData.my((Double) r[4]));
-                float d = (sx - x) * (sx - x) + (sy - y) * (sy - y);
-                if (d < bd) { bd = d; best = r; }
+            for (int i = 0; i < pinRows.length; i++) {
+                float sx = sx(pinX[i]), sy = sy(pinY[i]);
+                float q = (sx - x) * (sx - x) + (sy - y) * (sy - y);
+                if (q < bd) { bd = q; best = pinRows[i]; }
             }
         }
         sel = best;
@@ -290,7 +313,7 @@ final class MapView extends View {
             cx = ax0 + (ax1 - ax0) * e;
             cy = ay0 + (ay1 - ay0) * e;
             zoom = az0 + (az1 - az0) * e;
-            if (t < 1f) postInvalidateOnAnimation();
+            if (t < 1f) postInvalidateDelayed(33);   // takipte ~30 kare/sn yeterli, işlemciyi yarıya indirir
             else animating = false;
         }
         cover = ls.coverBottom(this);
@@ -374,7 +397,14 @@ final class MapView extends View {
             @Override
             public void run() {
                 boolean need = wanted.contains(k);
-                final Bitmap b = need ? render.render(md, s, z, tx, ty, d) : null;
+                Bitmap reuse;
+                synchronized (pool) {
+                    reuse = pool.poll();
+                }
+                final Bitmap b = need ? render.render(md, s, z, tx, ty, d, reuse) : null;
+                if (reuse != null && b != reuse) synchronized (pool) {
+                    pool.add(reuse);
+                }
                 ui.post(new Runnable() {
                     @Override
                     public void run() {
@@ -408,10 +438,11 @@ final class MapView extends View {
             p.setTextAlign(Paint.Align.CENTER);
             p.setTypeface(Typeface.DEFAULT_BOLD);
             p.setTextSize(rad * 1.3f);
-            for (Object[] r : ParkData.all()) {
-                float x = sx(MapData.mx((Double) r[5])), y = sy(MapData.my((Double) r[4]));
+            double ws = worldPx(), cxp = getWidth() / 2f - cx * ws, cyp = anchorY() - cy * ws;
+            for (int i = 0; i < pinRows.length; i++) {
+                float x = (float) (cxp + pinX[i] * ws), y = (float) (cyp + pinY[i] * ws);
                 if (x < -20 * d || y < -20 * d || x > w + 20 * d || y > h + 20 * d) continue;
-                int t = (Integer) r[0];
+                int t = (Integer) pinRows[i][0];
                 p.setColor(0xFFFFFFFF);
                 c.drawCircle(x, y, rad + 1.5f * d, p);
                 p.setColor(ParkActivity.typeColor(t));

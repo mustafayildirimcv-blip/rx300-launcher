@@ -44,6 +44,12 @@ final class MapDataTest {
                 for (int v : p) if (v < -300 || v > 4400) bad = true;
         }
         Check.ok("harita: merkezde bilinen cadde adı var", named);
+        boolean bbOk = t.bb.length == t.cls.length * 4;
+        for (int i = 0; i < t.cls.length && bbOk; i++)
+            for (int[] p : t.pts[i])
+                for (int k = 0; k < p.length; k += 2)
+                    if (p[k] < t.bb[4 * i] || p[k] > t.bb[4 * i + 2] || p[k + 1] < t.bb[4 * i + 1] || p[k + 1] > t.bb[4 * i + 3]) bbOk = false;
+        Check.ok("harita: sınır kutuları bütün noktaları kapsıyor", bbOk);
         Check.ok("harita: koordinatlar karo+tampon içinde", !bad);
         Check.eq("harita: karo önbellekten aynı nesne", md.get(14, tx, ty), t);
         MapData.Tile low = md.get(10, tx >> 4, ty >> 4);

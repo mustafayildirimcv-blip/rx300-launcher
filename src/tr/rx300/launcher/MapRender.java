@@ -89,8 +89,13 @@ final class MapRender {
 
     /** scale: ekran ölçeği (Ui); karo scale×256 piksel çizilir, çizgi ve yazılar da k kat. */
     Bitmap render(MapData md, Style s, int z, int tx, int ty, float scale) {
+        return render(md, s, z, tx, ty, scale, null);
+    }
+
+    /** reuse: boyutu uyan eski bir karo bitmap'i varsa yenisi ayrılmaz (çöp toplayıcı yükü azalır). */
+    Bitmap render(MapData md, Style s, int z, int tx, int ty, float scale, Bitmap reuse) {
         int px = Math.max(64, Math.round(TS * scale));
-        Bitmap b = Bitmap.createBitmap(px, px, Bitmap.Config.RGB_565);
+        Bitmap b = reuse != null && reuse.getWidth() == px && reuse.isMutable() ? reuse : Bitmap.createBitmap(px, px, Bitmap.Config.RGB_565);
         Canvas c = new Canvas(b);
         c.scale(px / (float) TS, px / (float) TS);
         c.drawColor(s.land);
@@ -106,19 +111,26 @@ final class MapRender {
         }
         int n = tiles.size();
         float[] sc = new float[n], ox = new float[n], oy = new float[n];
+        winX0 = new int[n]; winY0 = new int[n]; winX1 = new int[n]; winY1 = new int[n];
         for (int i = 0; i < n; i++) {
             MapData.Tile t = tiles.get(i);
             double f = Math.pow(2, z - dz);
             sc[i] = (float) (TS * f / MapData.EXT);
             ox[i] = (float) ((t.x * f - tx) * TS);
             oy[i] = (float) ((t.y * f - ty) * TS);
+            // bu render karosunun veri karosu birimindeki penceresi (+ kalın çizgi/yazı payı)
+            float pad = 24f / sc[i];
+            winX0[i] = (int) Math.floor(-ox[i] / sc[i] - pad);
+            winY0[i] = (int) Math.floor(-oy[i] / sc[i] - pad);
+            winX1[i] = (int) Math.ceil((TS - ox[i]) / sc[i] + pad);
+            winY1[i] = (int) Math.ceil((TS - oy[i]) / sc[i] + pad);
         }
         // 1) alanlar
         for (int i = 0; i < n; i++) {
             MapData.Tile t = tiles.get(i);
             for (int k = 0; k < t.cls.length; k++) {
                 int cl = t.cls[k] & 63;
-                if (cl > 3) continue;
+                if (cl > 3 || !vis(t, i, k)) continue;
                 fill.setColor(cl == 0 ? s.water : cl == 1 ? s.green : cl == 2 ? s.forest : s.urban);
                 path.rewind();
                 path.setFillType(Path.FillType.EVEN_ODD);
@@ -131,6 +143,7 @@ final class MapRender {
             MapData.Tile t = tiles.get(i);
             for (int k = 0; k < t.cls.length; k++) {
                 int raw = t.cls[k] & 0xFF, cl = raw & 63;
+                if (cl < 4 || !vis(t, i, k)) continue;
                 boolean tunnel = raw >= 64;
                 if (cl == 4) {
                     line.setColor(s.water);
@@ -156,7 +169,7 @@ final class MapRender {
                 for (int i = 0; i < n; i++) {
                     MapData.Tile t = tiles.get(i);
                     for (int k = 0; k < t.cls.length; k++) {
-                        if ((t.cls[k] & 0xFF) != cl) continue;
+                        if ((t.cls[k] & 0xFF) != cl || !vis(t, i, k)) continue;
                         if (pass == 0) {
                             if (w < 2.5f) continue;
                             line.setColor(s.casing);
@@ -173,6 +186,14 @@ final class MapRender {
         // 5) yol adları
         if (z >= 15) labels(c, s, tiles, sc, ox, oy, z);
         return b;
+    }
+
+    private int[] winX0, winY0, winX1, winY1;
+
+    /** Öğe bu render karosunda görünüyor mu (sınır kutusu kesişimi). */
+    private boolean vis(MapData.Tile t, int i, int k) {
+        int[] b = t.bb;
+        return b[4 * k + 2] >= winX0[i] && b[4 * k] <= winX1[i] && b[4 * k + 3] >= winY0[i] && b[4 * k + 1] <= winY1[i];
     }
 
     private void addPath(int[] p, float s, float ox, float oy, boolean close) {
@@ -201,7 +222,7 @@ final class MapRender {
             for (int i = 0; i < tiles.size(); i++) {
                 MapData.Tile t = tiles.get(i);
                 for (int k = 0; k < t.cls.length; k++) {
-                    if ((t.cls[k] & 0xFF) != cl || t.name[k] < 0) continue;
+                    if ((t.cls[k] & 0xFF) != cl || t.name[k] < 0 || !vis(t, i, k)) continue;
                     String name = t.names[t.name[k]];
                     if (done.contains(name)) continue;
                     float tw = txt.measureText(name);

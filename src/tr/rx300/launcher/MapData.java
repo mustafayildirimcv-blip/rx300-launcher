@@ -23,6 +23,8 @@ final class MapData {
         byte[] cls;
         int[] name;      // -1 = adsız
         int[][][] pts;
+        /** Öğe başına sınır kutusu: minx, miny, maxx, maxy (karo dışındakileri çizmeden atlamak için). */
+        int[] bb;
     }
 
     private final RandomAccessFile f;
@@ -40,6 +42,7 @@ final class MapData {
         EMPTY.cls = new byte[0];
         EMPTY.name = new int[0];
         EMPTY.pts = new int[0][][];
+        EMPTY.bb = new int[0];
     }
 
     private MapData(RandomAccessFile f) throws IOException {
@@ -150,7 +153,9 @@ final class MapData {
         t.cls = new byte[n];
         t.name = new int[n];
         t.pts = new int[n][][];
+        t.bb = new int[n * 4];
         for (int i = 0; i < n; i++) {
+            int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE;
             t.cls[i] = b[r.p++];
             t.name[i] = r.v() - 1;
             int np = r.v();
@@ -164,10 +169,18 @@ final class MapData {
                     y += r.z();
                     a[2 * k] = x;
                     a[2 * k + 1] = y;
+                    if (x < x0) x0 = x;
+                    if (x > x1) x1 = x;
+                    if (y < y0) y0 = y;
+                    if (y > y1) y1 = y;
                 }
                 parts[j] = a;
             }
             t.pts[i] = parts;
+            t.bb[4 * i] = x0;
+            t.bb[4 * i + 1] = y0;
+            t.bb[4 * i + 2] = x1;
+            t.bb[4 * i + 3] = y1;
         }
         return t;
     }
