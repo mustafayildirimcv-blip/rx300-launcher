@@ -121,9 +121,13 @@ final class VoiceController {
         }
     };
 
-    // ---- Dinlerken radyoyu sustur. Aracın radyosu üniteye AUX girişinden gelir; ünite sesini "aux_vol" ile ayarlar
-    // (radyoya geçerken setParameters("aux_vol=7") yapıyor). Dinleme + cevap süresince 0, sonra eski değer.
-    private String auxSaved;
+    // ---- Dinlerken radyoyu sustur. Aracın radyosu ünitenin ses devresinden geçmiyor (sessiz tuşu bile susturmuyor);
+    // ünitenin CAN servisi (CanAllInOne, CanSourceManager) araca kaynak komutu gönderiyor:
+    //  - ACTION_START_ACTIVITY, extra_package_name == ayarlı navigasyon paketi  → kaynak 32 → radyo susar
+    //  - ACTION_CHANGE_SOURCE, extra_source_id (byte) = 14                       → kaynak radyo → radyo geri gelir
+    // Sadece o anki kaynak radyoysa (mcu_current_source = 14) yapılır.
+    static final int SRC_RADIO = 14;
+    private boolean radioMuted;
     private final Runnable unduck = new Runnable() {
         @Override
         public void run() {
@@ -133,24 +137,25 @@ final class VoiceController {
 
     void radioDuck(boolean on) {
         try {
-            android.media.AudioManager am = (android.media.AudioManager) a.getSystemService(android.content.Context.AUDIO_SERVICE);
-            if (am == null) return;
             if (on) {
                 a.handler.removeCallbacks(unduck);
-                if (auxSaved == null) {
-                    String v = am.getParameters("aux_vol");
-                    int eq = v == null ? -1 : v.indexOf('=');
-                    String n = eq >= 0 ? v.substring(eq + 1).trim() : "";
-                    auxSaved = n.matches("\\d+") && !n.equals("0") ? n : "7";
-                    am.setParameters("aux_vol=0");
-                    android.util.Log.i("RXSES", "radyo susturuldu (aux_vol " + auxSaved + " → 0)");
+                if (!radioMuted && android.provider.Settings.System.getInt(a.getContentResolver(), "mcu_current_source", -1) == SRC_RADIO) {
+                    String nav = android.provider.Settings.System.getString(a.getContentResolver(), "navigation_packagename");
+                    if (nav == null || nav.isEmpty()) nav = "none";
+                    Intent i = new Intent("com.nwd.action.ACTION_START_ACTIVITY");
+                    i.putExtra("extra_package_name", nav);
+                    a.sendBroadcast(i);
+                    radioMuted = true;
+                    android.util.Log.i("RXSES", "radyo susturuldu (CAN kaynak → navigasyon)");
                 }
                 a.handler.postDelayed(unduck, 15000); // emniyet: ne olursa olsun 15 sn sonra geri aç
-            } else if (auxSaved != null) {
+            } else if (radioMuted) {
                 a.handler.removeCallbacks(unduck);
-                am.setParameters("aux_vol=" + auxSaved);
-                android.util.Log.i("RXSES", "radyo geri açıldı (aux_vol=" + auxSaved + ")");
-                auxSaved = null;
+                Intent i = new Intent("com.nwd.action.ACTION_CHANGE_SOURCE");
+                i.putExtra("extra_source_id", (byte) SRC_RADIO);
+                a.sendBroadcast(i);
+                radioMuted = false;
+                android.util.Log.i("RXSES", "radyo geri açıldı (CAN kaynak → radyo)");
             }
         } catch (Throwable t) {
             RxLog.w(t);
