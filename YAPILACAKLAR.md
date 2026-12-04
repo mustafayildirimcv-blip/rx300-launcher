@@ -106,3 +106,7 @@ Son güncelleme: 3 Aralık 2026 (gece) · Güncel sürüm: v71
 1. A'yı bitir
 2. B'yi gezerek dene (özellikle "eve git", klima düğmesi, müzik, radyo)
 3. Radyo loglarını ve paket listesini gönder
+
+## Navit 32-bit çökmesi (2026-12-04)
+- Ünite armeabi-v7a (32-bit). Resmi Navit libnavit.so `g_private_get` → pthread_once hatası → açılışta SIGSEGV.
+- Çözüm: navit_patch/fix_armv7_gprivate.py (ikili yama) → navit_rx300_v5.apk. Ünitede test edilecek.
