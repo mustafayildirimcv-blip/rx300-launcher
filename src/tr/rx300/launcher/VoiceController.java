@@ -400,7 +400,7 @@ final class VoiceController {
                     say("Klimaya bağlanılamadı");
                     return;
                 }
-                say(pw ? "Klima yüze" : "Klima açık, yüze");
+                say(pw ? "Klima yüze, fan iki" : "Klima açık, yüze, fan iki");
                 if (!pw) a.climate.send(Climate.AUTO, 0);
                 // yön: YÜZ (MODE düğmesine istenen moda gelene kadar basar)
                 a.handler.postDelayed(new Runnable() {
@@ -409,6 +409,13 @@ final class VoiceController {
                         if (a.oem != null) a.oem.modeTo(0);
                     }
                 }, pw ? 0 : 1500);
+                // fan: 2. kademe (yön ayarı bittikten sonra, komutlar çakışmasın)
+                a.handler.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (a.oem != null) a.oem.fanTo(2);
+                    }
+                }, pw ? 2500 : 4000);
                 return;
             case AUTO:
                 if (pw && st.auto) {
