@@ -81,7 +81,7 @@ public class AppsActivity extends Activity {
                 i.setComponent(new ComponentName(r.activityInfo.packageName, r.activityInfo.name));
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
                 try {
-                    startActivity(i);
+                    startActivity(i, Apps.fullscreen());
                     finish();
                 } catch (Exception ignored) {
                     RxLog.w(ignored);

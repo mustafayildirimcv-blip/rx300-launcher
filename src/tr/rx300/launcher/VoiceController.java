@@ -230,13 +230,7 @@ final class VoiceController {
         say("Telefona bağlanıyor");
         z.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         try {
-            android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
-            try {
-                android.app.ActivityOptions.class.getMethod("setLaunchWindowingMode", int.class).invoke(o, 1); // tam ekran
-            } catch (Throwable ignored) {
-                RxLog.w(ignored);
-            }
-            a.startActivity(z, o.toBundle());
+            a.startActivity(z, Apps.fullscreen());
         } catch (Throwable t) {
             a.startActivity(z);
         }

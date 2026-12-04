@@ -30,4 +30,19 @@ final class Apps {
         });
         return out;
     }
+
+    /**
+     * Tam ekran açılış seçeneği. Serbest pencere açıkken Android bir uygulamanın son pencere modunu hatırlar;
+     * bir kez harita kutusunda açılan uygulama (ZLink gibi) hep kutuda açılmasın.
+     */
+    static android.os.Bundle fullscreen() {
+        try {
+            android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
+            android.app.ActivityOptions.class.getMethod("setLaunchWindowingMode", int.class).invoke(o, 1);
+            return o.toBundle();
+        } catch (Throwable t) {
+            RxLog.w(t);
+            return null;
+        }
+    }
 }
