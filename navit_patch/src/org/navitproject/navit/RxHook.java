@@ -111,9 +111,22 @@ public final class RxHook {
         Object g = gfx;
         if (g == null) return;
         try {
-            java.lang.reflect.Method m = g.getClass().getDeclaredMethod("adjustSystemBarsTintingViews");
+            Class<?> k = g.getClass();
+            java.lang.reflect.Method m = k.getDeclaredMethod("adjustSystemBarsTintingViews");
             m.setAccessible(true);
             m.invoke(g);
+            // OSD (hız, varış çubuğu) yerleşimini yeni boşlukla yeniden hesaplat: aynı boyutla "boyut değişti" de
+            java.lang.reflect.Field fw = k.getDeclaredField("mBitmapWidth"), fh = k.getDeclaredField("mBitmapHeight"),
+                    fid = k.getDeclaredField("mSizeChangedCallbackID");
+            fw.setAccessible(true);
+            fh.setAccessible(true);
+            fid.setAccessible(true);
+            int w = fw.getInt(g), h = fh.getInt(g);
+            if (w > 0 && h > 0) {
+                java.lang.reflect.Method sc = k.getDeclaredMethod("sizeChangedCallback", long.class, int.class, int.class);
+                sc.setAccessible(true);
+                sc.invoke(g, fid.getLong(g), w, h);
+            }
         } catch (Throwable ignored) {
         }
     }
