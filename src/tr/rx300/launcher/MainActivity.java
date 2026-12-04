@@ -68,7 +68,6 @@ public class MainActivity extends Activity {
     SharedPreferences prefs;
     OemConsole oem;
     private TextView speedText;
-    private ModeKey defogKey, defrostKey;
     private TextView musicTitle, musicArtist;
     View navCard;
     private TextView defogBtn, defrostBtn, modeStatus, homeBtn, workBtn;
@@ -106,8 +105,8 @@ public class MainActivity extends Activity {
     }
 
     static final int CARD = 0xFF161A1F;
-    static final int CARD_LINE = 0xFF242A31;
-    static final int MUTED = 0xFF8B939E;
+
+
 
     @Override
     protected void onCreate(Bundle b) {
@@ -315,132 +314,17 @@ public class MainActivity extends Activity {
         handlePlaceExtras(getIntent());
     }
 
-    /** Navigasyon kartı: hafif yol çizgili koyu mavi zemin, büyük ok, başlık. */
-    final class NavCard extends View {
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF r = new RectF();
-        private final Drawable arrow;
-        private boolean down;
-
-        NavCard(Context c) {
-            super(c);
-            setClickable(true);
-            arrow = getResources().getDrawable(getResources().getIdentifier("ic_nav", "drawable", getPackageName()), null);
-        }
-
-        @Override
-        protected void drawableStateChanged() {
-            super.drawableStateChanged();
-            down = isPressed();
-            invalidate();
-        }
-
-        @Override
-        protected void onDraw(Canvas c) {
-            float w = getWidth(), h = getHeight(), rad = dp(20);
-            r.set(0, 0, w, h);
-            p.setStyle(Paint.Style.FILL);
-            p.setShader(new android.graphics.LinearGradient(0, 0, w, h,
-                    down ? 0xFF1E3A5C : 0xFF14273D, down ? 0xFF0F1C2B : 0xFF0C1622, android.graphics.Shader.TileMode.CLAMP));
-            c.drawRoundRect(r, rad, rad, p);
-            p.setShader(null);
-            c.save();
-            android.graphics.Path clip = new android.graphics.Path();
-            clip.addRoundRect(r, rad, rad, android.graphics.Path.Direction.CW);
-            c.clipPath(clip);
-            // soyut yol çizgileri
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeCap(Paint.Cap.ROUND);
-            p.setColor(0x14FFFFFF);
-            p.setStrokeWidth(dp(10));
-            android.graphics.Path road = new android.graphics.Path();
-            road.moveTo(w * 0.05f, h * 1.05f);
-            road.cubicTo(w * 0.35f, h * 0.70f, w * 0.40f, h * 0.35f, w * 0.75f, h * 0.30f);
-            road.cubicTo(w * 0.95f, h * 0.27f, w * 1.0f, h * 0.10f, w * 1.05f, -h * 0.05f);
-            c.drawPath(road, p);
-            p.setStrokeWidth(dp(5));
-            p.setColor(0x0FFFFFFF);
-            c.drawLine(w * 0.55f, -10, w * 0.30f, h + 10, p);
-            c.drawLine(0, h * 0.62f, w, h * 0.48f, p);
-            p.setStrokeWidth(dp(3));
-            c.drawLine(w * 0.85f, -10, w * 0.70f, h + 10, p);
-            // rota
-            p.setColor(0xFF4DA3FF);
-            p.setStrokeWidth(dp(6));
-            android.graphics.Path route = new android.graphics.Path();
-            route.moveTo(w * 0.62f, h * 0.78f);
-            route.cubicTo(w * 0.66f, h * 0.55f, w * 0.70f, h * 0.42f, w * 0.80f, h * 0.34f);
-            c.drawPath(route, p);
-            p.setStyle(Paint.Style.FILL);
-            c.drawCircle(w * 0.80f, h * 0.34f, dp(9), p);
-            p.setColor(0xFFFFFFFF);
-            c.drawCircle(w * 0.80f, h * 0.34f, dp(4), p);
-            c.restore();
-            // kenar
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(Math.max(1, dp(1)));
-            p.setColor(0xFF22364D);
-            r.inset(0.5f, 0.5f);
-            c.drawRoundRect(r, rad, rad, p);
-            // ok + yazılar
-            int s = dp(44);
-            arrow.setBounds(dp(32), (int) h - dp(32) - s - dp(84), dp(32) + s, (int) h - dp(32) - dp(84));
-            arrow.draw(c);
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(0xFFFFFFFF);
-            p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            p.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 30, getResources().getDisplayMetrics()));
-            c.drawText("Navigasyon", dp(32), h - dp(32) - dp(40), p);
-            p.setColor(0xFF9FB4CC);
-            p.setTypeface(light());
-            p.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 18, getResources().getDisplayMetrics()));
-            c.drawText(prefs.getString("navName", "Organic Maps"), dp(32), h - dp(32), p);
-        }
-    }
 
     static Drawable background(Context c) {
         return new android.graphics.drawable.ColorDrawable(BG);
     }
 
-    private TextView makeTile(final int i) {
-        TextView t = new TextView(this);
-        t.setGravity(Gravity.CENTER);
-        t.setTextColor(0xFFC9CED6);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        t.setTypeface(light());
-        t.setSingleLine(true);
-        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        t.setText(label(i));
-        StateListDrawable s = new StateListDrawable();
-        s.addState(new int[]{android.R.attr.state_pressed}, rounded(TILE_PRESSED, TILE_PRESSED));
-        s.addState(new int[]{}, new android.graphics.drawable.ColorDrawable(0));
-        t.setBackground(s);
-        int ic = getResources().getIdentifier(ICON[i], "drawable", getPackageName());
-        if (ic != 0) {
-            Drawable dr = getResources().getDrawable(ic, null);
-            dr.setBounds(0, 0, dp(46), dp(46));
-            t.setCompoundDrawables(null, dr, null, null);
-            t.setCompoundDrawablePadding(dp(4));
-        }
-        t.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                open(i);
-            }
-        });
-        t.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override
-            public boolean onLongClick(View v) {
-                if (DEF_PKG[i] != null) assign(i);
-                return true;
-            }
-        });
-        return t;
-    }
-
-    private final android.location.LocationListener gps = new android.location.LocationListener() {
+    /** Ana ekranın konumu: ayrı GPS kaydı yok, Drive'ın tek GPS dinleyicisinden gelir. */
+    private final Drive.Listener gps = new Drive.Listener() {
         @Override
-        public void onLocationChanged(android.location.Location l) {
+        public void onDrive(Drive d) {
+            android.location.Location l = d.loc;
+            if (l == null) return;
             lastLoc = l;
             if (speedText != null) {
                 speedText.setText(l.hasSpeed() ? Math.round(l.getSpeed() * 3.6f) + " KM/SA" : "-- KM/SA");
@@ -452,37 +336,14 @@ public class MainActivity extends Activity {
                 updateTime();
             }
         }
-
-        @Override
-        public void onStatusChanged(String p, int s, Bundle b) {
-        }
-
-        @Override
-        public void onProviderEnabled(String p) {
-        }
-
-        @Override
-        public void onProviderDisabled(String p) {
-        }
     };
 
     private void startGps() {
-        try {
-            android.location.LocationManager lm = (android.location.LocationManager) getSystemService(LOCATION_SERVICE);
-            android.location.Location l = lm.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER);
-            if (l != null) lastLoc = l;
-            lm.requestLocationUpdates(android.location.LocationManager.GPS_PROVIDER, 1000, 0, gps);
-        } catch (Throwable ignored) {
-            RxLog.w(ignored);
-        }
+        Drive.get(this).add(gps);
     }
 
     private void stopGps() {
-        try {
-            ((android.location.LocationManager) getSystemService(LOCATION_SERVICE)).removeUpdates(gps);
-        } catch (Throwable ignored) {
-            RxLog.w(ignored);
-        }
+        Drive.get(this).remove(gps);
     }
 
     private static final java.util.regex.Pattern COORD = java.util.regex.Pattern.compile("(-?\\d{1,2}\\.\\d{3,})\\s*[,; ]\\s*(-?\\d{1,3}\\.\\d{3,})");
@@ -526,44 +387,6 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         handlePlaceExtras(i);
-    }
-
-    private TextView placeButton(String icon, String title, final String key) {
-        TextView t = new TextView(this);
-        t.setText(title);
-        t.setTextColor(TEXT);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
-        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        t.setGravity(Gravity.CENTER_VERTICAL);
-        t.setPadding(dp(18), 0, dp(12), 0);
-        StateListDrawable s = new StateListDrawable();
-        GradientDrawable dn = new GradientDrawable();
-        dn.setColor(0xFF2E3238);
-        dn.setCornerRadius(dp(16));
-        GradientDrawable nm = new GradientDrawable();
-        nm.setColor(0xFF22272E);
-        nm.setCornerRadius(dp(16));
-        s.addState(new int[]{android.R.attr.state_pressed}, dn);
-        s.addState(new int[]{}, nm);
-        t.setBackground(s);
-        Drawable d = getResources().getDrawable(getResources().getIdentifier(icon, "drawable", getPackageName()), null).mutate();
-        d.setBounds(0, 0, dp(32), dp(32));
-        t.setCompoundDrawables(d, null, null, null);
-        t.setCompoundDrawablePadding(dp(14));
-        t.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                nav.goTo(key);
-            }
-        });
-        t.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override
-            public boolean onLongClick(View v) {
-                savePlaceFromClipboard(key);
-                return true;
-            }
-        });
-        return t;
     }
 
     private void savePlaceFromClipboard(String key) {
@@ -669,75 +492,6 @@ public class MainActivity extends Activity {
     }
 
 
-    /** Kalkış tablosu satırı: 01  EV  adres  → */
-    private View destRow(String no, String name, String addr, final String key, boolean first) {
-        LinearLayout r = new LinearLayout(this);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setBackground(Console.outlineBg(this, 0x00000000));
-        TextView n = Console.label(this, no, 13, Console.DIM, Console.mono());
-        r.addView(n, new LinearLayout.LayoutParams(dp(40), LinearLayout.LayoutParams.WRAP_CONTENT));
-        TextView nm = Console.label(this, name, 28, Console.TXT, Console.cond());
-        r.addView(nm, new LinearLayout.LayoutParams(dp(62), LinearLayout.LayoutParams.WRAP_CONTENT));
-        TextView ad = Console.label(this, addr, 13, Console.DIM, Console.mono());
-        ad.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        r.addView(ad, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        TextView ar = Console.label(this, "→", 30, first ? Console.ORG : Console.TXT, Typeface.create("sans-serif-light", Typeface.NORMAL));
-        r.addView(ar);
-        r.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                nav.goTo(key);
-            }
-        });
-        r.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override
-            public boolean onLongClick(View v) {
-                savePlaceFromClipboard(key);
-                return true;
-            }
-        });
-        return r;
-    }
-
-    /** BUĞU / BUZ tuşu: üst solda LED, kalın başlık, altta eşit aralıklı açıklama. */
-    final class ModeKey extends View {
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final String title, sub;
-        private String status;
-        private boolean lit;
-
-        ModeKey(String title, String sub) {
-            super(MainActivity.this);
-            this.title = title;
-            this.sub = sub;
-            setClickable(true);
-            setBackground(Console.keyBg(MainActivity.this));
-        }
-
-        void setLit(boolean v) {
-            lit = v;
-            invalidate();
-        }
-
-        void setStatus(String s) {
-            status = s;
-            invalidate();
-        }
-
-        @Override
-        protected void onDraw(Canvas c) {
-            p.setColor(lit ? Console.ORG : Console.OFF);
-            c.drawCircle(dp(16), dp(20), dp(4), p);
-            p.setColor(Console.TXT);
-            p.setTypeface(Console.condBold());
-            p.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 18, getResources().getDisplayMetrics()));
-            c.drawText(title, dp(30), dp(27), p);
-            p.setColor(status != null ? Console.ORG : Console.DIM);
-            p.setTypeface(Console.mono());
-            p.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11, getResources().getDisplayMetrics()));
-            c.drawText(status != null ? status : sub, dp(16), getHeight() - dp(14), p);
-        }
-    }
 
     /** Harita yuvası: pencere gelene kadar sade bir yer tutucu. */
     final class MapSlot extends View {
@@ -752,8 +506,8 @@ public class MainActivity extends Activity {
         protected void onDraw(Canvas c) {
             p.setColor(isPressed() ? 0xFF1C222C : 0xFF141820);
             c.drawRoundRect(new android.graphics.RectF(0, 0, getWidth(), getHeight()), dp(14), dp(14), p);
-            p.setColor(Console.DIM);
-            p.setTypeface(Console.mono());
+            p.setColor(0xFF8A857C);
+            p.setTypeface(Typeface.MONOSPACE);
             p.setTextAlign(Paint.Align.CENTER);
             p.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13, getResources().getDisplayMetrics()));
             c.drawText("HARİTA · " + prefs.getString("navName", "ORGANIC MAPS").toUpperCase(TR), getWidth() / 2f, getHeight() / 2f, p);
@@ -767,92 +521,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Harita çerçevesi: dört köşede turuncu vizör işaretleri. */
-    final class MapFrame extends FrameLayout {
-        private final Paint p = new Paint();
-
-        MapFrame(Context c) {
-            super(c);
-            setWillNotDraw(false);
-            int m = dp(10);
-            setPadding(m, m, m, m);
-        }
-
-        @Override
-        protected void dispatchDraw(Canvas c) {
-            super.dispatchDraw(c);
-            p.setColor(Console.ORG);
-            p.setStrokeWidth(dp(2));
-            float w = getWidth(), h = getHeight(), L = dp(18), o = dp(1);
-            c.drawLine(o, o, L, o, p);
-            c.drawLine(o, o, o, L, p);
-            c.drawLine(w - o, o, w - L, o, p);
-            c.drawLine(w - o, o, w - o, L, p);
-            c.drawLine(o, h - o, L, h - o, p);
-            c.drawLine(o, h - o, o, h - L, p);
-            c.drawLine(w - o, h - o, w - L, h - o, p);
-            c.drawLine(w - o, h - o, w - o, h - L, p);
-        }
-    }
-
-    /** Bluetooth müzik paneli (büyük). */
-    private View musicPanel() {
-        LinearLayout m = new LinearLayout(this);
-        m.setOrientation(LinearLayout.VERTICAL);
-        TextView head = Console.label(this, "BLUETOOTH · MÜZİK  ›", 12, Console.DIM, Console.mono());
-        head.setPadding(0, dp(6), 0, dp(6));
-        head.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                open(2);
-            }
-        });
-        m.addView(head);
-        musicTitle = Console.label(this, "", 38, Console.TXT, Console.cond());
-        musicTitle.setVisibility(View.GONE);   // şarkı adı gelince görünür
-        musicTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        tp.topMargin = dp(10);
-        m.addView(musicTitle, tp);
-        musicArtist = Console.label(this, "", 13, Console.DIM, Console.mono());
-        musicArtist.setVisibility(View.GONE);
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        ap.topMargin = dp(6);
-        m.addView(musicArtist, ap);
-        View.OnClickListener openMusic = new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                open(2);
-            }
-        };
-        musicTitle.setOnClickListener(openMusic);
-        musicArtist.setOnClickListener(openMusic);
-        m.addView(new View(this), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        View line = Console.rule(this, false);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(1)));
-        lp.bottomMargin = dp(10);
-        m.addView(line, lp);
-        LinearLayout ctl = new LinearLayout(this);
-        String[] s = {"◀◀", "▶  ‖", "▶▶"};
-        final int[] codes = {android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS, android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, android.view.KeyEvent.KEYCODE_MEDIA_NEXT};
-        for (int i = 0; i < 3; i++) {
-            final int code = codes[i];
-            TextView b = Console.label(this, s[i], 20, Console.TXT, Console.mono());
-            b.setGravity(Gravity.CENTER);
-            b.setBackground(Console.outlineBg(this, i == 1 ? Console.ORG : Console.RULE));
-            b.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    mediaKey(code);
-                }
-            });
-            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, i == 1 ? 1.4f : 1f);
-            if (i > 0) bp.leftMargin = dp(8);
-            ctl.addView(b, bp);
-        }
-        m.addView(ctl, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(64)));
-        return m;
-    }
 
     void mediaKey(int code) {
         try {
@@ -864,48 +532,8 @@ public class MainActivity extends Activity {
         }
     }
 
-    private TextView modeButton(String icon, String title, String sub) {
-        TextView t = new TextView(this);
-        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
-        sb.append(title);
-        sb.setSpan(new android.text.style.AbsoluteSizeSpan(20, true), 0, title.length(), 0);
-        sb.setSpan(new android.text.style.ForegroundColorSpan(TEXT), 0, title.length(), 0);
-        int st = sb.length();
-        sb.append("\n").append(sub);
-        sb.setSpan(new android.text.style.AbsoluteSizeSpan(14, true), st, sb.length(), 0);
-        sb.setSpan(new android.text.style.ForegroundColorSpan(MUTED), st, sb.length(), 0);
-        t.setText(sb);
-        t.setGravity(Gravity.CENTER_VERTICAL);
-        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        t.setPadding(dp(16), 0, dp(12), 0);
-        StateListDrawable s = new StateListDrawable();
-        GradientDrawable dn = new GradientDrawable();
-        dn.setColor(0xFF1E3A5C);
-        dn.setCornerRadius(dp(16));
-        GradientDrawable nm = new GradientDrawable();
-        nm.setColor(0xFF13263B);
-        nm.setCornerRadius(dp(16));
-        s.addState(new int[]{android.R.attr.state_pressed}, dn);
-        s.addState(new int[]{}, nm);
-        t.setBackground(s);
-        Drawable d = getResources().getDrawable(getResources().getIdentifier(icon, "drawable", getPackageName()), null).mutate();
-        d.setColorFilter(new android.graphics.PorterDuffColorFilter(0xFF4DA3FF, android.graphics.PorterDuff.Mode.SRC_IN));
-        d.setBounds(0, 0, dp(34), dp(34));
-        t.setCompoundDrawables(d, null, null, null);
-        t.setCompoundDrawablePadding(dp(12));
-        return t;
-    }
-
     private void setLabel(TextView t, String s) {
         if (t.getCompoundDrawables()[1] == null) t.setText(s.toUpperCase(TR));
-    }
-
-    private GradientDrawable rounded(int fill, int stroke) {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(fill);
-        g.setCornerRadius(dp(20));
-        g.setStroke(Math.max(1, dp(1f)), stroke);
-        return g;
     }
 
     private String label(int i) {
@@ -969,7 +597,7 @@ public class MainActivity extends Activity {
     private void updateTime() {
         Date now = new Date(System.currentTimeMillis() + clockOffset);
         android.text.SpannableString cs = new android.text.SpannableString(new SimpleDateFormat("HH:mm", TR).format(now));
-        cs.setSpan(new android.text.style.ForegroundColorSpan(Console.ORG), 2, 3, 0);
+        cs.setSpan(new android.text.style.ForegroundColorSpan(0xFFFF5C1C), 2, 3, 0);
         clock.setText(cs);
         date.setText(new SimpleDateFormat("HH:mm  ·  EEEE dd.MM", TR).format(now).toUpperCase(TR));
     }

@@ -182,10 +182,6 @@ final class Climate {
         return true;
     }
 
-    boolean isConnected() {
-        return service != null;
-    }
-
     private void call(int code) {
         if (service == null) return;
         Parcel d = Parcel.obtain();
@@ -236,19 +232,4 @@ final class Climate {
         return (raw % 2 == 0) ? whole + "°" : whole + ",5°";
     }
 
-    /** Ünitenin kendi klima ekranını açar. */
-    static void openUnitClimate(Context c) {
-        String[] cls = {"com.nwd.can.setting.AcControlActivityAlias", "com.nwd.can.setting.ui.common.AcControlActivity", "com.nwd.can.setting.ui.MainActivity"};
-        for (String k : cls) {
-            try {
-                Intent i = new Intent();
-                i.setComponent(new ComponentName("com.nwd.can.setting", k));
-                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                c.startActivity(i);
-                return;
-            } catch (Throwable ignored) {
-                RxLog.w(ignored);
-            }
-        }
-    }
 }

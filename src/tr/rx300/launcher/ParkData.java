@@ -54,17 +54,27 @@ final class ParkData {
      * Öncelik sırasına göre ilk n yer: önce 10 km içindeki ücretsizler (yakından uzağa), sonra P+R, sonra ücretli;
      * en sonda 10 km dışındakiler mesafeye göre.
      */
-    static java.util.List<Object[]> top(final double lat, final double lon, int n) {
-        java.util.ArrayList<Object[]> l = new java.util.ArrayList<>(java.util.Arrays.asList(all));
-        java.util.Collections.sort(l, new java.util.Comparator<Object[]>() {
+    static java.util.List<Object[]> top(double lat, double lon, int n) {
+        final Object[][] a = all;
+        final int len = a.length;
+        // her yerin mesafesi ve kademesi bir kez hesaplanır (sıralama içinde tekrar trigonometri yok)
+        final double[] d = new double[len];
+        final int[] t = new int[len];
+        Integer[] idx = new Integer[len];
+        for (int i = 0; i < len; i++) {
+            d[i] = dist(lat, lon, (Double) a[i][4], (Double) a[i][5]);
+            t[i] = d[i] <= TIER_MAX_KM ? rank((Integer) a[i][0]) : 9;
+            idx[i] = i;
+        }
+        java.util.Arrays.sort(idx, new java.util.Comparator<Integer>() {
             @Override
-            public int compare(Object[] x, Object[] y) {
-                double dx = dist(lat, lon, (Double) x[4], (Double) x[5]), dy = dist(lat, lon, (Double) y[4], (Double) y[5]);
-                int tx = dx <= TIER_MAX_KM ? rank((Integer) x[0]) : 9, ty = dy <= TIER_MAX_KM ? rank((Integer) y[0]) : 9;
-                return tx != ty ? Integer.compare(tx, ty) : Double.compare(dx, dy);
+            public int compare(Integer x, Integer y) {
+                return t[x] != t[y] ? Integer.compare(t[x], t[y]) : Double.compare(d[x], d[y]);
             }
         });
-        return l.subList(0, Math.min(n, l.size()));
+        java.util.ArrayList<Object[]> out = new java.util.ArrayList<>(Math.min(n, len));
+        for (int i = 0; i < Math.min(n, len); i++) out.add(a[idx[i]]);
+        return out;
     }
 
     /** İki nokta arası kuş uçuşu mesafe (km). */

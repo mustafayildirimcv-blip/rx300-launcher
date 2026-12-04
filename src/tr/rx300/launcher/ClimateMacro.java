@@ -47,7 +47,7 @@ final class ClimateMacro {
     private Target target;
     private Progress progress;
     private int steps;
-    private long lastSendTime;
+
 
     ClimateMacro(Climate c) {
         climate = c;

@@ -15,7 +15,7 @@ final class Dims {
     /** Harita kutusunun kenar boşlukları. */
     static final int MAP_MARGIN = 8;
     /** Haritanın üstündeki düğmelerin kenardan uzaklığı. */
-    static final int FLOAT_GAP = 18;
+
 
     /** "Nereye?" çubuğu: haritanın sol üstü (durum çubuğu + boşluk). */
     static final int SEARCH_W = 300, SEARCH_H = 56, SEARCH_X = 24, SEARCH_Y = 72;

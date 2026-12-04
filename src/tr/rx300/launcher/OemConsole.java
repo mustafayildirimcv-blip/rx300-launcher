@@ -66,6 +66,35 @@ final class OemConsole extends LinearLayout {
     }
 
 
+    static final int FAN_MAX = 5;
+
+    static android.widget.TextView label(Context c, String s, float sp, int color, Typeface tf) {
+        android.widget.TextView t = new android.widget.TextView(c);
+        t.setText(s);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTextColor(color);
+        t.setTypeface(tf);
+        t.setIncludeFontPadding(false);
+        t.setSingleLine(true);
+        return t;
+    }
+
+    /** Sıcaklığa göre renk: 16 °C mavi, 22 °C nötr, 30 °C kırmızı. */
+    static int tempColor(float c) {
+        int cold = 0xFF5EC8F2, mid = 0xFFEAE5DA, hot = 0xFFE5392B;
+        if (c <= 16) return cold;
+        if (c >= 30) return hot;
+        if (c < 22) return mix(cold, mid, (c - 16) / 6f);
+        return mix(mid, hot, (c - 22) / 8f);
+    }
+
+    static int mix(int a, int b, float t) {
+        int r = (int) (((a >> 16) & 255) + (((b >> 16) & 255) - ((a >> 16) & 255)) * t);
+        int g = (int) (((a >> 8) & 255) + (((b >> 8) & 255) - ((a >> 8) & 255)) * t);
+        int bl = (int) ((a & 255) + ((b & 255) - (a & 255)) * t);
+        return 0xFF000000 | (r << 16) | (g << 8) | bl;
+    }
+
     static final int BG = 0xFF0A0C10;
     static final int TXT = 0xFFE8ECF2;
     static final int DIM = 0xFF808896;
@@ -371,7 +400,7 @@ final class OemConsole extends LinearLayout {
             float cx = getWidth() / 2f, cy = getHeight() / 2f;
             float rad = Math.min(getWidth(), getHeight()) / 2f - dp(x, 8);
             float v = drag >= 0 ? drag : value;
-            int tc = on && v >= 16 ? Console.tempColor(v) : 0xFF555B66;
+            int tc = on && v >= 16 ? tempColor(v) : 0xFF555B66;
             // dış hale
             p.setStyle(Paint.Style.FILL);
             p.setShader(halo(cx, cy, rad + dp(x, 8), (tc & 0x00FFFFFF) | 0x55000000));
@@ -394,7 +423,7 @@ final class OemConsole extends LinearLayout {
                 float frac = (v - 16) / 14f;
                 int n = Math.max(1, (int) (frac * 36));
                 for (int i = 0; i < n; i++) {
-                    p.setColor(on ? Console.tempColor(16 + 14 * frac * (i + 1) / n) : 0xFF555B66);
+                    p.setColor(on ? tempColor(16 + 14 * frac * (i + 1) / n) : 0xFF555B66);
                     c.drawArc(r, 135 + 270 * frac * i / n, 270 * frac / n + 0.6f, false, p);
                 }
             }
@@ -466,7 +495,7 @@ final class OemConsole extends LinearLayout {
 
         private float xFor(int l) {
             float pad = dp(getContext(), 14);
-            return pad + (getWidth() - 2 * pad) * (l - 1) / (float) (Console.FAN_MAX - 1);
+            return pad + (getWidth() - 2 * pad) * (l - 1) / (float) (FAN_MAX - 1);
         }
 
         @Override
@@ -476,8 +505,8 @@ final class OemConsole extends LinearLayout {
             int shown = drag > 0 ? drag : level;
             p.setStyle(Paint.Style.FILL);
             p.setColor(0xFF323844);
-            c.drawRoundRect(R(xFor(1), cy - dp(x, 2), xFor(Console.FAN_MAX), cy + dp(x, 2)), dp(x, 2), dp(x, 2), p);
-            for (int i = 1; i <= Console.FAN_MAX; i++) {
+            c.drawRoundRect(R(xFor(1), cy - dp(x, 2), xFor(FAN_MAX), cy + dp(x, 2)), dp(x, 2), dp(x, 2), p);
+            for (int i = 1; i <= FAN_MAX; i++) {
                 p.setColor(0xFF505866);
                 c.drawCircle(xFor(i), cy, dp(x, 3), p);
             }
@@ -495,7 +524,7 @@ final class OemConsole extends LinearLayout {
         public boolean onTouchEvent(MotionEvent e) {
             float pad = dp(getContext(), 14);
             float f = (e.getX() - pad) / (getWidth() - 2 * pad);
-            int l = Math.max(1, Math.min(Console.FAN_MAX, Math.round(1 + f * (Console.FAN_MAX - 1))));
+            int l = Math.max(1, Math.min(FAN_MAX, Math.round(1 + f * (FAN_MAX - 1))));
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     getParent().requestDisallowInterceptTouchEvent(true);
@@ -581,7 +610,7 @@ final class OemConsole extends LinearLayout {
         knobR = new Knob(c, false);
         auto = new Toggle(c, null, "AUTO");
         auto.setOnClickListener(cmd(Climate.AUTO));
-        fanLevel = Console.label(c, "OFF", 20, TXT, medium());
+        fanLevel = label(c, "OFF", 20, TXT, medium());
         fanLevel.setGravity(Gravity.CENTER_VERTICAL);
         Drawable fi = icon(c, "ic_fan");
         if (fi != null) {
@@ -656,7 +685,7 @@ final class OemConsole extends LinearLayout {
     }
 
     private android.widget.TextView step(Context c, String s, int k) {
-        android.widget.TextView t = Console.label(c, s, 30, TXT, Typeface.create("sans-serif-light", Typeface.NORMAL));
+        android.widget.TextView t = label(c, s, 30, TXT, Typeface.create("sans-serif-light", Typeface.NORMAL));
         t.setGravity(Gravity.CENTER);
         android.graphics.drawable.StateListDrawable sl = new android.graphics.drawable.StateListDrawable();
         android.graphics.drawable.GradientDrawable dn = new android.graphics.drawable.GradientDrawable();
@@ -765,7 +794,7 @@ final class OemConsole extends LinearLayout {
         int l = valid ? s.tempL : -1, r = valid ? s.tempR : -1;
         knobL.set(numeric(l) ? l / 2f : -1, special(l), pw);
         knobR.set(numeric(r) ? r / 2f : -1, special(r), pw);
-        int f = pw ? Math.min(Console.FAN_MAX, s.fan) : 0;
+        int f = pw ? Math.min(FAN_MAX, s.fan) : 0;
         fan.set(f, pw);
         fanLevel.setText(pw && f > 0 ? String.valueOf(f) : "OFF");
         auto.setLit(pw && s.auto);
