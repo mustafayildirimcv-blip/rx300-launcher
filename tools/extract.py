@@ -101,11 +101,18 @@ def fixloop(cls, field, names):
                 if not sym:
                     continue
                 s = sym.group(1)
-                if path.endswith('MainActivity.java'):
+                L0 = open(path).read().split('\n')[ln - 1]
+                if caret < len(L0) and L0[caret] == '.':
+                    # "x.uye" seçimi: üye taşındıysa "x.<alan>.uye" yap
+                    if s in names:
+                        fixes.setdefault((path, ln), set()).add((caret + 1, field + '.'))
+                elif path.endswith('MainActivity.java'):
                     if s in names:
                         fixes.setdefault((path, ln), set()).add((caret, field + '.'))
-                else:
+                elif path.endswith(cls + '.java'):
                     fixes.setdefault((path, ln), set()).add((caret, 'a.'))
+                elif s in names:
+                    fixes.setdefault((path, ln), set()).add((caret, field + '.'))
         if not fixes and not priv:
             print(err[:3000])
             sys.exit(f'{cls}: otomatik düzeltilemedi')

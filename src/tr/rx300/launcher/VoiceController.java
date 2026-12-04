@@ -235,11 +235,11 @@ final class VoiceController {
         switch (c.kind) {
             case GO_HOME:
                 say("Eve rota");
-                a.goTo("ev");
+                a.nav.goTo("ev");
                 return;
             case GO_WORK:
                 say("İşe rota");
-                a.goTo("is");
+                a.nav.goTo("is");
                 return;
             case CARPLAY:
                 startCarPlay();

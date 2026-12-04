@@ -115,9 +115,9 @@ final class HomeOverlays {
         expBtn.setExpanded(!show);
         if (!overlaysUp) {
             panelBox.setVisibility(show ? View.VISIBLE : View.GONE);
-            if (a.freeform()) {
-                a.handler.removeCallbacks(a.mapLaunch);
-                a.handler.postDelayed(a.mapLaunch, 300);
+            if (a.nav.freeform()) {
+                a.handler.removeCallbacks(a.nav.mapLaunch);
+                a.handler.postDelayed(a.nav.mapLaunch, 300);
             }
             return;
         }

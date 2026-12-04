@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
+    final NavLauncher nav = new NavLauncher(this);
     final VoiceController voice = new VoiceController(this);
     final HomeOverlays ov = new HomeOverlays(this);
 
@@ -68,12 +69,12 @@ public class MainActivity extends Activity {
     private TextView speedText;
     private ModeKey defogKey, defrostKey;
     private TextView musicTitle, musicArtist;
-    private View navCard;
+    View navCard;
     private TextView defogBtn, defrostBtn, modeStatus, homeBtn, workBtn;
     private volatile long clockOffset;
-    private android.location.Location lastLoc;
+    android.location.Location lastLoc;
     ClimateMacro macro;
-    private long lastMapLaunch;
+    long lastMapLaunch;
 
     Climate climate;
     private LinearLayout voltRow;
@@ -170,7 +171,7 @@ public class MainActivity extends Activity {
             t.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    goTo(key);
+                    nav.goTo(key);
                 }
             });
             t.setOnLongClickListener(new View.OnLongClickListener() {
@@ -203,19 +204,19 @@ public class MainActivity extends Activity {
         top.addView(rail, rp);
 
         // ---------------- büyük harita yuvası
-        MapSlot nav = new MapSlot(this);
-        navCard = nav;
-        nav.setOnClickListener(new View.OnClickListener() {
+        MapSlot slot = new MapSlot(this);
+        navCard = slot;
+        slot.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (freeform()) embedMap(true);
-                else openNav();
+                if (nav.freeform()) nav.embedMap(true);
+                else nav.openNav();
             }
         });
-        nav.setOnLongClickListener(new View.OnLongClickListener() {
+        slot.setOnLongClickListener(new View.OnLongClickListener() {
             @Override
             public boolean onLongClick(View v) {
-                assignNav();
+                nav.assignNav();
                 return true;
             }
         });
@@ -225,7 +226,7 @@ public class MainActivity extends Activity {
         np.rightMargin = dp(10);
         np.leftMargin = dp(8);
         ov.navHolder = new FrameLayout(this);
-        ov.navHolder.addView(nav, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        ov.navHolder.addView(slot, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         top.addView(ov.navHolder, np);
         outer.addView(top, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -638,8 +639,8 @@ public class MainActivity extends Activity {
             handler.postDelayed(new Runnable() {
                 @Override
                 public void run() {
-                    if (key != null) goTo(key);
-                    else navigateTo(ll, nm == null ? "Hedef" : nm, nm == null ? ll : nm);
+                    if (key != null) nav.goTo(key);
+                    else nav.navigateTo(ll, nm == null ? "Hedef" : nm, nm == null ? ll : nm);
                 }
             }, 400);
         }
@@ -683,7 +684,7 @@ public class MainActivity extends Activity {
         t.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                goTo(key);
+                nav.goTo(key);
             }
         });
         t.setOnLongClickListener(new View.OnLongClickListener() {
@@ -712,116 +713,6 @@ public class MainActivity extends Activity {
         }
         prefs.edit().putString("place_" + key, v).apply();
         Toast.makeText(this, name + " kaydedildi: " + v, Toast.LENGTH_LONG).show();
-    }
-
-    private static final String HOME_ADDR = Places.HOME_ADDR;
-    private static final String WORK_ADDR = Places.WORK_ADDR;
-
-    // koordinatlar Places.java dosyasından
-    private static final String HOME_LL = Places.HOME_LL;
-    private static final String WORK_LL = Places.WORK_LL;
-
-    static final String NAVIT = "org.navitproject.navit";
-
-    /** Harita uygulaması olarak Navit mi kullanılıyor? (seçilmişse ya da seçim yokken kuruluysa) */
-    private boolean useNavit() {
-        boolean navit = getPackageManager().getLaunchIntentForPackage(NAVIT) != null;
-        String p = prefs.getString("navPkg", null);
-        // seçilen uygulama gerçekten kuruluysa onu kullan; değilse kurulu olana düş
-        if (p != null && getPackageManager().getLaunchIntentForPackage(p) != null) return p.equals(NAVIT);
-        if (navit) return true;
-        return false;
-    }
-
-    void goTo(final String key) {
-        if (SpeedActivity.current != null) {
-            // hız sayfası açıksa önce kapat, yoksa harita penceresi onun üstüne biner
-            SpeedActivity.current.finish();
-            handler.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    goTo(key);
-                }
-            }, 600);
-            return;
-        }
-        String name = key.equals("ev") ? "Ev" : "İş";
-        String dest = prefs.getString("place_" + key, key.equals("ev") ? HOME_LL : WORK_LL);
-        navigateTo(dest, name, key.equals("ev") ? HOME_ADDR : WORK_ADDR);
-    }
-
-    /** Koordinata (lat,lon) rota başlat: Navit varsa Navit, yoksa Organic Maps + AutoStart. */
-    void navigateTo(final String dest, final String name, final String addr) {
-        if (SpeedActivity.current != null) {
-            SpeedActivity.current.finish();
-            handler.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    navigateTo(dest, name, addr);
-                }
-            }, 600);
-            return;
-        }
-        if (lastLoc == null) {
-            Drive d = Drive.get(this);
-            if (d.loc != null) lastLoc = d.loc;
-        }
-        String url;
-        try {
-            if (dest == null) {
-                url = "geo:0,0?q=" + java.net.URLEncoder.encode(addr, "UTF-8").replace("+", "%20");
-            } else {
-                // Hedefi işaretle; "Rota" ve "Başlat" düğmelerine AutoStart basar.
-                // (om://route başlangıç noktasıyla açılınca sadece önizleme olur, navigasyon başlamaz.)
-                url = "om://map?v=1&ll=" + dest + "&n=" + java.net.URLEncoder.encode(name, "UTF-8") + "&z=16";
-            }
-        } catch (Exception e) {
-            return;
-        }
-        boolean navit = useNavit();
-        if (navit) url = "google.navigation:q=" + dest; // Navit bu bağlantıyla navigasyonu doğrudan başlatır
-        Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url));
-        String pkg = navit ? NAVIT : null;
-        if (!navit) for (String k : new String[]{"app.organicmaps.web", "app.organicmaps"}) {
-            if (getPackageManager().getLaunchIntentForPackage(k) != null) {
-                pkg = k;
-                break;
-            }
-        }
-        if (pkg != null) i.setPackage(pkg);
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        lastMapLaunch = System.currentTimeMillis();
-        if (!navit) AutoStart.arm();
-        try {
-            if (freeform() && navCard != null && navCard.getWidth() > 0) {
-                int[] xy = new int[2];
-                navCard.getLocationOnScreen(xy);
-                android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
-                o.setLaunchBounds(new android.graphics.Rect(xy[0], xy[1], xy[0] + navCard.getWidth(), xy[1] + navCard.getHeight()));
-                try {
-                    android.app.ActivityOptions.class.getMethod("setLaunchWindowingMode", int.class).invoke(o, 5);
-                } catch (Throwable ignored) {
-                    RxLog.w(ignored);
-                }
-                startActivity(i, o.toBundle());
-            } else {
-                startActivity(i);
-            }
-        } catch (Throwable t) {
-            // ilk tercih açılamadıysa Navit'i dene
-            if (!navit && getPackageManager().getLaunchIntentForPackage(NAVIT) != null) {
-                try {
-                    Intent ni = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("google.navigation:q=" + dest));
-                    ni.setPackage(NAVIT);
-                    ni.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(ni);
-                    return;
-                } catch (Throwable ignored) {
-                    RxLog.w(ignored);
-                }
-            }
-            Toast.makeText(this, "Navigasyon uygulaması açılamadı (Navit ya da Organic Maps kurulu mu?)", Toast.LENGTH_LONG).show();
-        }
     }
 
     private OemConsole.ModeView activeMode;
@@ -929,7 +820,7 @@ public class MainActivity extends Activity {
         r.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                goTo(key);
+                nav.goTo(key);
             }
         });
         r.setOnLongClickListener(new View.OnLongClickListener() {
@@ -1139,47 +1030,6 @@ public class MainActivity extends Activity {
         return t;
     }
 
-    private void openNav() {
-        String p = prefs.getString("navPkg", null);
-        String[] cands = p != null ? new String[]{p} : new String[]{"app.organicmaps", "app.organicmaps.web", "com.mapswithme.maps.pro"};
-        for (String k : cands) {
-            Intent li = getPackageManager().getLaunchIntentForPackage(k);
-            if (li != null) {
-                li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                try {
-                    startActivity(li);
-                    return;
-                } catch (Exception ignored) {
-                    RxLog.w(ignored);
-                }
-            }
-        }
-        Toast.makeText(this, "Organic Maps bulunamadı. Değiştirmek için basılı tutun.", Toast.LENGTH_LONG).show();
-    }
-
-    private void assignNav() {
-        final List<ResolveInfo> apps = Apps.load(this);
-        final CharSequence[] names = new CharSequence[apps.size()];
-        for (int k = 0; k < apps.size(); k++) names[k] = apps.get(k).loadLabel(getPackageManager());
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Navigasyon kartına uygulama seç")
-                .setItems(names, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface d, int w) {
-                        prefs.edit().putString("navPkg", apps.get(w).activityInfo.packageName).putString("navName", names[w].toString()).apply();
-                        recreate();
-                    }
-                })
-                .setNegativeButton("Organic Maps'e dön", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface d, int w) {
-                        prefs.edit().remove("navPkg").remove("navName").apply();
-                        recreate();
-                    }
-                })
-                .show();
-    }
-
     private void setLabel(TextView t, String s) {
         if (t.getCompoundDrawables()[1] == null) t.setText(s.toUpperCase(TR));
     }
@@ -1271,59 +1121,12 @@ public class MainActivity extends Activity {
         handler.post(voltTick);
         startGps();
         Drive.askLocation(this);
-        if (freeform() && System.currentTimeMillis() - lastMapLaunch > 4000) {
-            handler.removeCallbacks(mapLaunch);
-            handler.postDelayed(mapLaunch, 700);
+        if (nav.freeform() && System.currentTimeMillis() - lastMapLaunch > 4000) {
+            handler.removeCallbacks(nav.mapLaunch);
+            handler.postDelayed(nav.mapLaunch, 700);
         }
     }
 
-    final Runnable mapLaunch = new Runnable() {
-        @Override
-        public void run() {
-            embedMap(false);
-        }
-    };
-
-    boolean freeform() {
-        try {
-            return android.provider.Settings.Global.getInt(getContentResolver(), "enable_freeform_support", 0) == 1;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    /** Haritayı navigasyon kartının tam yerinde serbest pencere olarak açar. */
-    private void embedMap(boolean userTap) {
-        if (navCard == null || navCard.getWidth() == 0) return;
-        Intent li = null;
-        String p = prefs.getString("navPkg", null);
-        String[] cands = p != null ? new String[]{p} : new String[]{NAVIT, "app.organicmaps.web", "app.organicmaps", "com.mapswithme.maps.pro"};
-        for (String k : cands) {
-            li = getPackageManager().getLaunchIntentForPackage(k);
-            if (li != null) break;
-        }
-        if (li == null) {
-            if (userTap) openNav();
-            return;
-        }
-        int[] xy = new int[2];
-        navCard.getLocationOnScreen(xy);
-        android.graphics.Rect r = new android.graphics.Rect(xy[0], xy[1], xy[0] + navCard.getWidth(), xy[1] + navCard.getHeight());
-        android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
-        o.setLaunchBounds(r);
-        try {
-            android.app.ActivityOptions.class.getMethod("setLaunchWindowingMode", int.class).invoke(o, 5);
-        } catch (Throwable ignored) {
-            RxLog.w(ignored);
-        }
-        li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        lastMapLaunch = System.currentTimeMillis();
-        try {
-            startActivity(li, o.toBundle());
-        } catch (Throwable t) {
-            if (userTap) openNav();
-        }
-    }
 
     @Override
     protected void onPause() {
