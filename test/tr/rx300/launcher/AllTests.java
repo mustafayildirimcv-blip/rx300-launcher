@@ -5,7 +5,6 @@ public class AllTests {
     public static void main(String[] a) throws Exception {
         long t0 = System.currentTimeMillis();
         VoiceCmdTest.run();
-        NavTurnTest.run();
         CanDecoderTest.run();
         AddressIndexTest.run();
         RoadIndexTest.run();

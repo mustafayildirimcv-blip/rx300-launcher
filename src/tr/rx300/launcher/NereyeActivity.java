@@ -33,7 +33,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** "Nereye?" — çevrimdışı adres araması. Seçilen yer Navit'e (ya da Organic Maps'e) rota olarak gönderilir. */
+/** "Nereye?" — çevrimdışı adres araması. Seçilen yer Organic Maps'e rota olarak gönderilir. */
 public class NereyeActivity extends Activity {
 
     static final String FILE = "adres_oberbayern_v2.bin";

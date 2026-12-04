@@ -67,13 +67,6 @@ public class SpeedActivity extends Activity implements Drive.Listener {
         current = this;
         Drive.get(this).add(this);
         Drive.askLocation(this);
-        NavTurnReceiver.init(this);
-        NavTurn.listener = new NavTurn.Listener() {
-            @Override
-            public void onTurn() {
-                g.postInvalidate();
-            }
-        };
         if (Drive.get(this).noPermission) g.update(Drive.get(this));
         h.post(blink);
     }
@@ -83,7 +76,6 @@ public class SpeedActivity extends Activity implements Drive.Listener {
         super.onPause();
         if (current == this) current = null;
         Drive.get(this).remove(this);
-        NavTurn.listener = null;
         h.removeCallbacks(blink);
     }
 
@@ -96,8 +88,7 @@ public class SpeedActivity extends Activity implements Drive.Listener {
         @Override
         public void run() {
             g.blink = !g.blink;
-            boolean na = NavTurn.active();
-            if (g.over() || na || na != g.navShown) g.invalidate();
+            if (g.over()) g.invalidate();
             h.postDelayed(this, 500);
         }
     };
@@ -319,10 +310,6 @@ public class SpeedActivity extends Activity implements Drive.Listener {
             stat(c, rx, cy - R * 0.38f, "SÜRE", dur);
             stat(c, rx, cy + R * 0.10f, "MESAFE", dist);
 
-            // --- Navit sıradaki dönüş kartı
-            navShown = NavTurn.active();
-            if (navShown) drawTurnCard(c, 24, 24);
-
             // --- sayfa noktaları
             p.setColor(0xFF3A414C);
             c.drawCircle(cx - 10, H - 18, 4, p);
@@ -336,181 +323,6 @@ public class SpeedActivity extends Activity implements Drive.Listener {
             if (v < 0 || v > 300) return String.valueOf(v);
             String t = nums[v];
             return t != null ? t : (nums[v] = String.valueOf(v));
-        }
-
-        private final android.graphics.RectF uo = new android.graphics.RectF();
-        boolean navShown;
-        private final android.graphics.RectF card = new android.graphics.RectF();
-        private final android.graphics.Path ap = new android.graphics.Path();
-
-        private static final int CARD_BG = 0xEB161B24, ARROW = 0xFF8FE9FF;
-
-        /** Koyu cam kart (A): parıltılı ok, ince mesafe, soluk sokak adı. */
-        private void drawTurnCard(Canvas c, float x, float y) {
-            float w = 360, hh = 112;
-            card.set(x + 0.5f, y + 0.5f, x + w - 0.5f, y + hh - 0.5f);
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(CARD_BG);
-            c.drawRoundRect(card, 22, 22, p);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(1);
-            p.setColor(0xFF3C4656);
-            c.drawRoundRect(card, 22, 22, p);
-            // ok + hafif parıltı
-            p.setShadowLayer(10, 0, 0, 0x7A8FE9FF);
-            drawArrow(c, x + 58, y + 56, 76);
-            p.clearShadowLayer();
-            // mesafe: sayı ince ve büyük, birim küçük ve soluk
-            String d = NavTurn.distText().trim();
-            String num = d, unit = "";
-            int sp = d.lastIndexOf(' ');
-            if (sp > 0) {
-                num = d.substring(0, sp);
-                unit = d.substring(sp + 1);
-            }
-            num = num.replace('.', ',');
-            if (NavTurn.kind == NavTurn.Kind.DEST && d.isEmpty()) num = "Varış";
-            float tx = x + 116;
-            p.setStyle(Paint.Style.FILL);
-            p.setTextAlign(Paint.Align.LEFT);
-            p.setTypeface(thin);
-            p.setTextSize(52);
-            p.setColor(0xFFF2F5FA);
-            c.drawText(num, tx, y + 62, p);
-            float nw = p.measureText(num);
-            if (!unit.isEmpty()) {
-                p.setTypeface(light);
-                p.setTextSize(22);
-                p.setColor(OemConsole.DIM);
-                c.drawText(unit, tx + nw + 8, y + 62, p);
-            }
-            if (!street().isEmpty()) {
-                p.setTypeface(med);
-                p.setTextSize(21);
-                p.setColor(0xFFAAB2C0);
-                c.drawText(fit(street(), w - 116 - 18), tx, y + 92, p);
-            }
-        }
-
-        private String street() {
-            return NavTurn.street == null ? "" : NavTurn.street;
-        }
-
-        private String fit(String t, float max) {
-            if (p.measureText(t) <= max) return t;
-            while (t.length() > 1 && p.measureText(t + "…") > max) t = t.substring(0, t.length() - 1);
-            return t + "…";
-        }
-
-        /** Dönüş oku; s = kutu boyu. */
-        private void drawArrow(Canvas c, float cx, float cy, float s) {
-            NavTurn.Kind k = NavTurn.kind;
-            float sg = NavTurn.left ? -1 : 1;
-            float sw = s * 0.10f;
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(sw);
-            p.setStrokeCap(Paint.Cap.ROUND);
-            p.setStrokeJoin(Paint.Join.ROUND);
-            p.setColor(ARROW);
-            float bx = cx, by = cy + s * 0.44f;
-            if (k == NavTurn.Kind.DEST) {
-                p.setStyle(Paint.Style.FILL);
-                c.drawCircle(cx, cy - s * 0.12f, s * 0.24f, p);
-                ap.reset();
-                ap.moveTo(cx - s * 0.2f, cy - s * 0.02f);
-                ap.lineTo(cx + s * 0.2f, cy - s * 0.02f);
-                ap.lineTo(cx, cy + s * 0.42f);
-                ap.close();
-                c.drawPath(ap, p);
-                p.setColor(CARD_BG | 0xFF000000);
-                c.drawCircle(cx, cy - s * 0.12f, s * 0.1f, p);
-                p.setStyle(Paint.Style.FILL);
-                return;
-            }
-            if (k == NavTurn.Kind.UTURN) {
-                float rx = s * 0.17f, x0 = cx - sg * rx;
-                ap.reset();
-                ap.moveTo(cx + sg * rx, by);
-                ap.lineTo(cx + sg * rx, cy - s * 0.1f);
-                android.graphics.RectF o = uo;
-                o.set(cx - rx, cy - s * 0.1f - rx, cx + rx, cy - s * 0.1f + rx);
-                ap.arcTo(o, 0, sg > 0 ? -180 : 180);
-                ap.lineTo(x0, cy + s * 0.1f);
-                c.drawPath(ap, p);
-                head(c, x0, cy + s * 0.2f, 180, s);
-                p.setStyle(Paint.Style.FILL);
-                return;
-            }
-            if (k == NavTurn.Kind.ROUNDABOUT) {
-                float r = s * 0.17f, ry = cy - s * 0.06f;
-                c.drawCircle(cx, ry, r, p);
-                c.drawLine(cx, by, cx, ry + r, p);
-                double a = Math.toRadians(-90 + sg * 45);
-                float ex = cx + (float) Math.cos(a) * r, ey = ry + (float) Math.sin(a) * r;
-                float tx = cx + (float) Math.cos(a) * (r + s * 0.24f), ty = ry + (float) Math.sin(a) * (r + s * 0.24f);
-                c.drawLine(ex, ey, tx, ty, p);
-                head(c, tx, ty, sg * 45, s);
-                p.setStyle(Paint.Style.FILL);
-                return;
-            }
-            float ang;
-            switch (k) {
-                case SLIGHT:
-                case KEEP:
-                case EXIT:
-                    ang = 40;
-                    break;
-                case TURN:
-                    ang = 90;
-                    break;
-                case SHARP:
-                    ang = 135;
-                    break;
-                default:
-                    ang = 0;
-            }
-            ang *= sg;
-            float shift = -sg * (ang == 0 ? 0 : s * 0.12f);
-            boolean sharp = Math.abs(ang) > 100;
-            float jx = bx + shift, jy = sharp ? cy - s * 0.22f : cy + s * 0.02f;
-            float len = s * (sharp ? 0.36f : 0.38f);
-            double a = Math.toRadians(ang - 90);
-            float tx = jx + (float) Math.cos(a) * len, ty = jy + (float) Math.sin(a) * len;
-            if (ang == 0) {
-                ty = cy - s * 0.36f;
-                tx = jx;
-            }
-            ap.reset();
-            ap.moveTo(bx + shift, by);
-            ap.lineTo(jx, jy);
-            ap.lineTo(tx, ty);
-            if (k == NavTurn.Kind.KEEP || k == NavTurn.Kind.EXIT) {
-                // yanında devam eden ana yol, soluk
-                p.setColor(0xFF3E5A66);
-                p.setStrokeWidth(sw * 0.6f);
-                c.drawLine(jx, jy, jx, cy - s * 0.36f, p);
-                p.setColor(ARROW);
-                p.setStrokeWidth(sw);
-            }
-            c.drawPath(ap, p);
-            head(c, tx, ty, ang, s);
-            p.setStyle(Paint.Style.FILL);
-        }
-
-        /** Ok başı; ang: 0 = yukarı, + saat yönü. */
-        private void head(Canvas c, float x, float y, float ang, float s) {
-            p.setStyle(Paint.Style.FILL);
-            double a = Math.toRadians(ang - 90);
-            float L = s * 0.24f, W2 = s * 0.17f;
-            float dx = (float) Math.cos(a), dy = (float) Math.sin(a);
-            float px = -dy, py = dx;
-            ap.reset();
-            ap.moveTo(x + dx * L * 0.55f, y + dy * L * 0.55f);
-            ap.lineTo(x - dx * L * 0.45f + px * W2, y - dy * L * 0.45f + py * W2);
-            ap.lineTo(x - dx * L * 0.45f - px * W2, y - dy * L * 0.45f - py * W2);
-            ap.close();
-            c.drawPath(ap, p);
-            p.setStyle(Paint.Style.STROKE);
         }
 
         private void stat(Canvas c, float x, float y, String label, String val) {

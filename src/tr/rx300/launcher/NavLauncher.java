@@ -48,16 +48,14 @@ final class NavLauncher {
     private static final String HOME_LL = Places.HOME_LL;
     private static final String WORK_LL = Places.WORK_LL;
 
-    static final String NAVIT = "org.navitproject.navit";
+    /** Organic Maps paketleri (tercih sırasıyla). */
+    static final String[] OM = {"app.organicmaps.web", "app.organicmaps", "com.mapswithme.maps.pro"};
 
-    /** Harita uygulaması olarak Navit mi kullanılıyor? (seçilmişse ya da seçim yokken kuruluysa) */
-    private boolean useNavit() {
-        boolean navit = a.getPackageManager().getLaunchIntentForPackage(NAVIT) != null;
+    /** Harita kutusu için aday uygulamalar: elle seçilmiş ve kuruluysa o, yoksa Organic Maps. */
+    private String[] mapCands() {
         String p = a.prefs.getString("navPkg", null);
-        // seçilen uygulama gerçekten kuruluysa onu kullan; değilse kurulu olana düş
-        if (p != null && a.getPackageManager().getLaunchIntentForPackage(p) != null) return p.equals(NAVIT);
-        if (navit) return true;
-        return false;
+        if (p != null && a.getPackageManager().getLaunchIntentForPackage(p) != null) return new String[]{p};
+        return OM;
     }
 
     void goTo(final String key) {
@@ -77,7 +75,7 @@ final class NavLauncher {
         navigateTo(dest, name, key.equals("ev") ? HOME_ADDR : WORK_ADDR);
     }
 
-    /** Koordinata (lat,lon) rota başlat: Navit varsa Navit, yoksa Organic Maps + AutoStart. */
+    /** Koordinata (lat,lon) rota başlat: Organic Maps + AutoStart. */
     void navigateTo(final String dest, final String name, final String addr) {
         if (SpeedActivity.current != null) {
             SpeedActivity.current.finish();
@@ -105,45 +103,28 @@ final class NavLauncher {
         } catch (Exception e) {
             return;
         }
-        boolean navit = useNavit();
-        if (navit) url = "google.navigation:q=" + dest; // Navit bu bağlantıyla navigasyonu doğrudan başlatır
         Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url));
-        String pkg = navit ? NAVIT : null;
-        if (!navit) for (String k : new String[]{"app.organicmaps.web", "app.organicmaps"}) {
+        for (String k : OM) {
             if (a.getPackageManager().getLaunchIntentForPackage(k) != null) {
-                pkg = k;
+                i.setPackage(k);
                 break;
             }
         }
-        if (pkg != null) i.setPackage(pkg);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         a.lastMapLaunch = System.currentTimeMillis();
-        if (!navit) AutoStart.arm();
+        AutoStart.arm();
         try {
             a.startActivity(i, boundsOpts());
         } catch (Throwable t) {
-            // ilk tercih açılamadıysa Navit'i dene
-            if (!navit && a.getPackageManager().getLaunchIntentForPackage(NAVIT) != null) {
-                try {
-                    Intent ni = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("google.navigation:q=" + dest));
-                    ni.setPackage(NAVIT);
-                    ni.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    a.startActivity(ni, boundsOpts());
-                    return;
-                } catch (Throwable ignored) {
-                    RxLog.w(ignored);
-                }
-            }
-            Toast.makeText(a, "Navigasyon uygulaması açılamadı (Navit ya da Organic Maps kurulu mu?)", Toast.LENGTH_LONG).show();
+            RxLog.w(t);
+            Toast.makeText(a, "Organic Maps açılamadı (kurulu ve etkin mi?)", Toast.LENGTH_LONG).show();
         }
     }
 
     void openNav() {
         // Serbest pencere açıksa her zaman kutu sınırlarıyla aç (sınırsız açılış pencereyi bozuk boyutta bırakır)
         if (freeform() && a.navCard != null && a.navCard.getWidth() > 0 && embedMap(false)) return;
-        String p = a.prefs.getString("navPkg", null);
-        String[] cands = p != null ? new String[]{p, NAVIT} : new String[]{NAVIT, "app.organicmaps", "app.organicmaps.web", "com.mapswithme.maps.pro"};
-        for (String k : cands) {
+        for (String k : mapCands()) {
             Intent li = a.getPackageManager().getLaunchIntentForPackage(k);
             if (li != null) {
                 li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -217,9 +198,7 @@ final class NavLauncher {
     boolean embedMap(boolean userTap) {
         if (a.navCard == null || a.navCard.getWidth() == 0) return false;
         Intent li = null;
-        String p = a.prefs.getString("navPkg", null);
-        String[] cands = p != null ? new String[]{p, NAVIT} : new String[]{NAVIT, "app.organicmaps.web", "app.organicmaps", "com.mapswithme.maps.pro"};
-        for (String k : cands) {
+        for (String k : mapCands()) {
             li = a.getPackageManager().getLaunchIntentForPackage(k);
             if (li != null) break;
         }
@@ -237,32 +216,4 @@ final class NavLauncher {
             return false;
         }
     }
-
-    /** Klima paneli Navit penceresinin altını kapatıyorsa kapalı yüksekliği Navit'e bildir (araç görünür alanda kalsın). */
-    void navitPad() {
-        int b = 0;
-        try {
-            if (a.ov.panelShown && a.navCard != null && a.navCard.getHeight() > 0) {
-                int[] xy = new int[2];
-                a.navCard.getLocationOnScreen(xy);
-                android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
-                a.getWindowManager().getDefaultDisplay().getRealMetrics(dm);
-                b = Math.max(0, xy[1] + a.navCard.getHeight() - (dm.heightPixels - a.ov.panelH));
-            }
-        } catch (Throwable t) {
-            RxLog.w(t);
-        }
-        Intent i = new Intent("tr.rx300.NAVIT_PAD");
-        i.setPackage(NAVIT);
-        i.putExtra("b", b);
-        a.sendBroadcast(i);
-    }
-
-    /** Navit yeniden başlayınca güncel boşluğu ister. */
-    final android.content.BroadcastReceiver navitReady = new android.content.BroadcastReceiver() {
-        @Override
-        public void onReceive(android.content.Context c, Intent i) {
-            navitPad();
-        }
-    };
 }

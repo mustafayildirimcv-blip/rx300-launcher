@@ -67,7 +67,7 @@ final class HomeOverlays {
     }
 
     private int btnY(boolean shown) {
-        // kapalıyken Navit'in sol alttaki hız kartının hemen üstünde durur
+        // kapalıyken haritanın sol alttaki hız göstergesinin hemen üstünde durur
         return shown ? panelH + a.dp(Dims.FLOAT_GAP) : a.dp(Dims.EXPAND_Y_HIDDEN);
     }
 
@@ -105,7 +105,7 @@ final class HomeOverlays {
         panelBox.setVisibility(v && panelShown ? View.VISIBLE : View.GONE);
         expBtn.setVisibility(v ? View.VISIBLE : View.GONE);
         if (musBar != null) musBar.setVisibility(v ? View.VISIBLE : View.GONE);
-        if (srchBar != null) srchBar.setVisibility(v && !NavTurn.active() ? View.VISIBLE : View.GONE);
+        if (srchBar != null) srchBar.setVisibility(v ? View.VISIBLE : View.GONE);
     }
 
     void setPanel(boolean show, boolean user) {
@@ -113,7 +113,6 @@ final class HomeOverlays {
         if (show == panelShown) return;
         panelShown = show;
         expBtn.setExpanded(!show);
-        a.nav.navitPad();
         if (!overlaysUp) {
             panelBox.setVisibility(show ? View.VISIBLE : View.GONE);
             if (a.nav.freeform()) {
@@ -249,11 +248,6 @@ final class HomeOverlays {
             if (musBar != null) {
                 android.media.AudioManager am = (android.media.AudioManager) a.getSystemService(a.AUDIO_SERVICE);
                 musBar.setPlaying(am != null && am.isMusicActive());
-            }
-            if (srchBar != null && overlaysUp && expBtn.getVisibility() == View.VISIBLE) {
-                // navigasyon sürerken Navit'in dönüş kartı aynı köşede: çubuğu gizle
-                int want = NavTurn.active() ? View.GONE : View.VISIBLE;
-                if (srchBar.getVisibility() != want) srchBar.setVisibility(want);
             }
             a.handler.postDelayed(this, 1000);
         }

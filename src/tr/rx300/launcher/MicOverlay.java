@@ -12,7 +12,7 @@ import android.view.View;
 import android.view.WindowManager;
 
 /**
- * Sesli komut dinlenirken ekranın tam ortasında mikrofon. Her uygulamanın (Navit, seyir sayfası) üstünde görünür,
+ * Sesli komut dinlenirken ekranın tam ortasında mikrofon. Her uygulamanın (harita, seyir sayfası) üstünde görünür,
  * dokunmayı engellemez. Halka mikrofon ses seviyesiyle büyür: konuştuğunu duyduğu görülür.
  */
 final class MicOverlay {

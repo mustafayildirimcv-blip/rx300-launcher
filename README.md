@@ -4,8 +4,8 @@
 
 ## Özellikler
 - Lexus tarzı sol şerit, CAN üzerinden klima paneli (ekrandan ve direksiyon sesli komut tuşundan)
-- Gömülü harita (Navit ya da Organic Maps, serbest pencere), harita/klima aç-kapa
-- Seyir sayfası: hız göstergesi, çevrimdışı hız limitleri, tünelde otomatik iç hava, Navit dönüş kartı
+- Gömülü harita (Organic Maps, serbest pencere), harita/klima aç-kapa
+- Seyir sayfası: hız göstergesi, çevrimdışı hız limitleri, tünelde otomatik iç hava
 - Çevrimdışı Türkçe sesli komut (Vosk), "Nereye?" çevrimdışı adres araması, müzik kapsülü
 
 ## Derleme
@@ -28,6 +28,5 @@ Ayrıntı: `test/README.md`
 ## Veri dosyaları (repoda yok)
 - `roads.bin`: hız limitleri (tools/ ile OSM'den üretilir)
 - `adres_oberbayern.bin`: adres dizini (`adres/extract.py` + `adres/build.py`)
-- Navit: `navit_patch/` yaması ve navit.xml
 
 Yapılacaklar: `YAPILACAKLAR.md`
