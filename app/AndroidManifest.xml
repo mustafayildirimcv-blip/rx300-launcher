@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="tr.rx300.launcher" android:versionCode="86" android:versionName="86.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="tr.rx300.launcher" android:versionCode="87" android:versionName="87.0">
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
@@ -31,6 +31,7 @@
         <activity android:name=".SpeedActivity" android:launchMode="singleTop" android:excludeFromRecents="true" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|density|uiMode"/>
         <activity android:name=".NereyeActivity" android:excludeFromRecents="true" android:windowSoftInputMode="stateVisible|adjustResize" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|density|uiMode"/>
         <activity android:name=".ParkActivity" android:excludeFromRecents="true" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|density|uiMode"/>
+        <activity android:name=".ParkPopup" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|density|uiMode"/>
         <activity android:name=".AppsActivity" android:excludeFromRecents="true" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|density|uiMode"/>
         <service android:name=".AutoStart" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:label="RX300 otomatik navigasyon başlatma">
             <intent-filter>

@@ -29,7 +29,7 @@ import java.util.Locale;
  * Park yerleri: bulunduğun yere göre en yakından uzağa (P+R, ücretsiz süreli mağaza otoparkı, ücretli otopark).
  * Bir satıra dokununca Organic Maps oraya rota başlatır (Nereye? ile aynı yol: MainActivity "nav_ll").
  */
-public final class ParkActivity extends Activity {
+public class ParkActivity extends Activity {
     private static final int BG = 0xFF0A0C10, CARD = 0xFF161B24, LINE = 0xFF2A313D, TXT = 0xFFF2F5FA, DIM = 0xFF8A93A3;
     static final int C_PR = 0xFF3B82F6, C_PAID = 0xFFEF4444, C_SHOP = 0xFF10B981;
     private static final int MAX_ROWS = 40;
@@ -45,9 +45,18 @@ public final class ParkActivity extends Activity {
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
 
+    /** Sesli "park": ekranın ortasında öncelik sıralı ilk 3 yer (ParkPopup). */
+    boolean popup() {
+        return false;
+    }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        if (popup()) {
+            buildPopup();
+            return;
+        }
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
@@ -112,6 +121,61 @@ public final class ParkActivity extends Activity {
         setContentView(root);
     }
 
+    private void buildPopup() {
+        android.widget.FrameLayout dim = new android.widget.FrameLayout(this);
+        dim.setBackgroundColor(0xB0000000);
+        dim.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                finish();
+            }
+        });
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(22), dp(16), dp(22), dp(20));
+        card.setClickable(true); // karta dokunmak pencereyi kapatmasın
+        GradientDrawable cb = new GradientDrawable();
+        cb.setColor(BG);
+        cb.setCornerRadius(dp(22));
+        cb.setStroke(dp(2), LINE);
+        card.setBackground(cb);
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView t = new TextView(this);
+        t.setText("En yakın park yerleri");
+        t.setTextColor(TXT);
+        t.setTextSize(26);
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView x = chip("✕", false);
+        x.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                finish();
+            }
+        });
+        head.addView(x, new LinearLayout.LayoutParams(dp(64), dp(56)));
+        card.addView(head);
+        status = new TextView(this);
+        status.setTextColor(DIM);
+        status.setTextSize(16);
+        status.setPadding(dp(2), dp(4), 0, dp(4));
+        card.addView(status);
+        list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        card.addView(list);
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(dp(960), -2, Gravity.CENTER);
+        dim.addView(card, lp);
+        setContentView(dim);
+        // dokunulmazsa 30 sn sonra kendiliğinden kapanır
+        ui.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                finish();
+            }
+        }, 30000);
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -163,6 +227,13 @@ public final class ParkActivity extends Activity {
         boolean gps = !Double.isNaN(refLat);
         final double la = gps ? refLat : 48.1374, lo = gps ? refLon : 11.5755; // GPS yoksa Marienplatz
         ArrayList<Object[]> rows = new ArrayList<>();
+        if (popup()) {
+            rows.addAll(ParkData.top(la, lo, 3));
+            status.setText(gps ? "Önce ücretsiz, sonra P+R, sonra ücretli · dokun: rota başlar" : "GPS yok — Münih merkezine göre");
+            list.removeAllViews();
+            for (Object[] r : rows) list.addView(row(r, dist(la, lo, (Double) r[4], (Double) r[5])));
+            return;
+        }
         for (Object[] r : ParkData.ROWS) if (filter < 0 || (Integer) r[0] == filter) rows.add(r);
         Collections.sort(rows, new Comparator<Object[]>() {
             @Override

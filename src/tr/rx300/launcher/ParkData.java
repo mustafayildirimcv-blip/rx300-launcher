@@ -187,6 +187,28 @@ final class ParkData {
         return any;
     }
 
+    /**
+     * Öncelik sırasına göre ilk n yer: önce 10 km içindeki ücretsizler (yakından uzağa), sonra P+R, sonra ücretli;
+     * en sonda 10 km dışındakiler mesafeye göre.
+     */
+    static java.util.List<Object[]> top(final double lat, final double lon, int n) {
+        java.util.ArrayList<Object[]> all = new java.util.ArrayList<>(java.util.Arrays.asList(ROWS));
+        java.util.Collections.sort(all, new java.util.Comparator<Object[]>() {
+            @Override
+            public int compare(Object[] x, Object[] y) {
+                double dx = dist(lat, lon, (Double) x[4], (Double) x[5]), dy = dist(lat, lon, (Double) y[4], (Double) y[5]);
+                int tx = dx <= TIER_MAX_KM ? rank((Integer) x[0]) : 9, ty = dy <= TIER_MAX_KM ? rank((Integer) y[0]) : 9;
+                return tx != ty ? Integer.compare(tx, ty) : Double.compare(dx, dy);
+            }
+        });
+        return all.subList(0, Math.min(n, all.size()));
+    }
+
+    private static int rank(int type) {
+        for (int i = 0; i < PRIORITY.length; i++) if (PRIORITY[i] == type) return i;
+        return PRIORITY.length;
+    }
+
     /** İki nokta arası kuş uçuşu mesafe (km). */
     static double dist(double la1, double lo1, double la2, double lo2) {
         double r = 6371, dLa = Math.toRadians(la2 - la1), dLo = Math.toRadians(lo2 - lo1);

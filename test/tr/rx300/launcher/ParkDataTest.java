@@ -19,6 +19,18 @@ final class ParkDataTest {
         double d = ParkData.dist(48.1374, 11.5755, 48.1390, 11.5660);
         Check.ok("park: mesafe hesabı (" + d + ")", d > 0.5 && d < 0.9);
 
+        // ilk 3: Oberschleißheim'da üçü de ücretsiz, yakından uzağa; ilki best() ile aynı
+        java.util.List<Object[]> t3 = ParkData.top(48.2546, 11.5542, 3);
+        Check.eq("park ilk3: 3 sonuç", t3.size(), 3);
+        Check.ok("park ilk3: ilki best() ile aynı", t3.get(0) == ParkData.best(48.2546, 11.5542));
+        boolean sorted = true;
+        for (int i = 1; i < 3; i++) {
+            double a = ParkData.dist(48.2546, 11.5542, (Double) t3.get(i - 1)[4], (Double) t3.get(i - 1)[5]);
+            double b = ParkData.dist(48.2546, 11.5542, (Double) t3.get(i)[4], (Double) t3.get(i)[5]);
+            if ((Integer) t3.get(i)[0] == (Integer) t3.get(i - 1)[0] && b < a) sorted = false;
+        }
+        Check.ok("park ilk3: aynı türde yakından uzağa", sorted);
+
         // veri bütünlüğü: her satırda tür, ad, adres, kural, enlem, boylam; koordinatlar Münih bölgesinde
         int bad = 0;
         for (Object[] x : ParkData.ROWS) {

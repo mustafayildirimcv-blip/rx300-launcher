@@ -382,23 +382,10 @@ final class VoiceController {
                 say("En yakın radar " + dist + where + lim + (d.radarOn() ? "" : ". Radar uyarısı kapalı"));
                 return;
             }
-            case PARK: {
-                android.location.Location me = Drive.get(a).loc;
-                if (me == null || System.currentTimeMillis() - me.getTime() > 30 * 60000L) me = a.lastLoc;
-                if (me == null) {
-                    say("Konum yok, park listesini açıyorum");
-                    a.startActivity(new Intent(a, ParkActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                    return;
-                }
-                Object[] r = ParkData.best(me.getLatitude(), me.getLongitude());
-                double km = ParkActivity.dist(me.getLatitude(), me.getLongitude(), (Double) r[4], (Double) r[5]);
-                int t = (Integer) r[0];
-                String kind = t == ParkData.SHOP ? "Ücretsiz park" : t == ParkData.PR ? "P artı R" : "Ücretli otopark";
-                String d = km < 1 ? Math.round(km * 1000) + " metre" : String.format(java.util.Locale.GERMANY, "%.1f kilometre", km);
-                say(kind + ": " + r[1] + ", " + d);
-                a.nav.navigateTo(String.format(java.util.Locale.US, "%.6f,%.6f", (Double) r[4], (Double) r[5]), (String) r[1], (String) r[2]);
+            case PARK:
+                say("En yakın park yerleri");
+                a.startActivity(new Intent(a, ParkPopup.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 return;
-            }
             case SPEED_PAGE:
                 say("Sürüş modu");
                 if (SpeedActivity.current == null) a.openSpeed();
