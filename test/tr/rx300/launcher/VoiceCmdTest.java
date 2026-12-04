@@ -82,5 +82,9 @@ final class VoiceCmdTest {
         k("", null);
         k("merhaba", null);
         Check.eq("null girdi", VoiceCmd.parse(null), null);
+        Check.eq("ses: benzin", VoiceCmd.parse("benzin").kind, VoiceCmd.Kind.FUEL);
+        Check.eq("ses: en yakın benzinlik", VoiceCmd.parse("en yakın benzinlik").kind, VoiceCmd.Kind.FUEL);
+        Check.eq("ses: yakıt", VoiceCmd.parse("yakıt").kind, VoiceCmd.Kind.FUEL);
+        Check.eq("ses: park hâlâ park", VoiceCmd.parse("park").kind, VoiceCmd.Kind.PARK);
     }
 }

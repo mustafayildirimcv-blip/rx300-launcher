@@ -11,6 +11,7 @@ public class AllTests {
         ParkDataTest.run();
         MapDataTest.run();
         RouteTest.run();
+        FuelDataTest.run();
         System.out.println();
         System.out.println(String.format("SONUÇ: %d geçti, %d hata, %d atlandı (%d ms)", Check.pass, Check.fail, Check.skip, System.currentTimeMillis() - t0));
         System.exit(Check.fail == 0 ? 0 : 1);

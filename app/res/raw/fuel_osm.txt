@@ -1,0 +1,480 @@
+# Benzin istasyonları, OSM (© OpenStreetMap katkıcıları, ODbL). ad	marka	adres	24saat	lat	lon
+Autohaus Zens		Tölzer Straße 35, Lenggries	0	47.687839	11.572954
+Aral	Aral	Münchner Straße 43, Bad Wiessee	0	47.717836	11.718983
+Agip	Agip	Kocheler Straße 11, Bichl	0	47.718038	11.413301
+BX SB-TANK	Autohaus Feher		0	47.736894	11.859825
+Freie Tankstelle Bad Heilbrunn		Kocheler Straße 26, Bad Heilbrunn	0	47.741399	11.452807
+Agip	Agip		0	47.744929	11.737901
+Agip	Agip	Schlierseer Straße 9, Hausham	0	47.746372	11.844321
+Shell	Shell	Tölzer Straße 23, Bad Heilbrunn	0	47.746583	11.464511
+Total Lenggrieser Str.	TotalEnergies		0	47.747794	11.565465
+Freie Tankstelle Clemens Maier	Freie Tankstelle		0	47.748038	11.384345
+Jet	JET	Lenggrieser Straße 48, Bad Tölz	0	47.750930	11.562309
+Agip	Agip	Lenggrieser Straße 46, Bad Tölz	0	47.753063	11.561210
+pur. einfach tanken	Independent	Ludwigstraße 36, Bad Tölz	0	47.759281	11.541459
+Aral	Aral	Sachsenkamer Straße 23, Bad Tölz	0	47.759678	11.573295
+Agip	Agip	Rathausstraße 1, Hausham	0	47.760149	11.827865
+Shell	Shell	Seeshaupter Straße 46, Penzberg	0	47.764350	11.362498
+Stang Spedition & Logistik			0	47.768805	11.724761
+AlpinOil			0	47.769044	11.679550
+ESSO Tankstelle	Esso	Straß 2, Miesbach	0	47.782664	11.834367
+Freie Tankstelle Greil	Robert Greil	Seeshaupter Straße 10, Iffeldorf	0	47.785986	11.328166
+Auto Killer GmbH	SB-Tanken		0	47.788186	11.845047
+Freie Tankstelle	Freie Tankstelle		0	47.788948	11.843138
+Shell	Shell		0	47.789178	11.837449
+SB-Tank	Independent		1	47.798095	11.973085
+Eni	Eni		0	47.816208	11.712996
+Freie Tankstelle Oliv			1	47.818415	11.482813
+Jet Seeshaupt	Jet		0	47.826316	11.297633
+ENI Service Station	Eni	Wendling 14, Irschenberg	1	47.826737	11.898257
+Shell	Shell	Wendling 12, Irschenberg	1	47.828853	11.905724
+Krenn Tank & Shop			0	47.831776	11.478792
+Esso	Esso		0	47.831900	11.146047
+Pinoil	Pinoil		0	47.835712	11.143847
+Jet	JET	Pütrichstraße 22, Weilheim in Oberbayern	0	47.842047	11.146525
+Kaufland		Kaltenmoserstraße 28, Weilheim in Oberbayern	0	47.842951	11.148888
+Esso	Esso	Rosenheim	1	47.843277	12.082227
+Mineralöl Harrer GmbH		Am Öferl 7, Weilheim in Oberbayern	0	47.843352	11.140438
+Eni	Eni	Pütrichstraße 29, Weilheim in Oberbayern	0	47.843431	11.146957
+Tankstelle Kaufland	Kaufland	Äußere Münchener Straße 100, Rosenheim	0	47.848193	12.091832
+HEM	HEM		0	47.849009	12.077448
+Aral	Aral	Rosenheimer Straße 30a, Kolbermoor	0	47.849682	12.067586
+Aral	Aral	Aiblinger Au 52a, Kolbermoor	1	47.850630	12.016957
+Erdgastankstelle		Weilheim in Oberbayern	1	47.852218	11.143346
+ESSO Geretsried	Esso	Sudetenstraße 67, Geretsried	0	47.853607	11.494913
+Shell	Shell	Rosenheimer Straße 68, Bad Aibling	0	47.855753	12.015566
+Aral	Aral		1	47.863964	11.795651
+BK	BK	Münchner Straße 29, Bad Aibling	0	47.866101	12.003171
+Shell	Shell	75, Holzkirchen	0	47.871813	11.717195
+Jet	JET	Ebersberger Straße 104, Rosenheim	0	47.873224	12.111217
+Shell	Shell	Westerndorfer Straße 70, Rosenheim	0	47.875147	12.111281
+Aral	Aral	Miesbacher Straße 33, Holzkirchen	1	47.875700	11.710178
+Hilger Mineralöl GmbH	Hilger Mineralöl GmbH		0	47.875951	11.935951
+Freie Tankstelle	Freie Tankstelle	Böhmerwaldstraße 23, Geretsried	0	47.876378	11.470301
+Aral	Aral	Elbestraße 23, Geretsried	0	47.880478	11.460870
+Aral	Aral	Wimmerweg 3, Bruckmühl	0	47.881102	11.917294
+Esso	Esso	Albert-Mayer-Straße 22, Bruckmühl	1	47.882023	11.933075
+BK	Heidelinde Kastl	Sonnenwiechser Straße 43, Bruckmühl	1	47.883665	11.927109
+Tyczka GmbH	Tyczka GmbH	Blumenstraße 5, Geretsried	0	47.883780	11.458987
+Esso	Esso	Maitz 3, Holzkirchen	1	47.888389	11.684734
+Shell Holzkirchen-Nord	Shell		1	47.891731	11.731784
+Esso	OMV	4a, Pähl	0	47.894310	11.186673
+BaderMainzl	BaderMainzl		1	47.900853	11.428216
+Freie Tankstelle	Freie Tankstelle		0	47.904095	11.425835
+Shell	Shell	Hauptstraße 9, Tutzing	0	47.905048	11.276143
+HOLZKIRCHEN SÜD	Eni	Schmiedstraße 16, Holzkirchen	1	47.907286	11.717180
+Avia	Avia		0	47.908225	11.675985
+Shell	Shell	Königsdorfer Straße 47, Wolfratshausen	0	47.908316	11.428217
+Esso	Esso	Königsdorfer Straße 24, Wolfratshausen	0	47.910070	11.421517
+Esso	Esso	Münchener Straße 20, Feldkirchen-Westerham	0	47.910381	11.839899
+Aral	Aral	Sauerlacher Straße 64, Wolfratshausen	0	47.913679	11.432276
+Tankstelle Huber Egling			0	47.924151	11.509134
+Tankstelle Höhenrain Ost	Shell	A95 Höhenrain Ost, Berg	1	47.926183	11.403007
+Tankstelle Höhenrain West	Agip Eni	A95 Höhenrain West, Berg	1	47.928558	11.402066
+pur tanken		Gewerbering 8a, Egling	1	47.930641	11.501278
+Hirschauer	Independent		0	47.940875	11.105031
+Aurohaus Schürer	Independent	Johannisstraße 30, Dießen am Ammersee	0	47.945683	11.104417
+Autohaus Horn			0	47.946826	11.289329
+BayWa			0	47.950563	11.968226
+AVIA	Avia		0	47.954428	11.438598
+Tankstelle Eierstock	Independent	Glonner Straße 25, Baiern	1	47.954519	11.915084
+Aral Tankstelle Hans Sedlmeier	Aral	Lachener Straße 56, Dießen am Ammersee	0	47.957868	11.102297
+Esso	Esso	Perchastraße 10, Berg	0	47.967750	11.357510
+Tankhof Sauerlach		Ludwig-Bölkow-Straße 1, Sauerlach	1	47.971748	11.664361
+Aral	Aral	Münchener Straße 13, Sauerlach	0	47.973805	11.653506
+Esso	Esso	Auseestraße 4, Rott am Inn	0	47.978761	12.138759
+Freie Tankstelle Hans Ritz	Hans Ritz GmbH		0	47.984346	11.717382
+Raiffeisen Tankstelle			1	47.986254	12.003319
+H. Maußen GmbH & Co. KG	Freie Tankstelle	Rosenheimer Straße 58, Griesstätt	1	47.987542	12.178516
+AVIA	Avia		0	47.987800	11.863025
+Gartner			0	47.988704	11.874460
+Shell	Shell	Münchner Straße 60, Schäftlarn	0	47.991947	11.459616
+Esso	Esso	Mühlfelder Straße 44, Herrsching am Ammersee	0	47.993463	11.173031
+Allguth TotalEnergies	TotalEnergies	Münchner Straße 16	0	48.001213	11.349854
+Esso	Esso	Münchner Straße 14, Starnberg	0	48.002056	11.348615
+Aral	Aral		0	48.002389	11.182038
+Shell	Shell	Münchner Straße 5, Starnberg	0	48.002526	11.344584
+Allguth	Allguth	Leutstettener Straße 17, Starnberg	0	48.005287	11.349701
+Tankhof Lengenfeld			0	48.010667	10.927910
+ARAL	Aral		0	48.019821	11.709791
+BK	BK Benzin Kontor AG	Münchener Straße 12, Oberpframmern	1	48.023217	11.810872
+SB Tanken			0	48.023750	11.081863
+Aral	Aral		0	48.027896	11.085749
+Schuster	Freie Tankstelle	Münchner Straße 31, Oberhaching	0	48.029641	11.601309
+Avia	Avia	Raiffeisenallee 7, Oberhaching	1	48.032530	11.584550
+Gas & More		Eugen-Sänger-Ring 9, Brunnthal	0	48.039319	11.664710
+Printz-Gas		Eduard-Buchner-Straße 36, Hohenbrunn	0	48.040341	11.715828
+Bavaria Petrol		Eugen-Sänger-Ring 1, Brunnthal	0	48.043055	11.664750
+AGIP	Agip	Südliche Münchner Straße 24a, Grünwald	0	48.044789	11.528362
+Günstig Tanken	Önecker	Wolfratshauser Straße 110, Pullach im Isartal	0	48.046254	11.505676
+Freie Tankstelle Singer	Freie Tankstelle	Rotter Straße 32, Grafing bei München	0	48.046518	11.973970
+Shell	Shell	Südliche Münchner Straße 27, Grünwald	0	48.046872	11.529769
+Avia	Avia	Münchener Straße 30, Grafing bei München	0	48.048624	11.966734
+Aral	Aral		1	48.049377	11.965816
+Agip	Agip		0	48.052876	11.606494
+BayWa Tankstelle	Freie Tankstelle		0	48.054709	11.087947
+E-Center Tankstelle	Freie Tankstelle	Am Aussichtsturm 3, Wasserburg am Inn	0	48.055892	12.235689
+Bavaria Petrol	Independent	Grünwalder Weg 42, Unterhaching	0	48.056913	11.599563
+BK	Benzin Kontor		0	48.057442	12.228877
+Zeislmeier	Z-Tankstelle		0	48.057871	12.232131
+Shell	Shell		1	48.060275	11.664876
+Avanti	Avanti	Staudhamer Feld 3, Wasserburg am Inn	1	48.060290	12.173943
+Aral	Aral		0	48.061209	12.209635
+Esso	Esso	Rosenheimer Landstraße 73, Ottobrunn	0	48.061225	11.664237
+Bavaria Petrol	Bavaria Petrol	Unterhachinger Straße 28, Ottobrunn	0	48.063117	11.652060
+Gruber		Rosenheimer Landstraße 50, Ottobrunn	1	48.063597	11.661796
+Auto-Service Wörthsee		Seestraße 53, Wörthsee	0	48.066997	11.201805
+Aral	Aral	Münchener Straße 42, Gauting	0	48.067914	11.387243
+Sprint	Sprint	Rosenheimer Landstraße 26, Ottobrunn	0	48.068507	11.657946
+Agip	Agip	Münchener Straße 54, Gauting	0	48.068748	11.388514
+SB-Station Bonfert	SB	Schwiftinger Straße 2, Penzing	0	48.071286	10.924174
+Aral	Aral	An der Westumgehung 1, Ottobrunn	1	48.072153	11.651717
+Eni	Eni		0	48.074154	11.604066
+Avia	Avia	Hauptstraße 84, Neubiberg	0	48.074518	11.677415
+BK	BK Benzin-Kontor AG	Hauptstraße 39, Weßling	0	48.075482	11.249453
+Agip	Agip	Wolfratshauser Straße 232	0	48.075710	11.523179
+Esso	Esso		0	48.075820	11.961972
+Auto Gleiser			0	48.076794	11.115643
+Elan	Elan		1	48.077729	11.601071
+Eni	Eni	Herterichstraße 111, München	0	48.078705	11.504515
+Jet	JET	Münchner Straße 1B, Pfaffing	0	48.079884	12.095354
+JET	JET	Hauptstraße 45, Kirchseeon	0	48.081851	11.858660
+Drivers Inn			1	48.081856	11.691634
+Eni	Eni Deutschland GmbH	Albert-Schweitzer-Straße 68, Unterhaching	0	48.082543	11.602428
+Esso	Esso	Münchner Straße 13, Zorneding	0	48.083041	11.822200
+Avia	Avia	Hauptstraße 19, Steinhöring	1	48.083399	12.059878
+Shell	Shell	Liesl-Karlstadt-Straße 25, München	0	48.084480	11.490665
+Eni	Eni	Neurieder Straße 18, München	1	48.087483	11.484215
+JET	JET	Brucker Straße 32a, Inning am Ammersee	0	48.088093	11.151345
+Aral	Aral	Brucker Straße 34a, Inning am Ammersee	1	48.088761	11.151132
+Aral	Aral	Forstenrieder Straße 28, Neuried	0	48.091270	11.468829
+Jet	JET	Gautinger Straße 59, Krailling	0	48.093461	11.411352
+Allguth	Allguth	Landsberger Straße 90, Gilching	1	48.094282	11.282895
+Aral	Aral	Wasserburger Landstraße 3, Vaterstetten	1	48.096262	11.771406
+ARAL	Aral	Grünwalder Straße 175c, München	1	48.096625	11.564343
+Energie Südbayern Erdgas	Energie Südbayern	Am Forst 2, Ebersberg	0	48.096644	11.961891
+Shell	Shell	Im Keferloh 6, Grasbrunn	0	48.096654	11.729285
+Allguth		Boschetsrieder Straße 139, München	0	48.097760	11.511941
+ARAL	Aral		1	48.098513	11.518651
+Agip	Agip	Boschetsrieder Straße 162, München	0	48.098971	11.507082
+Tankstelle			0	48.099534	11.366650
+Tankstelle			0	48.100836	11.367404
+Tankstelle			0	48.101633	11.367273
+HEM	HEM	Grünwalder Straße 112	0	48.101724	11.566832
+Eni	Agip	Bahnhofstraße 1, Planegg	0	48.101918	11.425970
+Esso	Esso	Ottobrunner Straße 116, München	1	48.102680	11.625419
+Bavaria Petrol	Bavaria Petrol	Zielstattstraße 8a, München	0	48.103237	11.533457
+Shell	Shell		0	48.105686	11.305083
+Jet	JET	Karl-Marx-Ring 48, München	0	48.107511	11.657666
+Aral	Aral		1	48.107548	11.579353
+Aral	Aral	Münchener Straße 16, Haar	1	48.108571	11.722429
+Tankstelle			0	48.108699	11.082507
+Eichele		Zehntfeldstraße 219, München	0	48.108781	11.663488
+Agip	Agip	Quiddestraße 31, München	0	48.108888	11.640069
+Allguth		Chiemgaustraße 185, München	1	48.109327	11.608269
+Südtreibstoff			0	48.110351	11.567817
+Esso	Esso	Wasserburger Landstraße 292, München	0	48.110591	11.714078
+HEM	HEM	Wasserburger Landstraße 285, München	0	48.111262	11.713051
+Avia	Avia	Bahnhofstraße 105, Geltendorf	1	48.111680	11.036072
+Aral	Aral		1	48.112231	11.539219
+Esso	Esso	Heinrich-Wieland-Straße 97, München	1	48.112842	11.648009
+Avia	Avia	Innsbrucker Ring 153, München	1	48.113757	11.617128
+Bavaria Petrol		Zehentbauernstraße 7, München	0	48.114254	11.576296
+H. Maußen	H. Maußen	Gewerbegebiet 7, Soyen	0	48.114658	12.212130
+Shell	Shell	Innsbrucker Ring 142, München	1	48.114900	11.617177
+Esso	Esso		1	48.114906	11.480560
+Esso	Esso	Waldwiesenstraße 39, München	0	48.117411	11.478102
+Jet	JET		0	48.117445	11.502819
+Aral	Aral	Pasinger Straße 50, Gräfelfing	0	48.117896	11.442473
+Tankstelle			0	48.118158	11.606611
+SWM Bio-CNG Tankstelle	SWM	Schäftlarnstraße 1, München	1	48.118265	11.558511
+Aral	Aral	Heinrich-Wieland-Straße 2, München	1	48.118347	11.631012
+Aral	Aral		0	48.118828	11.478303
+Aral	Aral		1	48.119272	11.607843
+Aral	Aral		0	48.119667	11.677718
+Allguth	Allguth		0	48.119699	11.502868
+Allguth	Allguth	Fürstenrieder Straße 210, München	0	48.120705	11.502111
+Aral - Center	Aral	Garmischer Straße 197, München	1	48.121208	11.519079
+Allguth	ALLGUTH		0	48.121935	11.664010
+eni	eni	Implerstraße 21, München	0	48.122021	11.548858
+V-Markt			0	48.122160	11.597979
+Freie Tankstelle Neeb	Freie Tankstelle	Lochhamer Schlag 13, Gräfelfing	1	48.122285	11.451218
+Agip	Agip	An der A99, Vaterstetten	1	48.122931	11.759739
+Esso	Esso	Innsbrucker Ring 52, München	1	48.123485	11.620402
+Esso	Esso	Auerfeldstraße 21, München	0	48.123719	11.595395
+ARAL	Aral	Kapuzinerstraße 44, München	0	48.123844	11.564823
+Shell	Shell		1	48.124432	11.757697
+Shell	Shell		1	48.125313	11.648457
+Hamberger	Tanksteller Hamberger Großmarkt GmbH	Friedenstraße 16, München	1	48.126458	11.606826
+Aral	Aral		1	48.126837	11.521967
+Jet	JET	Truderinger Straße 186, München	0	48.128115	11.653888
+Allguth		Obere Bahnhofstraße 58, Germering	0	48.129840	11.359621
+Esso	Esso		1	48.130051	11.589277
+Aral	Aral	Berg-am-Laim-Straße 60, München	1	48.130471	11.617438
+JET	JET	Fürstenrieder Straße 98, München	0	48.131630	11.502482
+BK	BK		0	48.133113	11.580936
+Shell	Shell	Fürstenrieder Straße 80, München	1	48.133957	11.502426
+Esso	Esso	Westendstraße 183, München	1	48.134257	11.523381
+Shell	Shell		0	48.134519	11.609882
+Agip	Agip	Josephspitalstraße 12, München	0	48.136692	11.566242
+Totalenergies ALLGUTH GmbH	TotalEnergies		1	48.136763	11.390937
+Esso	Esso	Einsteinstraße 168, München	1	48.137168	11.621422
+Aral	Aral	Otto-Perutz-Straße 1, München	0	48.137861	11.711655
+Aral	Aral	Gilchinger Straße 31, Alling	0	48.137951	11.299559
+BK Access		Augsburger Straße 13, Germering	0	48.139544	11.360134
+Aral	Aral		0	48.140525	11.683960
+Sprint	Sprint		0	48.140529	11.679920
+Häusler Automobil GmbH &...		Otto-Lilienthal-Ring 34, Feldkirchen	0	48.140734	11.739688
+Agip	Agip	Lise-Meitner-Straße 2, Germering	0	48.141041	11.368972
+Bavaria Petrol	BAVARIA petrol GmbH & Co. KG	Bodenseestraße 317, München	0	48.141060	11.413901
+Jet	JET	Landsberger Straße 184, München	1	48.141169	11.522184
+Allguth	Gabriele Schütz	Bodenseestraße 231, München	0	48.142590	11.425087
+Kloiber			0	48.144138	11.705858
+Jet	JET	Münchner Straße 23, Feldkirchen	0	48.144831	11.725857
+AVIA	Avia	Friedrich-Eckart-Straße 39, München	0	48.144909	11.639475
+Aral	Aral		0	48.144960	11.478767
+star	star	Landsberger Straße 447, München	0	48.145225	11.472465
+Mr. Wash	Mr. Wash	Landsberger Straße 424, München	0	48.145634	11.476539
+Shell	Shell		0	48.145714	11.727694
+Aral	Aral		0	48.145825	11.616315
+Shell	Shell	Bodenseestraße 40, München	1	48.146895	11.451456
+Esso	Esso	Hohenlindner Straße 34, Feldkirchen	0	48.147207	11.736474
+Total	TotalEnergies	Gruber Straße 14, Vaterstetten	1	48.147825	11.788240
+Reitmayr			1	48.147949	11.345066
+Esso	Esso	Lortzingstraße 20, München	0	48.148865	11.455065
+Shell	Shell	Wilhelm-Hale-Straße 53b	0	48.148959	11.519970
+Agip	Agip	Türkenfelder Straße 2	0	48.149161	11.072867
+Shell	Shell		0	48.149363	11.548010
+Esso	Esso	Münchener Straße 11, Anzing	0	48.151211	11.851106
+Esso	Esso	Arnulfstraße 279, München	0	48.152431	11.514444
+Jet	JET	Wotanstraße 85, München	0	48.152772	11.507182
+Mineralölhandel Süßmeier GmbH	Heizöl Süßmeier	Eismerszeller Straße 7, Moorenweis	0	48.153565	11.074721
+Avia Express	Avia	Haager Straße 20, Maitenbeth	1	48.153682	12.092077
+Esso	Esso	Cosimastraße 10, München	0	48.155687	11.630087
+Total	TotalEnergies	Josef-Neumeier-Straße 1, Hohenlinden	1	48.155752	11.986572
+Allguth Tankstelle	Allguth	Hauptstraße 24, Hohenlinden	0	48.155866	11.998972
+Total	Total	Leonrodstraße 48, München	0	48.157297	11.544167
+Aral	Aral	Freischützstraße 4, München	0	48.157533	11.642324
+Aral	Aral		0	48.157609	11.528389
+Shell	Shell	Eichenauer Straße 35, Puchheim	1	48.158054	11.334639
+Agip	Agip	10, Maitenbeth	0	48.158517	12.104318
+Esso	Esso	Gewerbepark 6, Anzing	1	48.159632	11.854051
+Shell	Shell	Menzinger Straße 10, München	0	48.160076	11.511803
+Avia	Avia		0	48.160318	11.620817
+Aral	Aral	Schwere-Reiter-Straße 26b	1	48.160977	11.559565
+Shell	Shell		0	48.161122	11.556489
+Esso	Esso	Effnerstraße 130, München	0	48.162773	11.624456
+Esso	Esso	Münchener Straße 41, Haag in Oberbayern	1	48.163301	12.172101
+Aral	Aral	Landshuter Allee 163, München	1	48.163549	11.537242
+Eni	Eni	Verdistraße 141, München	0	48.164391	11.459325
+BAVARIA Petrol	BAVARIA petrol	Amalienburgstraße 20, München	1	48.164394	11.488594
+Esso	Esso	Verdistraße 68, München	0	48.164865	11.471906
+Shell	Shell	Verdistraße 96, München	0	48.164956	11.467303
+Total	Total	Am Schachenfeld 1, Haag in Oberbayern	1	48.164984	12.163500
+Jet	JET	Verdistraße 142, München	0	48.165008	11.459450
+Eni	Eni	Eichendorffstraße 20, Aschheim	1	48.165619	11.731370
+Avia	Avia		0	48.166007	11.590025
+Agip	Agip	Oberföhringer Straße 178, München	0	48.167991	11.624732
+Shell	Shell	Leopoldstraße 140, München	1	48.168575	11.586661
+Esso	Esso	Gruber Straße 80, Poing	1	48.168669	11.792112
+Hörndl	Indipend.		0	48.171152	11.920408
+Shell	Shell	Ungererstraße 65, München	0	48.171251	11.594686
+Shell	Shell	Erdinger Straße 6, Aschheim	0	48.171368	11.719456
+Esso	Esso	Allacher Straße 20, München	0	48.171749	11.507054
+AEZ-Tankstelle	Bueno Born	Heimstättenstraße 44, Fürstenfeldbruck	0	48.174484	11.233135
+Esso	Esso	Florianstraße 31, Kirchheim bei München	1	48.175711	11.764065
+Allguth	ALLGUTH	Georg-Brauchle-Ring 30, München	1	48.176520	11.535555
+Orlen	Orlen	Münchner Straße 30, Fürstenfeldbruck	1	48.176557	11.260006
+Super Wash 2000	Amberger e.K.	Allacher Straße 78, München	0	48.177255	11.497022
+Aral	Aral	Schenkendorfstraße 15, München	1	48.177327	11.589407
+Aral	Aral		1	48.177505	11.227419
+Agip	Agip		0	48.177729	11.467382
+TotalEnergies	TotalEnergies	Petuelring 92, München	0	48.178170	11.571953
+Jet	JET		0	48.178448	11.517275
+Aral	Aral	Lochhausener Straße 229, München	1	48.178542	11.405147
+Aral	Aral	Schleißheimer Straße 257, München	0	48.178695	11.567101
+Allguth		Von-Kahr-Straße 1	0	48.178852	11.486918
+Allguth	Allguth	Dieselstraße 100, Unterföhring	1	48.180387	11.654527
+Süd-Treibstoff			0	48.180738	11.460888
+Total	Total	Lerchenauer Straße 75, München	0	48.182237	11.553924
+Tankstelle			0	48.183197	10.975298
+Agip	Agip	Dachauer Straße 469, München	0	48.184427	11.505289
+Avia	Avia	Ebersberger Straße 46	0	48.185181	11.869069
+Total	Total		0	48.186110	11.384082
+Shell	Shell	Moosacher Straße 25	1	48.186490	11.561217
+Total	Total	Hauptstraße 40, Forstern	1	48.186603	11.975357
+CNG Erdgastankstelle	Autohaus Rasch	Starenweg 4, Fürstenfeldbruck	0	48.186700	11.245366
+Shell	Shell	Augsburger Straße 42, Fürstenfeldbruck	1	48.186806	11.246719
+Jet	JET	Frankfurter Ring 243, München	1	48.186864	11.606455
+Total	TotalEnergies	Moosacher Straße 36, München	0	48.186905	11.556141
+Avia	Achim Heinrich	Triebstraße 35a, München	0	48.187281	11.535247
+TotalEnergies	TotalEnergies		0	48.187563	11.530800
+Shell	Shell	Frankfurter Ring 87, München	1	48.188025	11.580673
+Gruber			0	48.188315	11.778714
+Total	Total	Poinger Straße 2, Markt Schwaben	1	48.190201	11.848283
+Avia	Avia	Münchner Straße 62, Unterföhring	0	48.190390	11.639156
+Esso	Esso	Freisinger Landstraße 9, München	1	48.191035	11.618131
+Esso	Esso		0	48.191093	11.620307
+V-Markt	Independent	Maria-Probst-Straße 6, München	0	48.191102	11.585970
+Total	Total	Detmoldstraße 1, München	1	48.192356	11.564641
+Shell	Shell		0	48.192404	11.373518
+Allguth	Allguth		0	48.192436	11.499804
+Bavaria Petrol	Aral		1	48.192923	11.583572
+Aral	Aral	Erdinger Straße 25, Markt Schwaben	0	48.193499	11.872059
+Esso	Esso	Schloßstraße 161a, Olching	0	48.198255	11.301411
+Tankstelle Prestle	freie Tankstelle	Sonnenstraße 4-6, Prittriching	0	48.198675	10.927962
+Q1	Q1	Johann-G.-Gutenberg-Straße 1, Olching	0	48.199487	11.336042
+Jet	JET		0	48.201118	11.590028
+Aral	Aral	Ingolstädter Straße 164, München	0	48.201862	11.586017
+Shell	Shell	Gundermannstraße 6, München	0	48.204628	11.558929
+Shell	Shell		0	48.205546	11.156898
+TotalEnergies	TotalEnergies	Am Etzfeld 2, Pastetten	0	48.210815	11.954160
+Anzenberger Spedition Logistik Tankstelle	Freie Tankstelle	Münchner Straße 8	1	48.212360	12.056492
+Aral	Aral	Dülferstraße 3, München	0	48.212485	11.560422
+Agip Tankstelle Rumpfinger			0	48.212581	12.134410
+Raiffeisen		Raiffeisenstraße 1, Isen	1	48.214089	12.059411
+Süd-Treibstoff	Süd-Treibstoff	Dülferstraße 52, München	0	48.214887	11.546362
+Anton Neumaier KfZ-Meister / Tankstelle	Independent	Hauptstraße 36, Buch am Buchrain	1	48.216335	12.001270
+Jet	JET	Gertraud-Kölbl-Straße 2, Maisach	0	48.216654	11.270843
+BK			0	48.217555	11.260680
+Gramsamer			0	48.217755	11.799465
+MAN B25			0	48.218500	11.470702
+BMW	BMW		0	48.219200	11.719618
+REWE Tankstelle			0	48.221186	11.330122
+Auto Walter KG		Rosenstraße 2, Maisach	0	48.221466	11.264932
+Esso	Esso	Erdinger Straße 5, Finsing	0	48.222071	11.802691
+Agip	Agip	Münchener Straße 57, Ismaning	0	48.223481	11.669445
+JET	JET	Geiselbullacher Straße 1, Olching	0	48.223560	11.336942
+Shell	Shell		0	48.224733	11.468536
+Shell	Shell	Münchner Straße 163, Karlsfeld	0	48.225513	11.468149
+Allguth	Allguth		0	48.225531	11.334335
+Esso	Esso	Münchener Straße 47, Ismaning	0	48.225586	11.671346
+Oil!	OIL!	Boschstraße 12, Karlsfeld	1	48.226139	11.484682
+J.Böhm		55, Garching bei München	0	48.226771	11.640973
+Allguth	Allguth	Münchner Straße 146, Karlsfeld	1	48.226810	11.465031
+SB Tanken Diesel			1	48.230860	11.691392
+Kfz-Service Schneider & Mahl GbR		Münchner Straße 21, Althegnenberg	0	48.234112	11.070214
+Avia	Avia	Augsburger Straße 1, Althegnenberg	0	48.234465	11.062793
+Esso	Esso	Gadastraße 1, Bergkirchen	1	48.237256	11.353055
+Esso	Esso	Münchener Straße 49, Garching bei München	0	48.244734	11.647402
+Total	Total	Münchner Straße 87, Dachau	0	48.245162	11.448577
+Esso	Esso	Sonnenstraße 5a	0	48.248159	11.551291
+Esso	Esso	Münchner Straße 63, Dachau	0	48.249082	11.443933
+Avia	Avia	Schleißheimer Straße 28, Garching bei München	0	48.250153	11.647176
+Aral	Aral	Schleißheimer Straße 124, Garching bei München	0	48.250375	11.606882
+Avia	Avia		0	48.251809	11.441226
+Shell	Shell		0	48.257510	11.463002
+Esso	Esso	Brucker Straße 79, Dachau	0	48.257566	11.419626
+AVIA	Avia		0	48.259013	11.366668
+SIT Tankstelle	SIT	Reithel 1, Dorfen	1	48.259764	12.161020
+Aral	Aral		0	48.259984	11.470087
+Jet	JET		0	48.261680	11.468690
+AS 24	AS 24		0	48.263484	11.594970
+Total	TotalEnergies	Hicklstraße 2, Oberschleißheim	0	48.265286	11.594094
+Shell	Shell	Haager Straße 48a, Dorfen	0	48.267396	12.155038
+EDEKA		Bahnhofstraße 53, Dorfen	1	48.268868	12.170680
+Agip	Agip	Haager Straße 41, Dorfen	0	48.270016	12.154636
+Shell	Shell	Münchner Ring 1, Unterschleißheim	1	48.272053	11.590782
+BK Tankstelle	Independent	Ismaninger Straße 13, Moosinning	0	48.275589	11.834194
+Bavaria Petrol	OMV	Berghamer Straße 3	0	48.276604	11.899139
+Freie Tankstelle	Freie Tankstelle	Erdinger Straße 38, Moosinning	0	48.276792	11.844761
+Avia	Avia	Hauptstraße 4a, Eching	0	48.278312	11.673908
+Agip	Agip		0	48.281816	11.575595
+Allguth	Andre Dirnberger		0	48.282298	11.572853
+Linde	Linde	Carl-von-Linde-Straße, Unterschleißheim	0	48.285225	11.573468
+Cars OHG Erding		Robert-Koch-Straße 15	1	48.285280	11.895830
+Avia	Avia	Hauptstraße 1, Sulzemoos	0	48.288282	11.267058
+Avia	Avia	Freisinger Straße 2, Hebertshausen	0	48.289400	11.471115
+Avia Dachauer Straße	Avia	Dachauer Straße 10, Stetten	0	48.296449	11.373618
+Aral	Aral	Untere Hauptstraße 11, Eching	1	48.298232	11.625261
+Esso	Esso		0	48.301068	11.900519
+Shell	Shell	Münchener Straße 42, Erding	0	48.303253	11.901413
+SB Tank	SB Tank	Heisenbergstraße 3, Eching	0	48.303256	11.631324
+Elan	Elan	Augsburger Straße 4, Schwabhausen	0	48.303556	11.354988
+Agip	Agip	Am Kletthamer Feld 2, Erding	0	48.306754	11.885898
+ORLEN express	Orlen		1	48.306909	11.884677
+Eni	Eni	Dieselstraße 16, Eching	0	48.307006	11.638584
+Aral	Aral		1	48.307150	11.204109
+AMIDI Freie Tankstelle		Hauptstraße 17, Odelzhausen	0	48.308930	11.199233
+Delta	Independent		1	48.309616	11.193781
+Shell	Shell	Dieselstraße 28, Eching	0	48.310758	11.646913
+Jet	JET	Alte Römerstraße 17, Erding	0	48.311265	11.919333
+E+C günstig Tanken	TBG Tankstellen	Rennweg 41	1	48.311702	11.889795
+BayWa BioLNG-Tankstelle Eching	BayWa	Dieselstraße 29, Eching	1	48.312162	11.641566
+Aral	Aral	Grünecker Straße 6, Neufahrn bei Freising	1	48.312960	11.665625
+Shell	Shell		0	48.313164	11.550111
+Aral	Aral	Sigwolfstraße 2, Erding	1	48.314707	11.893051
+Total	TotalEnergies	Münchner Straße 11a, Neufahrn bei Freising	1	48.318184	11.691569
+Autohaus Unsin			0	48.321321	11.316165
+I&S Tankstelle Niederroth	Irrenhauser & Seitz GmbH & Co. KG	Münchner Straße 9, Markt Indersdorf	1	48.325979	11.388511
+Fürmetz Tank	Fürmetz Tank GmbH	Gewerbepark Süd 1, Taufkirchen (Vils)	1	48.327713	12.125945
+BayWa	BayWa		1	48.329687	11.972832
+I&S Tankstelle Erdweg	Irrenhauser & Seitz GmbH & Co. KG	Hauptstraße 34, Erdweg	1	48.331106	11.306716
+Esso	Esso	Ludwigstraße 54, Hallbergmoos	0	48.333628	11.731829
+I&S Tankstelle Röhrmoos	Independent	Schlammerstraße 1, Röhrmoos	1	48.334673	11.438815
+Esso	Esso		1	48.335542	11.611185
+HEM	HEM		0	48.338015	11.572402
+H2 Tankstelle	H2 Mobility	Günzenhauser Straße 9, Fürholzen	1	48.338031	11.607187
+Total	TotalEnergies	Acheringer Hauptstraße 20, Freising	0	48.344496	11.709486
+Esso	Esso	Ampertal 1, Fahrenzhausen	0	48.348812	11.564168
+Schreyer		Lorenz-Braren-Straße 31, Markt Indersdorf	0	48.348847	11.371968
+Tankstelle			0	48.349370	11.781086
+Esso	Esso	Landshuter Straße 42, Taufkirchen (Vils)	1	48.352404	12.129682
+Agip	Agip	Nordallee 45, Freising	1	48.353909	11.749839
+Agip Markt Indersdorf		Maroldstraße 64, Markt Indersdorf	0	48.354698	11.388245
+Agip	Agip	Erdinger Allee	1	48.359725	11.824058
+ST2	ST2 GmbH	Indersdorfer Straße 68, Vierkirchen	0	48.360270	11.443155
+I&S Tankstelle Weichs	Independent	Münchner Straße 19, Weichs	1	48.378452	11.410430
+Frei	Brenninger	Hauptstraße 7, Hohenpolding	1	48.380096	12.129779
+S	SB - Tankstelle		0	48.380925	11.353277
+Esso	Esso	Erdinger Straße 145, Freising	0	48.384328	11.764304
+Holzhammer			0	48.384684	11.250649
+RAN-Tankstelle	RAN	Münchner Straße 28, Freising	1	48.387610	11.736753
+Aral	Aral	Isarstraße 3, Freising	0	48.397627	11.759221
+Avia	Avia	Ottostraße 19, Freising	0	48.398274	11.748048
+Avia	Avia	Thalhauser Straße 44, Freising	0	48.399808	11.730164
+Sedlmaier	Independent		1	48.399980	11.991487
+Tankstelle Deimel	Independent		1	48.404085	11.987998
+Jet	JET	Landshuter Straße 47, Freising	0	48.406392	11.761044
+Strohmeier	Independent		1	48.410836	12.061780
+Freie Tankstelle Schindler	Independent		0	48.411107	11.796198
+Raiffeisen	Raiffeisen	12, Kirchberg	1	48.414222	12.095430
+bft Tankstelle Kloiber	bft	Gewerbering, Petershausen	0	48.416863	11.478281
+BayWa	BayWa	Bürgermeister-Sgoff-Straße 2, Allershausen	0	48.428043	11.581831
+Aral	Aral	Schroßlacher Straße 2, Allershausen	0	48.428207	11.585234
+I&S Tankstelle Hohenkammer	Irrenhauser & Seitz GmbH & Co. KG	Eisfeldstraße 2, Hohenkammer	1	48.428819	11.523564
+I&S Tankstelle Jetzendorf	Irrenhauser & Seitz GmbH & Co. KG	Gewerbering 1, Jetzendorf	1	48.429359	11.427616
+AVIA	Avia		0	48.430040	11.594265
+DELTIN		Landshuter Str. 4, Langenpreising	0	48.430651	11.978613
+Esso	Esso	Freisinger Straße 48, Langenbach	0	48.434275	11.842419
+Rapsöl-Tankstelle	Rapsöl-Tankstelle	2, Hilgertshausen-Tandern	0	48.438511	11.275518
+Esso	Esso	Zolling	0	48.452111	11.764971
+Esso	Esso	Hauptstraße 1, Kirchdorf an der Amper	0	48.458417	11.652548
+I&S Tankstelle Alberzell	Independent	Singenbacherstraße 24, Gerolsbach	1	48.460732	11.343897
+Aral	Aral	Landshuter Straße 42, Moosburg a.d. Isar	1	48.463887	11.939860
+Shell	Shell	Landshuter Straße 20, Moosburg a.d. Isar	0	48.465339	11.938799
+Autohaus Braun	Volkswagen; Audi	Landshuter Straße 133, Moosburg a.d. Isar	1	48.467535	11.957143
+BK Tankstelle		Pfaffenhofener Straße 14, Reichertshausen	0	48.469143	11.509161
+VTM fair Tankstelle	VTM fair Tanknetz GmbH	Degernpoint G 4, Moosburg a.d. Isar	1	48.469223	11.962749
+ORLEN express	Orlen express		1	48.471234	11.963601
+Aral	Aral		1	48.482823	12.000899
+I&S Tankstelle Gerolsbach	Irrenhauser & Seitz GmbH & Co. KG	Pfaffenhofener Straße 37, Gerolsbach	0	48.497553	11.369145
+Freie Tankstelle	Freie Tankstelle	Gachenbach	0	48.498408	11.247255
+Tankstelle Johann Kreidl		Hauptstraße 28, Schweitenkirchen	0	48.505072	11.605274
+Agip	Agip		0	48.507459	11.585029
+tankpool24	tankpool24	Otto-Hahn-Ring 5, Schweitenkirchen	0	48.507494	11.578628
+Shell	Shell	Robert-Koch-Straße 1, Schweitenkirchen	1	48.510279	11.582221
+Euro Rastpark Schweitenkirchen	Kreutzmann Autohof Betriebs GmbH	Robert-Koch-Straße 1, Schweitenkirchen	0	48.511002	11.581107
+Tankstelle Schrafstetter	Independent	Hauptstraße 10, Mauern	1	48.515174	11.898268
+Freie-Tankstelle			0	48.518228	11.460963
+JET-Tankstelle	JET		0	48.519548	11.510618
+Aral	Aral		0	48.522441	11.543577
+Nandlstadt	Bettina Mayer	Kitzberger Feld 2, Nandlstadt	0	48.529252	11.804062
+Esso	Esso	Joseph-Fraunhofer-Straße 19, Pfaffenhofen a.d. Ilm	0	48.535820	11.513173
+Shell	Shell		0	48.538011	11.514084
+Deltin	Emova		0	48.543135	11.511447
+Hoyer Automatenstation	Hoyer	Joseph-Fraunhofer-Straße 59, Pfaffenhofen a.d. Ilm	1	48.546046	11.510859
+Fischalek KFZ			0	48.550049	11.726729
+Freie Tankstelle Heigl	Independent		1	48.552862	11.747353
+Aral	Aral	A9, Schweitenkirchen	1	48.556711	11.587858
+Tankstelle Geroldshausen	frei		0	48.566397	11.622314

@@ -387,6 +387,10 @@ final class VoiceController {
                 say("En yakın radar " + dist + where + lim + (d.radarOn() ? "" : ". Radar uyarısı kapalı"));
                 return;
             }
+            case FUEL:
+                say("En yakın benzinlikler");
+                a.startActivity(new Intent(a, FuelActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                return;
             case PARK:
                 say("En yakın park yerleri");
                 a.startActivity(new Intent(a, ParkPopup.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

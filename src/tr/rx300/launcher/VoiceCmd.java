@@ -13,7 +13,7 @@ final class VoiceCmd {
         CLIMATE_ON, CLIMATE_OFF, AUTO, DEFOG, DEFROST, TEMP_SET, TEMP_UP, TEMP_DOWN,
         FAN_SET, FAN_UP, FAN_DOWN, RECIRC_ON, RECIRC_OFF, AC_ON, AC_OFF,
         GO_HOME, GO_WORK, SPEED_PAGE, MAP_PAGE, RADAR_ON, RADAR_OFF, RADAR_NEAR, CARPLAY,
-        MUSIC_PLAY, MUSIC_PAUSE, MUSIC_NEXT, MUSIC_PREV, PARK
+        MUSIC_PLAY, MUSIC_PAUSE, MUSIC_NEXT, MUSIC_PREV, PARK, FUEL
     }
 
     final Kind kind;
@@ -107,6 +107,7 @@ final class VoiceCmd {
         // gezinme
         if (has(s, " eve ", " ev ", "evime", "eve git", "eve götür")) return new VoiceCmd(Kind.GO_HOME, 0);
         if (has(s, " işe ", " iş ", "işyeri", "ofis")) return new VoiceCmd(Kind.GO_WORK, 0);
+        if (has(s, "benzin", "benzinlik", "yakıt", "akaryakıt", "mazot", "dizel", "tankstelle")) return new VoiceCmd(Kind.FUEL, 0);
         if (has(s, "park", "otopark", "park yeri")) return new VoiceCmd(Kind.PARK, 0);
         if (has(s, "seyir", "sürüş", "hız ekran", "hız sayfa", "hızı göster", "gösterge", "spor")) return new VoiceCmd(Kind.SPEED_PAGE, 0);
         if (has(s, "harita", "ana ekran", "ana sayfa")) return new VoiceCmd(Kind.MAP_PAGE, 0);

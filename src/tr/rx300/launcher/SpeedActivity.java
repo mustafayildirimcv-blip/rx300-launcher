@@ -208,6 +208,13 @@ public class SpeedActivity extends Activity implements Drive.Listener {
                     finish();
                     return true;
                 }
+                if (dx < -OemConsole.dp(getContext(), 140) && Math.abs(dy) < Math.abs(-dx) * 0.6f) {
+                    // üçüncü sayfa: benzin istasyonları
+                    cancelLongPress();
+                    startActivity(new android.content.Intent(SpeedActivity.this, FuelActivity.class));
+                    overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                    return true;
+                }
             }
             return super.onTouchEvent(e);
         }

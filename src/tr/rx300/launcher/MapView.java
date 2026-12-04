@@ -122,9 +122,11 @@ final class MapView extends View {
                 ui.post(new Runnable() {
                     @Override
                     public void run() {
-                        pinRows = all;
-                        pinX = px;
-                        pinY = py;
+                        if (!fuel) {
+                            pinRows = all;
+                            pinX = px;
+                            pinY = py;
+                        }
                         data = d;
                         tiles.evictAll();
                         invalidate();
@@ -237,6 +239,37 @@ final class MapView extends View {
         invalidate();
     }
 
+    /** Benzin sayfası: park işaretleri yerine istasyonlar (FuelData satırları). */
+    private boolean fuel;
+
+    void setFuelPins(Object[][] rows) {
+        fuel = true;
+        double[] x = new double[rows.length], y = new double[rows.length];
+        for (int i = 0; i < rows.length; i++) {
+            x[i] = MapData.mx((Double) rows[i][5]);
+            y[i] = MapData.my((Double) rows[i][4]);
+        }
+        pinRows = rows;
+        pinX = x;
+        pinY = y;
+        sel = null;
+        invalidate();
+    }
+
+    /** Haritayı bir noktaya ortala (takibi bırakır). */
+    void showPoint(double lat, double lon, float z) {
+        follow = false;
+        animating = false;
+        cx = MapData.mx(lon);
+        cy = MapData.my(lat);
+        zoom = Math.max(MIN_Z, Math.min(MAX_Z, z));
+        invalidate();
+    }
+
+    private String rowName(Object[] r) {
+        return fuel ? FuelData.title(r) : (String) r[1];
+    }
+
     void setSession(NavSession s) {
         ns = s;
         invalidate();
@@ -332,13 +365,13 @@ final class MapView extends View {
             Object[] r = sel;
             sel = null;
             invalidate();
-            ls.onNavigate((Double) r[4], (Double) r[5], (String) r[1]);
+            ls.onNavigate((Double) r[4], (Double) r[5], rowName(r));
             return;
         }
         // en yakın park işareti (28 px içinde)
         Object[] best = null;
         float bd = 28 * d * 28 * d;
-        if (zoom >= 13.5f && route == null) {
+        if ((zoom >= 13.5f || fuel) && route == null) {
             for (int i = 0; i < pinRows.length; i++) {
                 float sx = sx(pinX[i]), sy = sy(pinY[i]);
                 float q = (sx - x) * (sx - x) + (sy - y) * (sy - y);
@@ -512,7 +545,9 @@ final class MapView extends View {
 
     private void drawPins(Canvas c) {
         int w = getWidth(), h = getHeight() - cover;
-        if (zoom >= 13.5f) {
+        if (fuel) {
+            drawFuelPins(c, w, h);
+        } else if (zoom >= 13.5f) {
             float rad = (zoom >= 15.5f ? 10f : 8f) * d;
             p.setTextAlign(Paint.Align.CENTER);
             p.setTypeface(Typeface.DEFAULT_BOLD);
@@ -531,6 +566,40 @@ final class MapView extends View {
             }
         }
         drawDestOnly(c);
+    }
+
+    /** Benzin istasyonu işareti: turuncu daire içinde pompa. */
+    private void drawFuelPins(Canvas c, int w, int h) {
+        float rad = (zoom >= 14f ? 12f : 10f) * d;
+        double ws = worldPx(), cxp = getWidth() / 2f - cx * ws, cyp = anchorY() - cy * ws;
+        for (int i = 0; i < pinRows.length; i++) {
+            float x = (float) (cxp + pinX[i] * ws), y = (float) (cyp + pinY[i] * ws);
+            if (x < -20 * d || y < -20 * d || x > w + 20 * d || y > h + 20 * d) continue;
+            boolean on = sel == pinRows[i];
+            float r = on ? rad * 1.3f : rad;
+            p.setColor(0xFFFFFFFF);
+            c.drawCircle(x, y, r + 1.5f * d, p);
+            p.setColor(on ? 0xFFEA580C : 0xFFF59E0B);
+            c.drawCircle(x, y, r, p);
+            // pompa: gövde + hortum
+            float u = r / 10f;
+            p.setColor(0xFFFFFFFF);
+            c.drawRect(x - 4.5f * u, y - 5.5f * u, x + 2f * u, y + 5.5f * u, p);
+            p.setColor(on ? 0xFFEA580C : 0xFFF59E0B);
+            c.drawRect(x - 3f * u, y - 4f * u, x + 0.5f * u, y - 1f * u, p);
+            p.setColor(0xFFFFFFFF);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1.4f * u);
+            c.drawLine(x + 2f * u, y - 3f * u, x + 4.5f * u, y - 1f * u, p);
+            c.drawLine(x + 4.5f * u, y - 1f * u, x + 4.5f * u, y + 3.5f * u, p);
+            p.setStyle(Paint.Style.FILL);
+        }
+    }
+
+    /** Listeden seçilen istasyonu haritada vurgula ve baloncuğunu aç. */
+    void select(Object[] row) {
+        sel = row;
+        invalidate();
     }
 
     private void drawDestOnly(Canvas c) {
@@ -848,9 +917,10 @@ final class MapView extends View {
         bubble.setEmpty();
         if (sel == null) return;
         float x = sx(MapData.mx((Double) sel[5])) / d, y = sy(MapData.my((Double) sel[4])) / d;
-        String name = (String) sel[1];
+        String name = rowName(sel);
         if (name.length() > 34) name = name.substring(0, 33) + "…";
-        String sub = ParkActivity.typeLabel((Integer) sel[0]);
+        String sub = fuel ? (((String) sel[2]).isEmpty() ? (Boolean) sel[3] ? "24 saat açık" : "Benzin istasyonu" : (String) sel[2])
+                : ParkActivity.typeLabel((Integer) sel[0]);
         if (loc != null) sub += " · " + ParkActivity.km(ParkData.dist(loc.getLatitude(), loc.getLongitude(), (Double) sel[4], (Double) sel[5]));
         p.setTypeface(Typeface.DEFAULT_BOLD);
         p.setTextSize(16);
