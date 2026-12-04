@@ -113,6 +113,7 @@ final class HomeOverlays {
         if (show == panelShown) return;
         panelShown = show;
         expBtn.setExpanded(!show);
+        a.nav.navitPad();
         if (!overlaysUp) {
             panelBox.setVisibility(show ? View.VISIBLE : View.GONE);
             if (a.nav.freeform()) {

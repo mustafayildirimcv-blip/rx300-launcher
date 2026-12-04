@@ -84,3 +84,15 @@ body = body[:k] + 'invoke-static {p0}, Lorg/navitproject/navit/RxHook;->noCaptio
 t = t[:i] + body + t[j:]
 nv.write_text(t)
 print('noCaption eklendi')
+
+# Klima paneli: launcher'ın bildirdiği alt boşluğu Navit'in padding'ine ekle (araç panelin arkasında kalmasın)
+gf = [p for p in root.rglob('NavitGraphics.smali') if p.parent.name == 'navit'][0]
+t = gf.read_text()
+old = '    iget v8, p0, Lorg/navitproject/navit/NavitGraphics;->mPaddingBottom:I\n\n    move-object v2, p0\n\n    invoke-direct/range {v2 .. v8}, Lorg/navitproject/navit/NavitGraphics;->paddingChangedCallback(JIIII)V'
+assert old in t, 'padding çağrısı bulunamadı'
+t = t.replace(old, old.replace('    move-object v2, p0', '    invoke-static {v8}, Lorg/navitproject/navit/RxHook;->bottom(I)I\n\n    move-result v8\n\n    move-object v2, p0'))
+old2 = '.method setPaddingChangedCallback(J)V\n    .locals 0\n'
+assert old2 in t
+t = t.replace(old2, old2 + '\n    invoke-static {p0}, Lorg/navitproject/navit/RxHook;->gfx(Ljava/lang/Object;)V\n')
+gf.write_text(t)
+print('alt boşluk kancası eklendi')

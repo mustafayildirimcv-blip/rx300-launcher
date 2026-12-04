@@ -67,4 +67,54 @@ public final class RxHook {
             if (cap.getParent() instanceof android.view.View) ((android.view.View) cap.getParent()).requestLayout();
         }
     }
+
+    // ---- Klima paneli: launcher "alttan şu kadar piksel kapalı" der, Navit aracı görünür alana yerleştirir
+    private static Object gfx;
+    private static volatile int want;
+    private static boolean padReg;
+
+    /** Navit'in kendi alt boşluğuna launcher'ın istediğini ekler (adjustSystemBarsTintingViews içinden). */
+    public static int bottom(int own) {
+        return Math.max(own, want);
+    }
+
+    /** NavitGraphics hazır olunca çağrılır: yayını dinlemeye başla, launcher'dan güncel değeri iste. */
+    public static void gfx(Object g) {
+        gfx = g;
+        try {
+            if (ctx == null) {
+                ctx = (Context) Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
+            }
+            if (ctx == null) return;
+            if (!padReg) {
+                padReg = true;
+                android.content.BroadcastReceiver r = new android.content.BroadcastReceiver() {
+                    @Override
+                    public void onReceive(Context c, Intent i) {
+                        pad(i.getIntExtra("b", 0));
+                    }
+                };
+                android.content.IntentFilter f = new android.content.IntentFilter("tr.rx300.NAVIT_PAD");
+                reg(ctx, r, f);
+            }
+            Intent q = new Intent("tr.rx300.NAVIT_READY");
+            q.setPackage("tr.rx300.launcher");
+            ctx.sendBroadcast(q);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    static void pad(int b) {
+        if (b < 0) b = 0;
+        if (b == want) return;
+        want = b;
+        Object g = gfx;
+        if (g == null) return;
+        try {
+            java.lang.reflect.Method m = g.getClass().getDeclaredMethod("adjustSystemBarsTintingViews");
+            m.setAccessible(true);
+            m.invoke(g);
+        } catch (Throwable ignored) {
+        }
+    }
 }

@@ -48,8 +48,30 @@ final class VoiceController {
     android.speech.tts.TextToSpeech tts;
     private boolean ttsOk;
 
+    /** Komut çalışırken true: say() yazıyı ortadaki mikrofonda ✓ ile gösterir (Toast yerine). */
+    private boolean confirming;
+    private boolean confirmed;
+    private android.media.ToneGenerator tone;
+
+    /** Kısa onay sesi (ses motoru olmasa da duyulur). */
+    private void beep(boolean ok) {
+        try {
+            if (tone == null) tone = new android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 85);
+            tone.startTone(ok ? android.media.ToneGenerator.TONE_PROP_ACK : android.media.ToneGenerator.TONE_PROP_NACK, ok ? 180 : 300);
+        } catch (Throwable t) {
+            RxLog.w(t);
+        }
+    }
+
     void say(String text) {
-        Toast.makeText(a, text, Toast.LENGTH_SHORT).show();
+        if (confirming && mic != null) {
+            mic.result(text, true);
+            confirmed = true;
+        } else if (mic != null && mic.isShown()) {
+            mic.result(text, false);
+        } else {
+            Toast.makeText(a, text, Toast.LENGTH_SHORT).show();
+        }
         if (tts == null) {
             final String first = text;
             tts = new android.speech.tts.TextToSpeech(a.getApplicationContext(), new android.speech.tts.TextToSpeech.OnInitListener() {
@@ -117,7 +139,6 @@ final class VoiceController {
 
                 @Override
                 public void onText(String t) {
-                    mic.hide();
                     android.util.Log.i("RXSES", "vosk: " + t);
                     a.handler.removeCallbacks(voskRelease);
                     a.handler.postDelayed(voskRelease, 60000);
@@ -126,7 +147,7 @@ final class VoiceController {
 
                 @Override
                 public void onFail(String why) {
-                    mic.hide();
+                    beep(false);
                     say(why);
                 }
             });
@@ -158,7 +179,7 @@ final class VoiceController {
                 }
 
                 public void onError(int e) {
-                    mic.hide();
+                    beep(false);
                     String m = e == android.speech.SpeechRecognizer.ERROR_NO_MATCH || e == android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT ? "Anlayamadım"
                             : e == android.speech.SpeechRecognizer.ERROR_NETWORK || e == android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT ? "İnternet yok"
                             : "Ses tanıma hatası " + e;
@@ -167,7 +188,6 @@ final class VoiceController {
                 }
 
                 public void onResults(Bundle b) {
-                    mic.hide();
                     java.util.ArrayList<String> r = b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
                     android.util.Log.i("RXSES", "sonuç " + r);
                     handleTexts(r);
@@ -226,10 +246,19 @@ final class VoiceController {
         if (r != null) for (String t : r) {
             VoiceCmd c = VoiceCmd.parse(t);
             if (c != null) {
-                run(c);
+                beep(true);
+                confirming = true;
+                confirmed = false;
+                try {
+                    run(c);
+                } finally {
+                    confirming = false;
+                }
+                if (!confirmed && mic != null) mic.result("Tamam", true);
                 return;
             }
         }
+        beep(false);
         say(r == null || r.isEmpty() || r.get(0).isEmpty() ? "Anlayamadım" : "Anlamadım: " + r.get(0));
     }
 
@@ -255,15 +284,19 @@ final class VoiceController {
                 startCarPlay();
                 return;
             case MUSIC_PLAY:
+                say("Müzik çalıyor");
                 a.ov.musicPlay();
                 return;
             case MUSIC_PAUSE:
+                say("Müzik durdu");
                 a.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PAUSE);
                 return;
             case MUSIC_NEXT:
+                say("Sonraki şarkı");
                 a.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_NEXT);
                 return;
             case MUSIC_PREV:
+                say("Önceki şarkı");
                 a.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS);
                 return;
             case RADAR_ON:
@@ -298,6 +331,7 @@ final class VoiceController {
                 if (SpeedActivity.current == null) a.openSpeed();
                 return;
             case MAP_PAGE:
+                say("Harita");
                 if (SpeedActivity.current != null) SpeedActivity.current.finish();
                 return;
             case DEFOG:

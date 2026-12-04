@@ -27,6 +27,8 @@ final class MicOverlay {
     private MicView view;
     private boolean shown;
     private String label = "";
+    /** 0 = dinliyor, 1 = anlaşıldı (yeşil ✓), 2 = anlaşılmadı (kırmızı ✕). */
+    private int mode;
 
     MicOverlay(Context c) {
         ctx = c.getApplicationContext();
@@ -50,6 +52,7 @@ final class MicOverlay {
 
     /** Göster (zaten açıksa sadece yazıyı güncelle). */
     void show(String text) {
+        mode = 0;
         label = text == null ? "" : text;
         h.removeCallbacks(autoHide);
         h.postDelayed(autoHide, MAX_SHOW_MS);
@@ -75,6 +78,17 @@ final class MicOverlay {
         } catch (Throwable t) {
             RxLog.w(t);
         }
+    }
+
+    /** Komut sonucu: kısa süre ✓ ya da ✕ ve komutun adı, sonra kaybolur. */
+    void result(String text, boolean ok) {
+        if (text != null && text.length() > 24) text = text.substring(0, 23) + "…";
+        show(text);
+        mode = ok ? 1 : 2;
+        level = 0;
+        h.removeCallbacks(autoHide);
+        h.postDelayed(autoHide, ok ? 1500 : 1800);
+        if (view != null) view.invalidate();
     }
 
     void hide() {
@@ -113,15 +127,36 @@ final class MicOverlay {
 
             // seviye halkası
             p.setStyle(Paint.Style.FILL);
-            p.setColor(0x33FF4D45);
-            c.drawCircle(cx, cy, base + s * 0.17f * shown01 + s * 0.02f, p);
+            int accent = mode == 1 ? 0xFF3DDC84 : 0xFFFF4D45;
+            p.setColor((accent & 0x00FFFFFF) | 0x33000000);
+            c.drawCircle(cx, cy, base + (mode == 0 ? s * 0.17f * shown01 : s * 0.06f) + s * 0.02f, p);
             // koyu cam daire
             p.setColor(0xE6161A22);
             c.drawCircle(cx, cy, base, p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(s * 0.012f);
-            p.setColor(0xFFFF4D45);
+            p.setColor(accent);
             c.drawCircle(cx, cy, base, p);
+            if (mode != 0) {
+                p.setStrokeWidth(s * 0.035f);
+                p.setStrokeCap(Paint.Cap.ROUND);
+                p.setStrokeJoin(Paint.Join.ROUND);
+                path.reset();
+                if (mode == 1) {
+                    path.moveTo(cx - s * 0.12f, cy + s * 0.01f);
+                    path.lineTo(cx - s * 0.03f, cy + s * 0.10f);
+                    path.lineTo(cx + s * 0.14f, cy - s * 0.09f);
+                } else {
+                    float k = s * 0.10f;
+                    path.moveTo(cx - k, cy - k);
+                    path.lineTo(cx + k, cy + k);
+                    path.moveTo(cx + k, cy - k);
+                    path.lineTo(cx - k, cy + k);
+                }
+                c.drawPath(path, p);
+                drawLabel(c, cx, s);
+                return;
+            }
 
             // mikrofon
             float mw = s * 0.085f, mh = s * 0.20f, top = cy - s * 0.15f;
@@ -140,7 +175,10 @@ final class MicOverlay {
             c.drawLine(cx, acy + ar, cx, acy + ar + s * 0.06f, p);
             c.drawLine(cx - s * 0.06f, acy + ar + s * 0.06f, cx + s * 0.06f, acy + ar + s * 0.06f, p);
 
-            // yazı
+            drawLabel(c, cx, s);
+        }
+
+        private void drawLabel(Canvas c, float cx, float s) {
             if (label.length() > 0) {
                 p.setStyle(Paint.Style.FILL);
                 p.setTextAlign(Paint.Align.CENTER);

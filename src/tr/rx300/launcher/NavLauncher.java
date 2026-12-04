@@ -237,4 +237,32 @@ final class NavLauncher {
             return false;
         }
     }
+
+    /** Klima paneli Navit penceresinin altını kapatıyorsa kapalı yüksekliği Navit'e bildir (araç görünür alanda kalsın). */
+    void navitPad() {
+        int b = 0;
+        try {
+            if (a.ov.panelShown && a.navCard != null && a.navCard.getHeight() > 0) {
+                int[] xy = new int[2];
+                a.navCard.getLocationOnScreen(xy);
+                android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
+                a.getWindowManager().getDefaultDisplay().getRealMetrics(dm);
+                b = Math.max(0, xy[1] + a.navCard.getHeight() - (dm.heightPixels - a.ov.panelH));
+            }
+        } catch (Throwable t) {
+            RxLog.w(t);
+        }
+        Intent i = new Intent("tr.rx300.NAVIT_PAD");
+        i.setPackage(NAVIT);
+        i.putExtra("b", b);
+        a.sendBroadcast(i);
+    }
+
+    /** Navit yeniden başlayınca güncel boşluğu ister. */
+    final android.content.BroadcastReceiver navitReady = new android.content.BroadcastReceiver() {
+        @Override
+        public void onReceive(android.content.Context c, Intent i) {
+            navitPad();
+        }
+    };
 }

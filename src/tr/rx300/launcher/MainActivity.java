@@ -297,6 +297,7 @@ public class MainActivity extends Activity {
         Drive.get(this).add(alerts.driveL);
         try {
             getApplicationContext().registerReceiver(voice.wheelKey, new android.content.IntentFilter("com.nwd.action.ACTION_KEY_VALUE"));
+            getApplicationContext().registerReceiver(nav.navitReady, new android.content.IntentFilter("tr.rx300.NAVIT_READY"));
         } catch (Throwable t) {
             android.util.Log.e("RXSES", "tuş alıcısı", t);
         }
@@ -1044,6 +1045,7 @@ public class MainActivity extends Activity {
         Drive.get(this).remove(alerts.driveL);
         try {
             getApplicationContext().unregisterReceiver(voice.wheelKey);
+            getApplicationContext().unregisterReceiver(nav.navitReady);
         } catch (Throwable ignored) {
             RxLog.w(ignored);
         }
