@@ -12,10 +12,11 @@
 ```
 cp src/tr/rx300/launcher/Places.java.example src/tr/rx300/launcher/Places.java   # adresleri doldur
 export RX_KS_PASS=...                                                            # build/rx.jks şifresi
-tools/build_vosk.sh <vosk-android.aar> <jna.aar> <sürüm>                         # ünite: 32 bit
-ABIS="armeabi-v7a arm64-v8a" SUFFIX=_telefon tools/build_vosk.sh ...             # telefon
+tools/setup.sh                                                                   # araçları kontrol et (bir kez)
+tools/build.sh <sürüm>                                                           # ünite: 32 bit
+ABIS="armeabi-v7a arm64-v8a" SUFFIX=_telefon tools/build.sh <sürüm>              # telefon
 ```
-Gerekenler: JDK, `android.jar` (API 29), `dx`, `apktool` (/tmp/tools), Python 3 + `cryptography` (v2 imza).
+Gerekenler: JDK, Python 3 + `cryptography`; araçlar ~/.rx-tools, kütüphaneler third_party/ (bkz. tools/setup.sh).
 
 ## Veri dosyaları (repoda yok)
 - `roads.bin`: hız limitleri (tools/ ile OSM'den üretilir)

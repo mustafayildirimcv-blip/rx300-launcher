@@ -10,7 +10,7 @@ import re, subprocess, sys, os
 
 SRC = 'src/tr/rx300/launcher'
 MAIN = f'{SRC}/MainActivity.java'
-CP = '/tmp/tools/sdk/android.jar:build/aar/vosk/classes.jar:build/aar/jna/classes.jar'
+CP = os.path.expanduser(os.environ.get('RX_TOOLS', '~/.rx-tools')) + '/android.jar:'build/aar/vosk/classes.jar:build/aar/jna/classes.jar'
 
 
 def javac():
