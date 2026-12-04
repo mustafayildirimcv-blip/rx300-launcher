@@ -68,14 +68,37 @@ final class NavLauncher {
         navigateTo(dest, name, key.equals("ev") ? HOME_ADDR : WORK_ADDR);
     }
 
-    /** Koordinata (lat,lon) rota başlat: Organic Maps + AutoStart. */
+    /**
+     * Hedefe git: ana ekran navigasyonu (route.bin). Rota verisi yoksa ya da hedef bölge dışındaysa Organic Maps.
+     */
     void navigateTo(final String dest, final String name, final String addr) {
+        if (dest != null && a.navCtl != null) {
+            try {
+                String[] ll = dest.split(",");
+                final double la = Double.parseDouble(ll[0].trim()), lo = Double.parseDouble(ll[1].trim());
+                if (SpeedActivity.current != null) SpeedActivity.current.finish();
+                a.navCtl.start(la, lo, name, new Runnable() {
+                    @Override
+                    public void run() {
+                        openOm(dest, name, addr);
+                    }
+                });
+                return;
+            } catch (Throwable t) {
+                RxLog.w(t);
+            }
+        }
+        openOm(dest, name, addr);
+    }
+
+    /** Koordinata (lat,lon) Organic Maps ile rota: AutoStart "Rota" ve "Başlat"a basar. */
+    void openOm(final String dest, final String name, final String addr) {
         if (SpeedActivity.current != null) {
             SpeedActivity.current.finish();
             a.handler.postDelayed(new Runnable() {
                 @Override
                 public void run() {
-                    navigateTo(dest, name, addr);
+                    openOm(dest, name, addr);
                 }
             }, 600);
             return;

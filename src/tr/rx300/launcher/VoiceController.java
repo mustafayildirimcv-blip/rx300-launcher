@@ -72,6 +72,11 @@ final class VoiceController {
         } else {
             Toast.makeText(a, text, Toast.LENGTH_SHORT).show();
         }
+        speak(text);
+    }
+
+    /** Sadece sesli söyle (ekranda yazı yok): navigasyon yönergeleri. */
+    void speak(String text) {
         if (tts == null) {
             final String first = text;
             tts = new android.speech.tts.TextToSpeech(a.getApplicationContext(), new android.speech.tts.TextToSpeech.OnInitListener() {

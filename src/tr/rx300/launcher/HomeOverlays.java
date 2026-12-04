@@ -85,7 +85,15 @@ final class HomeOverlays {
         panelBox.animate().cancel();
         panelBox.setTranslationY(0);
         panelBox.setVisibility(v && panelShown ? View.VISIBLE : View.GONE);
-        if (srchBar != null) srchBar.setVisibility(v ? View.VISIBLE : View.GONE);
+        if (srchBar != null) srchBar.setVisibility(v && !navigating ? View.VISIBLE : View.GONE);
+    }
+
+    /** Navigasyonda "Nereye?" çubuğu gizlenir: yerine dönüş kartı çıkar. */
+    boolean navigating;
+
+    void setNavigating(boolean on) {
+        navigating = on;
+        if (srchBar != null) srchBar.setVisibility(on ? View.GONE : View.VISIBLE);
     }
 
 

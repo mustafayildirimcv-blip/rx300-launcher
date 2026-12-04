@@ -113,3 +113,9 @@ Son güncelleme: 3 Aralık 2026 (gece) · Güncel sürüm: v71
 - Serbest pencere gereksiz: settings put global enable_freeform_support 0
 - Geri dönüş: rx300_v90_omkutu.apk (git etiketi v90).
 - Ünitede denenmedi: karo çizim hızı (bilgisayarda ~20–30 ms/karo), dokunma hareketleri, gündüz/gece geçişi.
+
+## v95 (4 Aralık gece): ana ekranda tam navigasyon
+- route.bin (tools/routegen.py, Münih 50 km, 30 MB): kavşak ağı, tek yön, hız, 4556 dönüş yasağı, ızgara dizini.
+- RouteGraph (A*, dosya belleğe eşlenir), RoutePlan (çizgi + Türkçe manevralar), NavSession (ilerleme, sesli uyarı, yoldan çıkma), NavController (Android).
+- Harita: rota çizgisi, yön-yukarı, dönüş kartı, varış/süre/mesafe çubuğu, ✕ ile bitir. Organic Maps: köşe düğmesi ve bölge dışı hedefler.
+- Ünitede denenmedi: TTS sesi (ünitede ses sorunu açık), gerçek GPS ile yoldan çıkma eşiği (45 m, 3 sn).

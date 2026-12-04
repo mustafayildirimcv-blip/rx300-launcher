@@ -70,6 +70,7 @@ public class MainActivity extends Activity {
     private TextView speedText;
     private TextView musicTitle, musicArtist;
     MapView map;
+    NavController navCtl;
     private final int[] coverXY = new int[2];
     private int screenH;
     private TextView defogBtn, defrostBtn, modeStatus, homeBtn, workBtn;
@@ -230,6 +231,30 @@ public class MainActivity extends Activity {
             public int coverBottom(View v) {
                 return mapCover(v);
             }
+
+            @Override
+            public void onStopNav() {
+                if (navCtl != null) navCtl.stop();
+            }
+        });
+        navCtl = new NavController(this, new NavController.View() {
+            @Override
+            public void onRoute(RoutePlan p) {
+                map.setRoute(p);
+                if (p != null) map.setSession(navCtl.session);
+                ov.setNavigating(p != null);
+                if (p != null && !hasWindowFocus()) {
+                    // başka bir ekrandan (sesli komut, park listesi) başlatıldıysa ana ekranı öne getir
+                    Intent i = new Intent(MainActivity.this, MainActivity.class);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                    startActivity(i);
+                }
+            }
+
+            @Override
+            public void onProgress(NavSession s) {
+                map.setSession(s);
+            }
         });
         View slot = map;
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
@@ -261,7 +286,8 @@ public class MainActivity extends Activity {
             FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(dp(Dims.SEARCH_W), dp(Dims.SEARCH_H), Gravity.TOP | Gravity.LEFT);
             slp.leftMargin = dp(16);
             slp.topMargin = dp(16);
-            ov.navHolder.addView(ov.searchPill(), slp);
+            ov.srchBar = ov.searchPill();
+            ov.navHolder.addView(ov.srchBar, slp);
         }
         handler.postDelayed(ov.autoPlay, 10000);
         // araç açılınca Spotify kaldığı yerden çalar // ilk 1 dakikadan sonra klima kendiliğinden gizlenir

@@ -19,6 +19,7 @@ import android.view.View;
 
 import java.io.File;
 import java.util.HashSet;
+import java.util.Locale;
 
 /**
  * Ana ekrandaki harita: uygulamanın içinde çizilir (Organic Maps penceresi yok).
@@ -32,6 +33,8 @@ final class MapView extends View {
         void onFullMap();
 
         int coverBottom(View v);
+
+        void onStopNav();
     }
 
     static final float MIN_Z = 11f, MAX_Z = 18f;
@@ -67,6 +70,14 @@ final class MapView extends View {
     private long animStart;
     private static final long ANIM = 900;
     private boolean animating;
+
+    // navigasyon
+    private RoutePlan route;
+    private double[] rX = new double[0], rY = new double[0];
+    private NavSession ns;
+    private float rot, rot0, rot1;            // yön-yukarı dönüşü (derece)
+    private final Path routePath = new Path();
+    private final RectF btnStop = new RectF();
 
     private android.location.Location loc;
     private float heading;
@@ -130,6 +141,9 @@ final class MapView extends View {
             @Override
             public boolean onScroll(MotionEvent e1, MotionEvent e2, float dx, float dy) {
                 double ws = worldPx();
+                if (rot != 0) {
+                    rot = rot0 = rot1 = 0;           // elle kaydırınca harita kuzey-yukarı
+                }
                 cx += dx / ws;
                 cy += dy / ws;
                 follow = false;
@@ -183,6 +197,7 @@ final class MapView extends View {
                 tiles.evictAll();
             }
         }
+        rot1 = headingUp() ? heading : 0;
         if (follow) {
             float tz = zoom;
             if (now > manualZoomUntil) tz = MapData.autoZoom(l.hasSpeed() ? l.getSpeed() * 3.6f : 0);
@@ -192,12 +207,43 @@ final class MapView extends View {
                 zoom = tz;
                 invalidate();
             } else {
-                double nx = MapData.mx(l.getLongitude()), ny = MapData.my(l.getLatitude());
+                double nx = MapData.mx(meLon()), ny = MapData.my(meLat());
                 double moved = Math.hypot(nx - cx, ny - cy) * worldPx();
-                if (moved < 1.5 && Math.abs(tz - zoom) < 0.01) invalidate();   // durunca boşuna çizim yapma
+                if (moved < 1.5 && Math.abs(tz - zoom) < 0.01 && Math.abs(RoutePlan.norm(rot1 - rot)) < 1) invalidate();   // durunca boşuna çizim yapma
                 else animateTo(nx, ny, tz);
             }
         } else invalidate();
+    }
+
+    /** Rota çiz (null: kapat). Navigasyonda harita yön-yukarı ve konum ekranın altına yakın. */
+    void setRoute(RoutePlan p) {
+        route = p;
+        ns = null;
+        sel = null;
+        if (p != null) {
+            rX = new double[p.lat.length];
+            rY = new double[p.lat.length];
+            for (int i = 0; i < rX.length; i++) {
+                rX[i] = MapData.mx(p.lon[i]);
+                rY[i] = MapData.my(p.lat[i]);
+            }
+            follow = true;
+            manualZoomUntil = 0;
+            setDest(p.destLat, p.destLon, p.destName);
+        } else {
+            rot = rot0 = rot1 = 0;
+            destLat = Double.NaN;
+        }
+        invalidate();
+    }
+
+    void setSession(NavSession s) {
+        ns = s;
+        invalidate();
+    }
+
+    private boolean headingUp() {
+        return route != null && follow;
     }
 
     void setDest(double lat, double lon, String name) {
@@ -222,7 +268,7 @@ final class MapView extends View {
 
     /** Konum işaretinin ekrandaki yeri: görünen alanın (klima panelinin üstü) ortası. */
     private float anchorY() {
-        return (getHeight() - cover) / 2f;
+        return (getHeight() - cover) * (headingUp() ? 0.70f : 0.5f);
     }
 
     private int cover;
@@ -244,7 +290,17 @@ final class MapView extends View {
         invalidate();
     }
 
+    /** Okun yeri: navigasyonda rotaya oturtulmuş nokta (titremesin), yoksa GPS. */
+    private double meLat() {
+        return ns != null && ns.offM < NavSession.OFF_ROUTE_M && ns.snapLat != 0 ? ns.snapLat : loc.getLatitude();
+    }
+
+    private double meLon() {
+        return ns != null && ns.offM < NavSession.OFF_ROUTE_M && ns.snapLon != 0 ? ns.snapLon : loc.getLongitude();
+    }
+
     private void animateTo(double x, double y, float z) {
+        rot0 = rot;
         ax0 = cx; ay0 = cy; az0 = zoom;
         ax1 = x; ay1 = y; az1 = z;
         animStart = System.currentTimeMillis();
@@ -257,6 +313,13 @@ final class MapView extends View {
         if (btnPlus.contains(lx, ly)) { zoomAt(1f, getWidth() / 2f, anchorY()); return; }
         if (btnMinus.contains(lx, ly)) { zoomAt(-1f, getWidth() / 2f, anchorY()); return; }
         if (btnFull.contains(lx, ly)) { ls.onFullMap(); return; }
+        if (route != null && btnStop.contains(lx, ly)) { ls.onStopNav(); return; }
+        if (rot != 0) {                       // harita dönükken dokunulan noktayı düz haritaya çevir
+            float ay = anchorY(), ox = x - getWidth() / 2f, oy = y - ay;
+            double r = Math.toRadians(rot);
+            x = (float) (getWidth() / 2f + ox * Math.cos(r) - oy * Math.sin(r));
+            y = (float) (ay + ox * Math.sin(r) + oy * Math.cos(r));
+        }
         if (!follow && btnCenter.contains(lx, ly)) {
             follow = true;
             manualZoomUntil = 0;
@@ -275,7 +338,7 @@ final class MapView extends View {
         // en yakın park işareti (28 px içinde)
         Object[] best = null;
         float bd = 28 * d * 28 * d;
-        if (zoom >= 13.5f) {
+        if (zoom >= 13.5f && route == null) {
             for (int i = 0; i < pinRows.length; i++) {
                 float sx = sx(pinX[i]), sy = sy(pinY[i]);
                 float q = (sx - x) * (sx - x) + (sy - y) * (sy - y);
@@ -313,9 +376,11 @@ final class MapView extends View {
             cx = ax0 + (ax1 - ax0) * e;
             cy = ay0 + (ay1 - ay0) * e;
             zoom = az0 + (az1 - az0) * e;
+            rot = (float) (rot0 + RoutePlan.norm(rot1 - rot0) * e);
             if (t < 1f) postInvalidateDelayed(33);   // takipte ~30 kare/sn yeterli, işlemciyi yarıya indirir
             else animating = false;
         }
+        if (!animating) rot = rot1 = headingUp() ? rot1 : 0;
         cover = ls.coverBottom(this);
         if (clipW != w || clipH != h) {
             clipW = w;
@@ -339,6 +404,16 @@ final class MapView extends View {
         double top = cy * n * MapRender.TS * d * scale - anchorY();
         int tx0 = (int) Math.floor(left / ts), tx1 = (int) Math.floor((left + w) / ts);
         int ty0 = (int) Math.floor(top / ts), ty1 = (int) Math.floor((top + h) / ts);
+        float ay = anchorY();
+        c.save();
+        if (rot != 0) {
+            c.rotate(-rot, w / 2f, ay);
+            float D = (float) Math.hypot(w / 2f, Math.max(ay, h - ay));
+            tx0 = (int) Math.floor((left + w / 2f - D) / ts);
+            tx1 = (int) Math.floor((left + w / 2f + D) / ts);
+            ty0 = (int) Math.floor((top + ay - D) / ts);
+            ty1 = (int) Math.floor((top + ay + D) / ts);
+        }
         HashSet<Long> now = new HashSet<>();
         java.util.ArrayList<long[]> miss = new java.util.ArrayList<>();
         for (int ty = ty0; ty <= ty1; ty++) {
@@ -372,12 +447,16 @@ final class MapView extends View {
         }
         wanted = now;
         for (long[] m : miss) request((int) m[0], (int) m[1], (int) m[2]);
-        drawPins(c);
+        drawRoute(c);
+        if (route == null) drawPins(c);
+        else drawDestOnly(c);
         drawMe(c);
+        c.restore();                         // döndürme sonu
         c.save();
-        c.scale(d, d);                       // düğmeler ve baloncuk tasarım birimiyle çizilir
+        c.scale(d, d);                       // düğmeler, kartlar ve baloncuk tasarım birimiyle çizilir
         drawButtons(c, w / d, h / d);
         drawBubble(c, w / d);
+        if (route != null) drawNavCards(c, w / d, h / d);
         c.restore();
         p.setTypeface(Typeface.DEFAULT);
         p.setTextSize(10f * d);
@@ -451,6 +530,10 @@ final class MapView extends View {
                 c.drawText("P", x, y + rad * 0.45f, p);
             }
         }
+        drawDestOnly(c);
+    }
+
+    private void drawDestOnly(Canvas c) {
         if (!Double.isNaN(destLat)) {
             float x0 = sx(MapData.mx(destLon)), y0 = sy(MapData.my(destLat)), x = 0, y = 0;
             c.save();
@@ -472,9 +555,189 @@ final class MapView extends View {
         }
     }
 
+    /** Rotanın kalan kısmı: koyu kenarlı mavi çizgi. */
+    private void drawRoute(Canvas c) {
+        if (route == null || rX.length < 2) return;
+        double ws = worldPx(), ox = getWidth() / 2f - cx * ws, oy = anchorY() - cy * ws;
+        int i0 = ns != null ? Math.min(route.indexAt(ns.progress), rX.length - 2) : 0;
+        routePath.rewind();
+        float lx, ly;
+        if (ns != null && ns.snapLat != 0 && ns.offM < NavSession.OFF_ROUTE_M) {
+            lx = (float) (ox + MapData.mx(ns.snapLon) * ws);
+            ly = (float) (oy + MapData.my(ns.snapLat) * ws);
+        } else {
+            lx = (float) (ox + rX[i0] * ws);
+            ly = (float) (oy + rY[i0] * ws);
+        }
+        routePath.moveTo(lx, ly);
+        float minStep = 2 * d;
+        for (int i = i0 + 1; i < rX.length; i++) {
+            float x = (float) (ox + rX[i] * ws), y = (float) (oy + rY[i] * ws);
+            if (i < rX.length - 1 && Math.abs(x - lx) < minStep && Math.abs(y - ly) < minStep) continue;
+            routePath.lineTo(x, y);
+            lx = x;
+            ly = y;
+        }
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeJoin(Paint.Join.ROUND);
+        p.setColor(0xFF1546B8);
+        p.setStrokeWidth(12 * d);
+        c.drawPath(routePath, p);
+        p.setColor(0xFF3D8BFF);
+        p.setStrokeWidth(8 * d);
+        c.drawPath(routePath, p);
+        p.setStyle(Paint.Style.FILL);
+    }
+
+    /** Dönüş kartı (sol üst) ve alt bilgi çubuğu (varış, süre, mesafe, durdur). Tasarım biriminde. */
+    private void drawNavCards(Canvas c, float w, float h) {
+        float vis = h - cover / d;
+        RoutePlan.Man m = ns != null ? ns.nextMan() : (route.mans.isEmpty() ? null : route.mans.get(0));
+        double dist = ns != null ? ns.distToNext() : (m != null ? m.at : 0);
+        // dönüş kartı
+        float L = 14, T = 14, W = Math.min(400, w * 0.42f), H = 112;
+        p.setColor(0x40000000);
+        c.drawRoundRect(L, T + 3, L + W, T + H + 3, 18, 18, p);
+        p.setColor(0xFF2563EB);
+        c.drawRoundRect(L, T, L + W, T + H, 18, 18, p);
+        if (m != null) {
+            drawManIcon(c, m, L + 50, T + H / 2, 76);
+            p.setColor(0xFFFFFFFF);
+            p.setTextAlign(Paint.Align.LEFT);
+            p.setTypeface(Typeface.DEFAULT_BOLD);
+            boolean arrived = ns != null && ns.arrived;
+            p.setTextSize(36);
+            c.drawText(arrived ? "Vardınız" : RoutePlan.distShort(dist), L + 100, T + 50, p);
+            p.setTypeface(Typeface.DEFAULT);
+            p.setTextSize(19);
+            String sub = arrived ? route.destName : (m.road != null && !m.road.isEmpty() ? m.road : m.verb());
+            c.drawText(ellipsize(sub, W - 112), L + 100, T + 86, p);
+        }
+        // alt çubuk
+        double remS = ns != null ? ns.remainingS() : route.timeS, remM = ns != null ? ns.remainingM() : route.length;
+        String eta = new java.text.SimpleDateFormat("HH:mm", Locale.GERMANY).format(new java.util.Date(System.currentTimeMillis() + (long) (remS * 1000)));
+        String dur = remS >= 3600 ? (long) (remS / 3600) + " sa " + Math.round((remS % 3600) / 60) + " dk" : Math.max(1, Math.round(remS / 60)) + " dk";
+        float bw = Math.min(460, w - 120), bh = 66, bl = (w - bw) / 2, bt = vis - bh - 14;
+        p.setColor(0x40000000);
+        c.drawRoundRect(bl, bt + 3, bl + bw, bt + bh + 3, 18, 18, p);
+        p.setColor(style == MapRender.DAY ? 0xF7FFFFFF : 0xF2232A33);
+        c.drawRoundRect(bl, bt, bl + bw, bt + bh, 18, 18, p);
+        int txt = style == MapRender.DAY ? 0xFF1F1D1A : 0xFFE6E9EE, dim = style == MapRender.DAY ? 0xFF6B655C : 0xFF9AA0A6;
+        String[] big = {eta, dur, RoutePlan.distShort(remM)};
+        String[] small = {"VARIŞ", "SÜRE", "MESAFE"};
+        float colW = (bw - 70) / 3;
+        p.setTextAlign(Paint.Align.CENTER);
+        for (int i = 0; i < 3; i++) {
+            float x = bl + colW * i + colW / 2;
+            p.setTypeface(Typeface.DEFAULT_BOLD);
+            p.setTextSize(24);
+            p.setColor(i == 0 ? 0xFF16A34A : txt);
+            c.drawText(big[i], x, bt + 34, p);
+            p.setTypeface(Typeface.DEFAULT);
+            p.setTextSize(12);
+            p.setColor(dim);
+            c.drawText(small[i], x, bt + 54, p);
+        }
+        btnStop.set(bl + bw - 60, bt + 9, bl + bw - 12, bt + bh - 9);
+        p.setColor(0xFFDC2626);
+        c.drawOval(btnStop, p);
+        p.setColor(0xFFFFFFFF);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(3.5f);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        float sx0 = btnStop.centerX(), sy0 = btnStop.centerY();
+        c.drawLine(sx0 - 9, sy0 - 9, sx0 + 9, sy0 + 9, p);
+        c.drawLine(sx0 + 9, sy0 - 9, sx0 - 9, sy0 + 9, p);
+        p.setStyle(Paint.Style.FILL);
+    }
+
+    private String ellipsize(String s, float maxW) {
+        if (p.measureText(s) <= maxW) return s;
+        while (s.length() > 1 && p.measureText(s + "…") > maxW) s = s.substring(0, s.length() - 1);
+        return s + "…";
+    }
+
+    /** Manevra simgesi (beyaz), merkez (x,y), boyut sz. */
+    private void drawManIcon(Canvas c, RoutePlan.Man m, float x, float y, float sz) {
+        float k = m.right ? 1 : -1;
+        float[][] pts;
+        switch (m.type) {
+            case RoutePlan.SLIGHT:
+            case RoutePlan.EXIT:
+                pts = new float[][]{{0, .45f}, {0, .08f}, {.3f, -.3f}};
+                break;
+            case RoutePlan.KEEP:
+                pts = new float[][]{{0, .45f}, {0, .12f}, {.16f, -.38f}};
+                break;
+            case RoutePlan.SHARP:
+                pts = new float[][]{{-.12f, .45f}, {-.12f, -.32f}, {.28f, .22f}};
+                break;
+            case RoutePlan.UTURN:
+                k = -k;
+                pts = new float[][]{{.2f, .45f}, {.2f, -.15f}, {.1f, -.33f}, {-.1f, -.33f}, {-.2f, -.15f}, {-.2f, .22f}};
+                break;
+            case RoutePlan.ROUND:
+            case RoutePlan.ARRIVE:
+                pts = null;
+                break;
+            default:
+                pts = new float[][]{{0, .45f}, {0, -.05f}, {.36f, -.05f}};
+        }
+        p.setColor(0xFFFFFFFF);
+        if (m.type == RoutePlan.ARRIVE) {
+            c.drawCircle(x, y - sz * .14f, sz * .2f, p);
+            Path t = new Path();
+            t.moveTo(x - sz * .17f, y - sz * .04f);
+            t.lineTo(x + sz * .17f, y - sz * .04f);
+            t.lineTo(x, y + sz * .38f);
+            t.close();
+            c.drawPath(t, p);
+            p.setColor(0xFF2563EB);
+            c.drawCircle(x, y - sz * .14f, sz * .08f, p);
+            return;
+        }
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(sz * .1f);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeJoin(Paint.Join.ROUND);
+        if (m.type == RoutePlan.ROUND) {
+            c.drawCircle(x, y - sz * .08f, sz * .22f, p);
+            c.drawLine(x, y + sz * .45f, x, y + sz * .14f, p);
+            p.setStyle(Paint.Style.FILL);
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setTypeface(Typeface.DEFAULT_BOLD);
+            p.setTextSize(sz * .28f);
+            c.drawText(String.valueOf(m.exit), x, y - sz * .08f + sz * .1f, p);
+            return;
+        }
+        Path a = new Path();
+        a.moveTo(x + k * pts[0][0] * sz, y + pts[0][1] * sz);
+        for (int i = 1; i < pts.length; i++) a.lineTo(x + k * pts[i][0] * sz, y + pts[i][1] * sz);
+        float[] e = pts[pts.length - 1], b = pts[pts.length - 2];
+        double ang = Math.atan2(e[1] - b[1], k * (e[0] - b[0]));
+        float hx = x + k * e[0] * sz, hy = y + e[1] * sz;
+        // ok ucunu çizginin içine al
+        float back = sz * .12f;
+        float bx = (float) (hx - Math.cos(ang) * back), by = (float) (hy - Math.sin(ang) * back);
+        Path line = new Path();
+        line.moveTo(x + k * pts[0][0] * sz, y + pts[0][1] * sz);
+        for (int i = 1; i < pts.length - 1; i++) line.lineTo(x + k * pts[i][0] * sz, y + pts[i][1] * sz);
+        line.lineTo(bx, by);
+        c.drawPath(line, p);
+        p.setStyle(Paint.Style.FILL);
+        float hl = sz * .24f, hw = sz * .2f;
+        Path head = new Path();
+        head.moveTo(hx + (float) Math.cos(ang) * hl * .3f, hy + (float) Math.sin(ang) * hl * .3f);
+        head.lineTo((float) (hx - Math.cos(ang) * hl * .7f - Math.sin(ang) * hw), (float) (hy - Math.sin(ang) * hl * .7f + Math.cos(ang) * hw));
+        head.lineTo((float) (hx - Math.cos(ang) * hl * .7f + Math.sin(ang) * hw), (float) (hy - Math.sin(ang) * hl * .7f - Math.cos(ang) * hw));
+        head.close();
+        c.drawPath(head, p);
+    }
+
     private void drawMe(Canvas c) {
         if (loc == null) return;
-        float x = sx(MapData.mx(loc.getLongitude())), y = sy(MapData.my(loc.getLatitude()));
+        float x = sx(MapData.mx(meLon())), y = sy(MapData.my(meLat()));
         if (loc.hasAccuracy()) {
             double mpp = 40075016.686 * Math.cos(Math.toRadians(loc.getLatitude())) / worldPx();
             float ar = (float) (loc.getAccuracy() / mpp);

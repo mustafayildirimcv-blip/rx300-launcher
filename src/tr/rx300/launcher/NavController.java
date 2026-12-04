@@ -1,0 +1,148 @@
+package tr.rx300.launcher;
+
+import android.location.Location;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.widget.Toast;
+
+import java.io.File;
+import java.util.Locale;
+
+/**
+ * Ana ekran navigasyonu: rota hesabı (arka planda), sürüş takibi, sesli yönlendirme, yeniden hesaplama.
+ * GPS, uygulama genelindeki Drive dinleyicisinden gelir; ana ekran açık olmasa da (radyo, müzik) yönlendirme sürer.
+ */
+final class NavController implements Drive.Listener {
+    interface View {
+        void onRoute(RoutePlan p);          // null: rota kapandı
+
+        void onProgress(NavSession s);
+    }
+
+    private final MainActivity a;
+    private final View view;
+    private final HandlerThread th = new HandlerThread("rota");
+    private final Handler bg, ui = new Handler(android.os.Looper.getMainLooper());
+    private RouteGraph graph;
+    private boolean graphTried;
+    NavSession session;
+    private double dLat, dLon;
+    private String dName;
+    private boolean routing;
+    private long lastReroute;
+
+    NavController(MainActivity a, View v) {
+        this.a = a;
+        this.view = v;
+        th.start();
+        bg = new Handler(th.getLooper());
+    }
+
+    static File dataFile(android.content.Context c) {
+        return new File(c.getExternalFilesDir(null), "route.bin");
+    }
+
+    boolean active() {
+        return session != null;
+    }
+
+    /** Hedefe rota başlat. Rota bulunamazsa (veri yok / bölge dışı) false ile geri çağırır. */
+    void start(final double lat, final double lon, final String name, final Runnable fallback) {
+        dLat = lat;
+        dLon = lon;
+        dName = name == null ? "Hedef" : name;
+        compute(true, fallback);
+    }
+
+    void stop() {
+        session = null;
+        Drive.get(a).remove(this);
+        view.onRoute(null);
+    }
+
+    private void compute(final boolean first, final Runnable fallback) {
+        if (routing) return;
+        routing = true;
+        final Location here = Drive.get(a).loc != null ? Drive.get(a).loc : a.lastLoc;
+        bg.post(new Runnable() {
+            @Override
+            public void run() {
+                String err = null;
+                RoutePlan plan = null;
+                try {
+                    if (!graphTried) {
+                        graphTried = true;
+                        graph = RouteGraph.open(dataFile(a));
+                    }
+                    if (graph == null) err = "Rota verisi yok (route.bin)";
+                    else if (here == null) err = "Konum bekleniyor";
+                    else {
+                        double hd = here.hasBearing() && here.hasSpeed() && here.getSpeed() > 3 ? here.getBearing() : Double.NaN;
+                        RouteGraph.Snap s = graph.snap(here.getLatitude(), here.getLongitude(), hd, 250);
+                        if (s == null && !Double.isNaN(hd)) s = graph.snap(here.getLatitude(), here.getLongitude(), Double.NaN, 250);
+                        RouteGraph.Snap t = graph.snap(dLat, dLon, Double.NaN, 400);
+                        if (s == null || t == null) err = "Bölge dışında";
+                        else {
+                            long t0 = System.currentTimeMillis();
+                            RouteGraph.Path p = graph.route(s, t);
+                            android.util.Log.i("RX", "rota " + (System.currentTimeMillis() - t0) + " ms, " + (p == null ? "yok" : p.visited + " düğüm"));
+                            if (p == null) err = "Rota bulunamadı";
+                            else plan = RoutePlan.build(graph, p);
+                        }
+                    }
+                } catch (Throwable t) {
+                    RxLog.w(t);
+                    err = "Rota hesaplanamadı";
+                }
+                final RoutePlan fp = plan;
+                final String fe = err;
+                ui.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        routing = false;
+                        if (fp == null) {
+                            if (first) {
+                                if (fallback != null) {
+                                    Toast.makeText(a, fe + " — Organic Maps açılıyor", Toast.LENGTH_LONG).show();
+                                    fallback.run();
+                                } else Toast.makeText(a, fe, Toast.LENGTH_LONG).show();
+                            }
+                            return;
+                        }
+                        fp.destName = dName;
+                        session = new NavSession(fp);
+                        Drive.get(a).add(NavController.this);
+                        view.onRoute(fp);
+                        if (first) {
+                            a.voice.speak(String.format(Locale.GERMANY, "Rota hazır. %s, %d dakika.",
+                                    RoutePlan.distShort(fp.length).replace(" km", " kilometre").replace(" m", " metre"),
+                                    Math.max(1, Math.round(fp.timeS / 60))));
+                        } else a.voice.speak("Rota yeniden hesaplandı");
+                    }
+                });
+            }
+        });
+    }
+
+    @Override
+    public void onDrive(Drive d) {
+        NavSession s = session;
+        Location l = d.loc;
+        if (s == null || l == null) return;
+        NavSession.Update u = s.update(l.getLatitude(), l.getLongitude(), l.hasSpeed() ? l.getSpeed() : 0);
+        if (u.speak != null) a.voice.speak(u.speak);
+        view.onProgress(s);
+        if (u.arrived) {
+            ui.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (session != null && session.arrived) stop();
+                }
+            }, 20000);
+        }
+        if (u.reroute && System.currentTimeMillis() - lastReroute > 8000) {
+            lastReroute = System.currentTimeMillis();
+            compute(false, null);
+        }
+    }
+}
