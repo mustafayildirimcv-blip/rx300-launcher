@@ -1032,6 +1032,7 @@ public class MainActivity extends Activity {
         }
         if (voice.recog != null) voice.recog.destroy();
         if (voice.mic != null) voice.mic.hide();
+        voice.radioDuck(false);
         OfflineVoice.get(this).stop();
         if (voice.tts != null) voice.tts.shutdown();
         if (alerts.tone != null) alerts.tone.release();

@@ -121,12 +121,55 @@ final class VoiceController {
         }
     };
 
+    // ---- Dinlerken radyoyu sustur. Aracın radyosu üniteye AUX girişinden gelir; ünite sesini "aux_vol" ile ayarlar
+    // (radyoya geçerken setParameters("aux_vol=7") yapıyor). Dinleme + cevap süresince 0, sonra eski değer.
+    private String auxSaved;
+    private final Runnable unduck = new Runnable() {
+        @Override
+        public void run() {
+            radioDuck(false);
+        }
+    };
+
+    void radioDuck(boolean on) {
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) a.getSystemService(android.content.Context.AUDIO_SERVICE);
+            if (am == null) return;
+            if (on) {
+                a.handler.removeCallbacks(unduck);
+                if (auxSaved == null) {
+                    String v = am.getParameters("aux_vol");
+                    int eq = v == null ? -1 : v.indexOf('=');
+                    String n = eq >= 0 ? v.substring(eq + 1).trim() : "";
+                    auxSaved = n.matches("\\d+") && !n.equals("0") ? n : "7";
+                    am.setParameters("aux_vol=0");
+                    android.util.Log.i("RXSES", "radyo susturuldu (aux_vol " + auxSaved + " → 0)");
+                }
+                a.handler.postDelayed(unduck, 15000); // emniyet: ne olursa olsun 15 sn sonra geri aç
+            } else if (auxSaved != null) {
+                a.handler.removeCallbacks(unduck);
+                am.setParameters("aux_vol=" + auxSaved);
+                android.util.Log.i("RXSES", "radyo geri açıldı (aux_vol=" + auxSaved + ")");
+                auxSaved = null;
+            }
+        } catch (Throwable t) {
+            RxLog.w(t);
+        }
+    }
+
+    /** Cevap söylendikten sonra radyoyu geri aç. */
+    private void unduckLater() {
+        a.handler.removeCallbacks(unduck);
+        a.handler.postDelayed(unduck, 5000);
+    }
+
     void listen() {
         if (a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             a.requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 78);
             return;
         }
         if (mic == null) mic = new MicOverlay(a);
+        radioDuck(true);
         final OfflineVoice ov = OfflineVoice.get(a);
         if (ov.available()) {
             mic.show(ov.ready() ? "Dinliyorum…" : "Hazırlanıyor…");
@@ -147,6 +190,7 @@ final class VoiceController {
 
                 @Override
                 public void onFail(String why) {
+                    unduckLater();
                     beep(false);
                     say(why);
                 }
@@ -179,6 +223,7 @@ final class VoiceController {
                 }
 
                 public void onError(int e) {
+                    unduckLater();
                     beep(false);
                     String m = e == android.speech.SpeechRecognizer.ERROR_NO_MATCH || e == android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT ? "Anlayamadım"
                             : e == android.speech.SpeechRecognizer.ERROR_NETWORK || e == android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT ? "İnternet yok"
@@ -237,6 +282,7 @@ final class VoiceController {
     }
 
     private void handleTexts(java.util.List<String> r) {
+        unduckLater();
         if (r != null) for (String t : r) {
             VoiceCmd c = VoiceCmd.parse(t);
             if (c != null) {
