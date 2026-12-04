@@ -1,5 +1,5 @@
 # RX300 Launcher – Yapılacaklar
-Son güncelleme: 3 Aralık 2026 (gece) · Güncel sürüm: v69
+Son güncelleme: 3 Aralık 2026 (gece) · Güncel sürüm: v70
 
 ## A. Arabada kurulum (sırayla, tek seferde)
 - [ ] Fabrika menüsünden ADB'yi aç → `adb connect <IP>:5555`
@@ -55,8 +55,10 @@ Son güncelleme: 3 Aralık 2026 (gece) · Güncel sürüm: v69
 ## E. Sağlamlaştırma (puanı 6'dan 8'e çıkarmak için)
 - [ ] Bir hafta yeni özellik yok: sadece test ve hata düzeltme
 - [ ] ADB'nin her açılışta kapanması ve IP'nin değişmesi için kalıcı çözüm
-- [ ] Kodu git'e al, MainActivity'yi (~1900 satır) parçalara böl
-- [ ] Ev koordinatlarını kodun içinden çıkar
+- [x] Kodu git'e al (yerel repo, 4 commit; yedek: rx300_kod.bundle)
+- [ ] GitHub'a gönder: claude.ai Ayarlar → Connectors'tan GitHub'ı bağla + boş özel repo aç (ör. rx300-launcher)
+- [ ] MainActivity'yi (~2200 satır) parçalara böl
+- [x] Ev/iş adresleri kodun içinden çıktı (Places.java, git'e girmez); imza şifresi betiklerden çıktı (build/ks.pass)
 - [ ] Hız limiti / radar verisi için güncelleme yolu (şu an sadece Bavyera, tek seferlik veri)
 
 ## G. Seyir sayfasına Navit dönüş kartı (v69 + navit_rx300_v4, telefonda denendi)
@@ -65,15 +67,15 @@ Son güncelleme: 3 Aralık 2026 (gece) · Güncel sürüm: v69
 - [ ] Navit'i bir kez aç/kapat, sonra: `adb push navit_android_v4/. /sdcard/Android/data/org.navitproject.navit/files/`
   - navit_android_v4: Modern tema navit.xml'in içinde, çizgi ve yazılar ünite için 1,6 kat; +/− elle zoom (otomatik zoom kapanır), konum düğmesi takibi ve otomatik zoom'u geri açar, kaydırınca 15 sn sonra araca döner
 - [ ] Navit'e arka planda konum izni (seyir sayfasındayken dönüş bilgisi taze kalsın): `adb shell pm grant org.navitproject.navit android.permission.ACCESS_BACKGROUND_LOCATION`
-- [ ] `adb install -r rx300_v69.apk`
+- [ ] `adb install -r rx300_v70.apk`
 - [ ] Test: rota başlat → seyir sayfası → sol üstte koyu cam kart; Navit arkadayken mesafe launcher'ın GPS'iyle geri sayar
 - [ ] Ünitede çizgi kalınlıklarını son haline getir (telefonda ~2,5 kat ince görünüyordu)
-- Telefon: `rx300_v69_telefon.apk` (32+64 bit). Navit APK'ları v2 imzalı, iki cihazda da kurulur
+- Telefon: `rx300_v70_telefon.apk` (32+64 bit). Navit APK'ları v2 imzalı, iki cihazda da kurulur
 - Not: Navit'i F-Droid'den güncelleme! Yeni sürüm gerekirse yama tekrar uygulanır (navit_patch/patch_navit.sh + tools/apk_v2.py)
 
 ## H. "Nereye?" çevrimdışı adres araması (v69, telefonda denenecek)
-- [ ] `adb install -r rx300_v69.apk` (telefon: `rx300_v69_telefon.apk`)
-- [ ] `adb push adres_oberbayern.bin /sdcard/Android/data/tr.rx300.launcher/files/` (14 MB, ~83 bin sokak/yer, ~870 bin ev numarası)
+- [ ] `adb install -r rx300_v70.apk` (telefon: `rx300_v70_telefon.apk`)
+- [ ] `adb push adres_oberbayern_v2.bin /sdcard/Android/data/tr.rx300.launcher/files/` (17 MB, ~83 bin sokak/yer, ~870 bin ev numarası; v70 eski dosyayı okumaz)
 - Giriş: haritanın sol üstünde her zaman duran "Nereye?" çubuğu (navigasyon sürerken gizlenir, Navit'in dönüş kartı orada) + sol şeritteki büyüteç
 - [ ] Sol şeritteki büyüteç → yaz ("leopold 10", "dachau", "80802") → sonuca dokun → Navit rotayı başlatır
 - Almanca harfsiz klavye: ä=ae=a, ö=oe=o, ü=ue=u, ß=ss=s aynı sayılır; straße/strasse/strase/str hepsi bulunur
