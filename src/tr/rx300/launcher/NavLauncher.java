@@ -96,17 +96,9 @@ final class NavLauncher {
             if (dest == null) {
                 url = "geo:0,0?q=" + java.net.URLEncoder.encode(addr, "UTF-8").replace("+", "%20");
             } else {
-                android.location.Location me = a.lastLoc;
-                if (me == null || System.currentTimeMillis() - me.getTime() > 30 * 60000L) me = Drive.get(a).loc;
-                if (me != null) {
-                    // Bulunduğun yerden hedefe hazır araç rotası; "Başlat"a AutoStart basar (kapalıysa tek dokunuş).
-                    url = String.format(java.util.Locale.US, "om://route?sll=%.6f,%.6f&saddr=%s&dll=%s&daddr=%s&type=vehicle",
-                            me.getLatitude(), me.getLongitude(), java.net.URLEncoder.encode("Konumum", "UTF-8"),
-                            dest, java.net.URLEncoder.encode(name, "UTF-8"));
-                } else {
-                    // Konum yoksa hedefi işaretle; "Rota" ve "Başlat" düğmelerine AutoStart basar.
-                    url = "om://map?v=1&ll=" + dest + "&n=" + java.net.URLEncoder.encode(name, "UTF-8") + "&z=16";
-                }
+                // Hedefi işaretle; AutoStart önce "Rota/Route to" (bulunduğun yerden), sonra "Başlat"a basar.
+                // (om://route başlangıç noktasıyla açılınca özel nokta sayılır: "only available from current location")
+                url = "om://map?v=1&ll=" + dest + "&n=" + java.net.URLEncoder.encode(name, "UTF-8") + "&z=16";
             }
         } catch (Exception e) {
             return;
