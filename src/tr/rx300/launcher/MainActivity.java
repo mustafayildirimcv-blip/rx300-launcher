@@ -2,7 +2,6 @@ package tr.rx300.launcher;
 
 import android.app.Activity;
 import android.app.UiModeManager;
-import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -15,18 +14,20 @@ import android.os.Handler;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.TextView;
-import android.widget.Toast;
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.List;
 import java.util.Locale;
 
+/**
+ * Ana ekran: solda harita, sağda müzik + büyük kısayollar (HomeTiles), altta klima çubuğu (HomeClimate).
+ * Sesli komutlar VoiceController'da, sürüş uyarıları DriveAlerts'te, navigasyon NavLauncher/NavController'da.
+ */
 public class MainActivity extends Activity {
     final DriveAlerts alerts = new DriveAlerts(this);
     final NavLauncher nav = new NavLauncher(this);
     final VoiceController voice = new VoiceController(this);
     final HomeOverlays ov = new HomeOverlays(this);
+    final HomeTiles tiles = new HomeTiles(this);
+    final HomePlaces places = new HomePlaces(this);
+    final HomeClimate hvac = new HomeClimate(this);
 
     static final int BG = 0xFF181715;
     static final int TILE = 0xFF1C1E22;
@@ -35,56 +36,32 @@ public class MainActivity extends Activity {
     static final int GOLD_DIM = 0xFF9AA0A6;  // ikincil yazı (gri)
     static final int TEXT = 0xFFFFFFFF;
 
-
     static final Locale TR = new Locale("tr", "TR");
 
-    private TextView clock;
-    private TextView date;
     SharedPreferences prefs;
     OemConsole oem;
-    private TextView speedText;
-    private TextView musicTitle, musicArtist;
     MapView map;
     MusicCard music;
     HomeClimateBar homeBar;
-    BigTile[] bigTiles;
     /** Klima sayfası aynı bağlantıyı kullanır. */
     static Climate sharedClimate;
     NavController navCtl;
-    private volatile long clockOffset;
     android.location.Location lastLoc;
     ClimateMacro macro;
-
     Climate climate;
-    private LinearLayout voltRow;
-    private TextView voltText;
-    private VoltBar voltBar;
     final Handler handler = new Handler();
-    private final Runnable voltTick = new Runnable() {
-        @Override
-        public void run() {
-            updateVoltage();
-            handler.postDelayed(this, 5000);
-        }
-    };
-
-    private final BroadcastReceiver tick = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context c, Intent i) {
-            updateTime();
-        }
-    };
 
     int dp(float v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
 
+    static android.graphics.drawable.Drawable background(android.content.Context c) {
+        return new android.graphics.drawable.ColorDrawable(BG);
+    }
+
     static Typeface light() {
         return Typeface.create("sans-serif", Typeface.NORMAL);
     }
-
-
-
 
     @Override
     protected void onCreate(Bundle b) {
@@ -92,30 +69,63 @@ public class MainActivity extends Activity {
         final long tCreate = Perf.now();
         super.onCreate(b);
         Ui.apply(this);   // ekran boyutuna göre ölçek (tasarım 1280×720)
-        getWindow().setStatusBarColor(BG);
-        getWindow().setNavigationBarColor(BG);
+        getWindow().setStatusBarColor(OemConsole.BG);
+        getWindow().setNavigationBarColor(OemConsole.BG);
         prefs = getSharedPreferences("rx", MODE_PRIVATE);
         try {
+            // sistem karanlık modu hiçbir zaman
             UiModeManager um = (UiModeManager) getSystemService(UI_MODE_SERVICE);
-            if (um != null && um.getNightMode() != UiModeManager.MODE_NIGHT_NO) {
-                um.setNightMode(UiModeManager.MODE_NIGHT_NO);
-            }
+            if (um != null && um.getNightMode() != UiModeManager.MODE_NIGHT_NO) um.setNightMode(UiModeManager.MODE_NIGHT_NO);
         } catch (Throwable ignored) {
             RxLog.w(ignored);
         }
 
-        final int C = OemConsole.BG;
-        getWindow().setStatusBarColor(C);
-        getWindow().setNavigationBarColor(C);
-
         LinearLayout outer = new LinearLayout(this);
         outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setBackgroundColor(C);
-
+        outer.setBackgroundColor(OemConsole.BG);
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
 
-        // ---------------- büyük harita yuvası
+        // sol yarı: harita
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+        np.topMargin = dp(8);
+        np.bottomMargin = dp(8);
+        np.rightMargin = dp(8);
+        np.leftMargin = dp(16);
+        top.addView(buildMap(), np);
+
+        // sağ yarı: müzik + kısayollar
+        LinearLayout.LayoutParams rcp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+        rcp.topMargin = dp(8);
+        rcp.bottomMargin = dp(8);
+        rcp.leftMargin = dp(8);
+        rcp.rightMargin = dp(16);
+        top.addView(tiles.build(), rcp);
+        outer.addView(top, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // alt: ince klima çubuğu
+        ov.panelBox = new LinearLayout(this);
+        ov.panelBox.setOrientation(LinearLayout.VERTICAL);
+        ov.panelBox.addView(hvac.buildBar(), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(Dims.HOME_BAR_H)));
+        ov.panelH = dp(Dims.HOME_BAR_H);
+        outer.addView(ov.panelBox, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ov.panelH));
+
+        handler.postDelayed(ov.autoPlay, 10000);   // araç açılınca müzik kaldığı yerden çalar
+        hvac.start();
+        Drive.get(this).add(alerts.driveL);
+        try {
+            getApplicationContext().registerReceiver(voice.wheelKey, new android.content.IntentFilter("com.nwd.action.ACTION_KEY_VALUE"));
+        } catch (Throwable t) {
+            android.util.Log.e("RXSES", "tuş alıcısı", t);
+        }
+
+        setContentView(outer);
+        places.handleExtras(getIntent());
+        Perf.mark("ana ekran onCreate", tCreate);
+    }
+
+    /** Harita + navigasyon + üstteki "Nereye?" çubuğu. */
+    private View buildMap() {
         map = new MapView(this, new MapView.Listener() {
             @Override
             public void onNavigate(double lat, double lon, String name) {
@@ -156,160 +166,14 @@ public class MainActivity extends Activity {
                 map.setSession(s);
             }
         });
-        View slot = map;
-        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
-        np.topMargin = dp(8);
-        np.bottomMargin = dp(8);
-        np.rightMargin = dp(8);
-        np.leftMargin = dp(16);
         ov.navHolder = new FrameLayout(this);
-        ov.navHolder.addView(slot, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        top.addView(ov.navHolder, np);
-
-        // ---------------- sağ yarı: üstte Bluetooth müzik, altta büyük kısayollar
-        LinearLayout right = new LinearLayout(this);
-        right.setOrientation(LinearLayout.VERTICAL);
-        music = new MusicCard(this);
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, 0, 0.95f);
-        mlp.bottomMargin = dp(12);
-        right.addView(music, mlp);
-        LinearLayout grid = new LinearLayout(this);
-        grid.setOrientation(LinearLayout.VERTICAL);
-        String[] tn = {"Eve git", "İşe git", "Park", "Benzin", "Telefon", "Uygulamalar"};
-        int[] tc = {0xFF3B82F6, 0xFF8B5CF6, 0xFF10B981, 0xFFF59E0B, 0xFFEC4899, 0xFF64748B};
-        bigTiles = new BigTile[6];
-        for (int r = 0; r < 2; r++) {
-            LinearLayout row = new LinearLayout(this);
-            for (int k = 0; k < 3; k++) {
-                final int idx = r * 3 + k;
-                BigTile t = new BigTile(this, idx, tn[idx], tc[idx]);
-                t.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        tile(idx);
-                    }
-                });
-                if (idx < 2) t.setOnLongClickListener(new View.OnLongClickListener() {
-                    @Override
-                    public boolean onLongClick(View v) {
-                        savePlaceFromClipboard(idx == 0 ? "ev" : "is");
-                        return true;
-                    }
-                });
-                bigTiles[idx] = t;
-                LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -1, 1f);
-                if (k > 0) tp.leftMargin = dp(12);
-                row.addView(t, tp);
-            }
-            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, 0, 1f);
-            if (r > 0) rlp.topMargin = dp(12);
-            grid.addView(row, rlp);
-        }
-        bigTiles[BigTile.PARK].setSub("en yakın 3");
-        bigTiles[BigTile.PHONE].setSub("ZLink");
-        right.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1.05f));
-        LinearLayout.LayoutParams rcp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
-        rcp.topMargin = dp(8);
-        rcp.bottomMargin = dp(8);
-        rcp.leftMargin = dp(8);
-        rcp.rightMargin = dp(16);
-        top.addView(right, rcp);
-        outer.addView(top, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-
-        // ---------------- alt klima paneli (haritanın üstünde duran ayrı pencere)
-        ov.panelBox = new LinearLayout(this);
-        ov.panelBox.setOrientation(LinearLayout.VERTICAL);
-        ov.panelBox.setBackgroundColor(C);
-        View line = new View(this);
-        line.setBackgroundColor(OemConsole.LINE);
-        ov.panelBox.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(1))));
-        // eski büyük panel ekranda değil; klima durumu, yön/fan adımları (sesli komutlar) için nesne duruyor
-        oem = new OemConsole(this);
-        ov.panelBox.removeAllViews();
-        ov.panelBox.setBackgroundColor(0);
-        homeBar = new HomeClimateBar(this, new HomeClimateBar.Actions() {
-            @Override
-            public void send(int cmd) {
-                if (climate == null || !climate.send(cmd, 0))
-                    android.widget.Toast.makeText(MainActivity.this, "Komut gitmedi", android.widget.Toast.LENGTH_SHORT).show();
-            }
-
-            @Override
-            public void powerOn() {
-                oem.powerOnFan2();
-            }
-
-            @Override
-            public void openClimate() {
-                startActivity(new Intent(MainActivity.this, ClimateActivity.class));
-                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-            }
-        });
-        ov.panelBox.addView(homeBar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(Dims.HOME_BAR_H)));
-        ov.panelH = dp(Dims.HOME_BAR_H);
-        outer.addView(ov.panelBox, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ov.panelH));
-        // Nereye? çubuğu haritanın sol üstünde
+        ov.navHolder.addView(map, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(dp(Dims.SEARCH_W), dp(Dims.SEARCH_H), Gravity.TOP | Gravity.LEFT);
         slp.leftMargin = dp(16);
         slp.topMargin = dp(16);
         ov.srchBar = ov.searchPill();
         ov.navHolder.addView(ov.srchBar, slp);
-        handler.postDelayed(ov.autoPlay, 10000);
-        // araç açılınca Spotify kaldığı yerden çalar // ilk 1 dakikadan sonra klima kendiliğinden gizlenir
-
-        // eski parçalar (görünmez, kodun geri kalanı için)
-        clock = new TextView(this);
-        date = new TextView(this);
-        speedText = new TextView(this);
-        musicTitle = new TextView(this);
-        musicArtist = new TextView(this);
-
-        climate = new Climate(this, new Climate.Listener() {
-            @Override
-            public void onClimate(Climate.State st) {
-                oem.update(st);
-                if (homeBar != null) homeBar.update(st);
-                if (ClimateActivity.current != null) ClimateActivity.current.onClimate(st);
-                if (st != null && st.valid && !st.power && !st.frontDefog && !st.rearDefog && activeMode != null && !macro.busy()) {
-                    activeMode.setLit(false);
-                    activeMode.setStatus(null);
-                    activeMode = null;
-                }
-            }
-        });
-        oem.setClimate(climate);
-        sharedClimate = climate;
-        oem.roadInfo.setVisibility(View.INVISIBLE);
-        oem.badge.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override
-            public boolean onLongClick(View v) {
-                alerts.radarDialog();
-                return true;
-            }
-        });
-        Drive.get(this).add(alerts.driveL);
-        try {
-            getApplicationContext().registerReceiver(voice.wheelKey, new android.content.IntentFilter("com.nwd.action.ACTION_KEY_VALUE"));
-        } catch (Throwable t) {
-            android.util.Log.e("RXSES", "tuş alıcısı", t);
-        }
-        climate.start();
-        macro = new ClimateMacro(climate);
-        oem.setModeListener(new OemConsole.ModeListener() {
-            @Override
-            public void onMode(boolean defrost, OemConsole.ModeView v) {
-                runMode(defrost ? ClimateMacro.DEFROST : ClimateMacro.DEFOG, v);
-            }
-        });
-
-        voltRow = new LinearLayout(this);
-        voltText = new TextView(this);
-        voltBar = new VoltBar(this);
-        voltRow.setVisibility(View.GONE);
-
-        setContentView(outer);
-        handlePlaceExtras(getIntent());
-        Perf.mark("ana ekran onCreate", tCreate);
+        return ov.navHolder;
     }
 
     private boolean firstFrame;
@@ -330,33 +194,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** En yakın benzinlik: veri ilk seferde arka planda okunur. */
-    private void nearestFuel(final android.location.Location l) {
-        new Thread("benzin") {
-            @Override
-            public void run() {
-                long t0 = Perf.now();
-                boolean first = FuelData.all().length == 0;
-                FuelActivity.ensureData(MainActivity.this);
-                if (first) Perf.mark("benzin verisi", t0);
-                final java.util.List<Object[]> f = FuelData.nearest(l.getLatitude(), l.getLongitude(), 1);
-                if (f.isEmpty()) return;
-                final String sub = ParkActivity.km(ParkData.dist(l.getLatitude(), l.getLongitude(), (Double) f.get(0)[4], (Double) f.get(0)[5]));
-                handler.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (bigTiles != null) bigTiles[BigTile.FUEL].setSub(sub);
-                    }
-                });
-            }
-        }.start();
-    }
-
-
-    static Drawable background(Context c) {
-        return new android.graphics.drawable.ColorDrawable(BG);
-    }
-
     /** Ana ekranın konumu: ayrı GPS kaydı yok, Drive'ın tek GPS dinleyicisinden gelir. */
     private final Drive.Listener gps = new Drive.Listener() {
         @Override
@@ -365,119 +202,14 @@ public class MainActivity extends Activity {
             if (l == null) return;
             lastLoc = l;
             if (map != null) map.setLocation(l);
-            refreshTiles(l);
-            if (speedText != null) {
-                speedText.setText(l.hasSpeed() ? Math.round(l.getSpeed() * 3.6f) + " KM/SA" : "-- KM/SA");
-            }
-            if (android.location.LocationManager.GPS_PROVIDER.equals(l.getProvider()) && l.getTime() > 1600000000000L) {
-                long off = l.getTime() - System.currentTimeMillis();
-                // 30 sn'den küçük farkları yok say (GPS gecikmesi)
-                clockOffset = Math.abs(off) > 30000 ? off : 0;
-                updateTime();
-            }
+            tiles.refresh(l);
         }
     };
-
-    private void startGps() {
-        Drive.get(this).add(gps);
-    }
-
-    private void stopGps() {
-        Drive.get(this).remove(gps);
-    }
-
-    private static final java.util.regex.Pattern COORD = java.util.regex.Pattern.compile("(-?\\d{1,2}\\.\\d{3,})\\s*[,; ]\\s*(-?\\d{1,3}\\.\\d{3,})");
-
-    private static String parseCoord(CharSequence cs) {
-        if (cs == null) return null;
-        java.util.regex.Matcher m = COORD.matcher(cs);
-        if (!m.find()) return null;
-        double la = Double.parseDouble(m.group(1)), lo = Double.parseDouble(m.group(2));
-        if (Math.abs(la) > 90 || Math.abs(lo) > 180) return null;
-        return m.group(1) + "," + m.group(2);
-    }
-
-    private void handlePlaceExtras(Intent i) {
-        if (i == null) return;
-        // Nereye? ekranından gelen hedef
-        final String ll = i.getStringExtra("nav_ll");
-        final String key = i.getStringExtra("nav_key");
-        if (ll != null || key != null) {
-            final String nm = i.getStringExtra("nav_name");
-            i.removeExtra("nav_ll");
-            i.removeExtra("nav_key");
-            handler.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    if (key != null) nav.goTo(key);
-                    else nav.navigateTo(ll, nm == null ? "Hedef" : nm, nm == null ? ll : nm);
-                }
-            }, 400);
-        }
-        for (String k : new String[]{"ev", "is"}) {
-            String v = parseCoord(i.getStringExtra(k));
-            if (v != null) {
-                prefs.edit().putString("place_" + k, v).apply();
-                Toast.makeText(this, (k.equals("ev") ? "Ev" : "İş") + " kaydedildi: " + v, Toast.LENGTH_LONG).show();
-            }
-        }
-    }
 
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
-        handlePlaceExtras(i);
-    }
-
-    private void savePlaceFromClipboard(String key) {
-        String name = key.equals("ev") ? "Ev" : "İş";
-        CharSequence cs = null;
-        try {
-            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            if (cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) cs = cm.getPrimaryClip().getItemAt(0).coerceToText(this);
-        } catch (Throwable ignored) {
-            RxLog.w(ignored);
-        }
-        String v = parseCoord(cs);
-        if (v == null) {
-            Toast.makeText(this, "Panoda koordinat yok. Organic Maps'te " + name + " yer iminin koordinatına dokunup kopyala, sonra bu düğmeyi basılı tut.", Toast.LENGTH_LONG).show();
-            return;
-        }
-        prefs.edit().putString("place_" + key, v).apply();
-        Toast.makeText(this, name + " kaydedildi: " + v, Toast.LENGTH_LONG).show();
-    }
-
-    private OemConsole.ModeView activeMode;
-
-    void runMode(ClimateMacro.Target t, final OemConsole.ModeView k) {
-        if (activeMode == k) {
-            // aynı moda tekrar basıldı: her şeyi kapat
-            activeMode = null;
-            k.setStatus("kapanıyor…");
-            macro.run(ClimateMacro.ALL_OFF, new ClimateMacro.Progress() {
-                @Override
-                public void onStatus(String text, boolean done) {
-                    if (done) {
-                        k.setLit(false);
-                        k.setStatus(null);
-                    }
-                }
-            });
-            return;
-        }
-        if (activeMode != null) {
-            activeMode.setLit(false);
-            activeMode.setStatus(null);
-        }
-        activeMode = k;
-        k.setLit(true);
-        macro.run(t, new ClimateMacro.Progress() {
-            @Override
-            public void onStatus(String text, boolean done) {
-                if (activeMode != k) return;
-                k.setStatus(done ? null : "ayarlanıyor…");
-            }
-        });
+        places.handleExtras(i);
     }
 
     @Override
@@ -492,47 +224,6 @@ public class MainActivity extends Activity {
     protected void onStop() {
         super.onStop();
         handler.removeCallbacks(alerts.blinkTick);
-    }
-
-
-
-    /** Harita yuvası: pencere gelene kadar sade bir yer tutucu. */
-    /** Büyük kısayollar: 0 ev, 1 iş, 2 park, 3 benzin, 4 telefon (ZLink), 5 uygulamalar. */
-    void tile(int i) {
-        switch (i) {
-            case BigTile.HOME: nav.goTo("ev"); break;
-            case BigTile.WORK: nav.goTo("is"); break;
-            case BigTile.PARK: startActivity(new Intent(this, ParkActivity.class)); break;
-            case BigTile.FUEL: startActivity(new Intent(this, FuelActivity.class)); break;
-            case BigTile.PHONE: voice.startCarPlay(); return;
-            default: startActivity(new Intent(this, AppsActivity.class));
-        }
-        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-    }
-
-    private long etaAt;
-    private android.location.Location etaLoc;
-
-    /** Kısayollardaki "Eve 25 dk", "İşe 18 dk", en yakın benzinlik: konum 300 m değişince ya da 3 dakikada bir. */
-    void refreshTiles(android.location.Location l) {
-        if (bigTiles == null || l == null) return;
-        long now = System.currentTimeMillis();
-        if (etaLoc != null && now - etaAt < 180000 && l.distanceTo(etaLoc) < 300) return;
-        etaAt = now;
-        etaLoc = l;
-        nearestFuel(l);
-        for (final int k : new int[]{BigTile.HOME, BigTile.WORK}) {
-            String ll = prefs.getString("place_" + (k == 0 ? "ev" : "is"), k == 0 ? Places.HOME_LL : Places.WORK_LL);
-            String[] p = ll.split(",");
-            navCtl.eta(l, Double.parseDouble(p[0].trim()), Double.parseDouble(p[1].trim()), new NavController.EtaCb() {
-                @Override
-                public void done(double sec, double meters) {
-                    if (sec < 0) bigTiles[k].setSub("");
-                    else if (meters < 300) bigTiles[k].setSub("buradasın");
-                    else bigTiles[k].setSub(Math.max(1, Math.round(sec / 60)) + " dk · " + ParkActivity.km(meters / 1000));
-                }
-            });
-        }
     }
 
     /** Haritanın alt kısmında başka bir pencerenin kapattığı yükseklik (klima çubuğu düzenin içinde: yok). */
@@ -563,69 +254,30 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void updateTime() {
-        Date now = new Date(System.currentTimeMillis() + clockOffset);
-        android.text.SpannableString cs = new android.text.SpannableString(new SimpleDateFormat("HH:mm", TR).format(now));
-        cs.setSpan(new android.text.style.ForegroundColorSpan(0xFFFF5C1C), 2, 3, 0);
-        clock.setText(cs);
-        date.setText(new SimpleDateFormat("HH:mm  ·  EEEE dd.MM", TR).format(now).toUpperCase(TR));
-    }
-
     @Override
     protected void onResume() {
         super.onResume();
         Ui.apply(this);
-        IntentFilter f = new IntentFilter();
-        f.addAction(Intent.ACTION_TIME_TICK);
-        f.addAction(Intent.ACTION_TIME_CHANGED);
-        f.addAction(Intent.ACTION_TIMEZONE_CHANGED);
-        registerReceiver(tick, f);
-        updateTime();
-        handler.removeCallbacks(voltTick);
-        handler.post(voltTick);
-        startGps();
+        Drive.get(this).add(gps);
         Drive.askLocation(this);
         Drive dr = Drive.get(this);
         if (dr.loc != null) map.setLocation(dr.loc);
         if (music != null) music.start();
-        if (dr.loc != null) {
-            etaAt = 0;
-            refreshTiles(dr.loc);
-        }
+        if (dr.loc != null) tiles.refreshNow(dr.loc);
     }
 
 
     @Override
     protected void onPause() {
         super.onPause();
-        stopGps();
+        Drive.get(this).remove(gps);
         if (music != null) music.stop();
-        handler.removeCallbacks(voltTick);
-        try {
-            unregisterReceiver(tick);
-        } catch (Exception ignored) {
-            RxLog.w(ignored);
-        }
     }
-
-    private void updateVoltage() {
-        float v = Voltage.read(this);
-        if (Float.isNaN(v)) {
-            voltRow.setVisibility(View.GONE);
-            return;
-        }
-        voltRow.setVisibility(View.VISIBLE);
-        voltText.setText(String.format(TR, "%.1f V", v));
-        int c = (v < 11.8f || v > 15.0f) ? 0xFFD0664E : TEXT;
-        voltText.setTextColor(c);
-        voltBar.set(v);
-    }
-
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (climate != null) climate.stop();
+        hvac.stop();
         Drive.get(this).remove(alerts.driveL);
         try {
             getApplicationContext().unregisterReceiver(voice.wheelKey);

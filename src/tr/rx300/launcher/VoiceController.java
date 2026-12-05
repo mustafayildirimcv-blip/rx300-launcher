@@ -421,11 +421,11 @@ final class VoiceController {
                 return;
             case DEFOG:
                 say("Buğu giderici");
-                a.runMode(ClimateMacro.DEFOG, a.oem.defogView());
+                a.hvac.runMode(ClimateMacro.DEFOG, a.oem.defogView());
                 return;
             case DEFROST:
                 say("Buz çözücü");
-                a.runMode(ClimateMacro.DEFROST, a.oem.defrostView());
+                a.hvac.runMode(ClimateMacro.DEFROST, a.oem.defrostView());
                 return;
             case CLIMATE_OFF:
                 say("Klima kapanıyor");
