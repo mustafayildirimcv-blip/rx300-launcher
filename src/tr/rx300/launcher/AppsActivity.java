@@ -63,19 +63,25 @@ public class AppsActivity extends Activity {
         grid.setVerticalSpacing(dp(12));
         grid.setSelector(new android.graphics.drawable.ColorDrawable(0));
         grid.setAdapter(new BaseAdapter() {
-            public int getCount() { return apps.size(); }
-            public Object getItem(int p) { return apps.get(p); }
+            // ilk kutu: launcher'ın kendi GPS durumu sayfası
+            public int getCount() { return apps.size() + 1; }
+            public Object getItem(int p) { return p == 0 ? null : apps.get(p - 1); }
             public long getItemId(int p) { return p; }
             public View getView(int p, View cv, ViewGroup parent) {
                 TextView t = cv instanceof TextView ? (TextView) cv : newItem();
-                t.setText(apps.get(p).loadLabel(pm));
+                t.setText(p == 0 ? "GPS durumu" : apps.get(p - 1).loadLabel(pm));
                 return t;
             }
         });
         grid.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> a, View v, int p, long id) {
-                ResolveInfo r = apps.get(p);
+                if (p == 0) {
+                    startActivity(new Intent(AppsActivity.this, GpsActivity.class));
+                    finish();
+                    return;
+                }
+                ResolveInfo r = apps.get(p - 1);
                 Intent i = new Intent(Intent.ACTION_MAIN);
                 i.addCategory(Intent.CATEGORY_LAUNCHER);
                 i.setComponent(new ComponentName(r.activityInfo.packageName, r.activityInfo.name));
