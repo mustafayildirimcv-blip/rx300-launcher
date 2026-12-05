@@ -50,22 +50,17 @@ public class ClimateActivity extends Activity {
         Ui.apply(this);
         getWindow().setStatusBarColor(0xFF0D1626);
         getWindow().setNavigationBarColor(0xFF04060A);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
+        FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xFF04060A);
-        FrameLayout top = new FrameLayout(this);
         scene = new Scene(this);
-        top.addView(scene, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(scene, new FrameLayout.LayoutParams(-1, -1));
         FuelActivity.Dots dots = new FuelActivity.Dots(this, 4, 0);
-        FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(dp(80), dp(20), android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL);
-        dl.bottomMargin = dp(6);
-        top.addView(dots, dl);
-        root.addView(top, new LinearLayout.LayoutParams(-1, 0, 1));
+        FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(dp(80), dp(20), android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL);
+        dl.topMargin = dp(6);
+        root.addView(dots, dl);
+        // ekranda görünmeyen klima paneli: hava yönü ve fan adımlarını (modeTo / fanTo) o yürütür
         oem = new OemConsole(this);
         oem.setClimate(MainActivity.sharedClimate);
-        oem.roadInfo.setVisibility(View.INVISIBLE);
-        oem.badge.setVisibility(View.INVISIBLE);
-        root.addView(oem, new LinearLayout.LayoutParams(-1, dp(Dims.CLIMATE_H)));
         setContentView(root);
     }
 
@@ -85,14 +80,56 @@ public class ClimateActivity extends Activity {
     }
 
     void onClimate(Climate.State s) {
+        st = s;
         air = from(s);
         oem.update(s);
         scene.invalidate();
     }
 
+    private Climate.State st;
+
+    private void send(int cmd) {
+        Climate cl = MainActivity.sharedClimate;
+        if (cl == null || !cl.send(cmd, 0))
+            android.widget.Toast.makeText(this, "Komut gitmedi", android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    /** Alt çubuktaki düğme. Sıcaklık ve fan basılı tutulunca tekrarlar. */
+    private void press(int id) {
+        switch (id) {
+            case ClimateArt.B_POWER: send(st != null && st.power ? Climate.POWER : Climate.AUTO); break;
+            case ClimateArt.B_LDN: send(Climate.L_DOWN); break;
+            case ClimateArt.B_LUP: send(Climate.L_UP); break;
+            case ClimateArt.B_RDN: send(Climate.R_DOWN); break;
+            case ClimateArt.B_RUP: send(Climate.R_UP); break;
+            case ClimateArt.B_M0: case ClimateArt.B_M1: case ClimateArt.B_M2: case ClimateArt.B_M3:
+                oem.modeTo(id - ClimateArt.B_M0); break;
+            case ClimateArt.B_DEFOG: send(Climate.FRONT_DEFOG); break;
+            case ClimateArt.B_REAR: send(Climate.REAR_DEFOG); break;
+            case ClimateArt.B_FDN: send(Climate.FAN_DOWN); break;
+            case ClimateArt.B_FUP: send(Climate.FAN_UP); break;
+            case ClimateArt.B_AUTO: send(Climate.AUTO); break;
+            case ClimateArt.B_AC: send(Climate.AC); break;
+            case ClimateArt.B_REC: send(Climate.RECIRC); break;
+        }
+    }
+
+    private static boolean repeats(int id) {
+        return id == ClimateArt.B_LDN || id == ClimateArt.B_LUP || id == ClimateArt.B_RDN || id == ClimateArt.B_RUP
+                || id == ClimateArt.B_FDN || id == ClimateArt.B_FUP;
+    }
+
     /** Sahne: açıkken ~30 kare/sn canlandırılır, kapalıyken tek kare çizilir. */
     final class Scene extends View {
-        private final ClimateArt art = new ClimateArt();
+        final ClimateArt art = new ClimateArt();
+        private final Runnable repeat = new Runnable() {
+            @Override
+            public void run() {
+                if (art.down < 0) return;
+                press(art.down);
+                postDelayed(this, 350);
+            }
+        };
 
         Scene(Context c) {
             super(c);
@@ -104,34 +141,17 @@ public class ClimateActivity extends Activity {
             if (air.valid && (air.on || air.defog) && current == ClimateActivity.this) postInvalidateDelayed(33);
         }
 
-        // sıcaklık − / + : dokununca bir adım, basılı tutunca tekrarlar
-        private final int[] KEYS = {Climate.L_DOWN, Climate.L_UP, Climate.R_DOWN, Climate.R_UP};
-        private final Runnable repeat = new Runnable() {
-            @Override
-            public void run() {
-                if (art.pressed < 0) return;
-                step(art.pressed);
-                postDelayed(this, 350);
-            }
-        };
-
-        private void step(int i) {
-            Climate cl = MainActivity.sharedClimate;
-            if (cl == null || !cl.send(KEYS[i], 0))
-                android.widget.Toast.makeText(getContext(), "Komut gitmedi", android.widget.Toast.LENGTH_SHORT).show();
-        }
-
         @Override
         public boolean onTouchEvent(MotionEvent e) {
             float x = e.getX(), y = e.getY();
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    for (int i = 0; i < 4; i++) {
-                        android.graphics.RectF r = art.btn[i];
-                        if (x >= r.left - dp(8) && x <= r.right + dp(8) && y >= r.top - dp(8) && y <= r.bottom + dp(8)) {
-                            art.pressed = i;
-                            step(i);
-                            postDelayed(repeat, 600);
+                    for (int i = 0; i < art.hit.length; i++) {
+                        android.graphics.RectF r = art.hit[i];
+                        if (r.width() > 0 && x >= r.left - dp(4) && x <= r.right + dp(4) && y >= r.top - dp(8) && y <= r.bottom + dp(8)) {
+                            art.down = i;
+                            press(i);
+                            if (repeats(i)) postDelayed(repeat, 600);
                             invalidate();
                             return true;
                         }
@@ -139,8 +159,8 @@ public class ClimateActivity extends Activity {
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
-                    if (art.pressed >= 0) {
-                        art.pressed = -1;
+                    if (art.down >= 0) {
+                        art.down = -1;
                         removeCallbacks(repeat);
                         invalidate();
                     }
@@ -161,8 +181,8 @@ public class ClimateActivity extends Activity {
                 swX = e.getRawX();
                 swY = e.getRawY();
                 int[] xy = new int[2];
-                oem.getLocationOnScreen(xy);
-                swOk = swY < xy[1];            // panel kaydırıcılarıyla karışmasın
+                scene.getLocationOnScreen(xy);
+                swOk = swY < xy[1] + scene.art.barTop();   // alt çubuktaki düğmelerle karışmasın
                 break;
             case MotionEvent.ACTION_UP:
                 float dx = e.getRawX() - swX, dy = e.getRawY() - swY;
