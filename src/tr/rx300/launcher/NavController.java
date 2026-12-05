@@ -45,6 +45,44 @@ final class NavController implements Drive.Listener {
         return f != null ? f : new File(c.getExternalFilesDir(null), "route.bin");
     }
 
+    /**
+     * Rota ağını aç. Önce iç depolamadaki kopya; yoksa /sdcard'daki. /sdcard'da belleğe eşleme başarısız olursa
+     * (bazı ünitelerde kart depolaması eşlemeyi desteklemiyor) dosya bir kez iç depolamaya kopyalanıp oradan açılır.
+     */
+    static RouteGraph openGraph(android.content.Context c) {
+        File inner = new File(c.getFilesDir(), "route.bin");
+        if (inner.isFile() && inner.length() > 1000) {
+            RouteGraph g = RouteGraph.open(inner);
+            if (g != null) return g;
+        }
+        File f = dataFile(c);
+        unpack(f);
+        RouteGraph g = RouteGraph.open(f);
+        if (g != null) return g;
+        String first = RouteGraph.lastError;
+        if (f.isFile() && f.length() > 1000) {
+            File tmp = new File(c.getFilesDir(), "route.tmp");
+            try (java.io.InputStream in = new java.io.FileInputStream(f); java.io.OutputStream out = new java.io.FileOutputStream(tmp)) {
+                byte[] b = new byte[1 << 16];
+                int n;
+                while ((n = in.read(b)) > 0) out.write(b, 0, n);
+            } catch (Throwable t) {
+                RxLog.w(t);
+                tmp.delete();
+                RouteGraph.lastError = first + " / kopya: " + t.getMessage();
+                return null;
+            }
+            if (tmp.renameTo(inner)) {
+                g = RouteGraph.open(inner);
+                if (g != null) {
+                    android.util.Log.i("RX", "rota ağı iç depolamadan açıldı (/sdcard: " + first + ")");
+                    return g;
+                }
+            }
+        }
+        return null;
+    }
+
     /** route.bin yoksa yanındaki route.bin.gz bir kez açılır (dosya aktarımı küçük olsun diye sıkıştırılmış gelir). */
     static void unpack(File f) {
         File gz = new File(f.getPath() + ".gz");
@@ -81,11 +119,7 @@ final class NavController implements Drive.Listener {
             public void run() {
                 double sec = -1, m = -1;
                 try {
-                    if (!graphTried) {
-                        graphTried = true;
-                        unpack(dataFile(a));
-                        graph = RouteGraph.open(dataFile(a));
-                    }
+                    if (graph == null) graph = openGraph(a);
                     if (graph != null) {
                         RouteGraph.Snap s = graph.snap(from.getLatitude(), from.getLongitude(), Double.NaN, 250);
                         RouteGraph.Snap t = graph.snap(lat, lon, Double.NaN, 400);
@@ -139,12 +173,12 @@ final class NavController implements Drive.Listener {
                 String err = null;
                 RoutePlan plan = null;
                 try {
-                    if (!graphTried) {
-                        graphTried = true;
-                        unpack(dataFile(a));
-                        graph = RouteGraph.open(dataFile(a));
+                    if (graph == null) graph = openGraph(a);
+                    if (graph == null) {
+                        if (graph == null) android.util.Log.e("RX", "rota ağı: " + RouteGraph.lastError);
+                        else android.util.Log.i("RX", "rota ağı açıldı: " + graph.N + " düğüm");
                     }
-                    if (graph == null) err = "Rota verisi yok (route.bin)";
+                    if (graph == null) err = "Rota verisi yok: " + RouteGraph.lastError;
                     else if (here == null) err = "Konum bekleniyor";
                     else {
                         double hd = here.hasBearing() && here.hasSpeed() && here.getSpeed() > 3 ? here.getBearing() : Double.NaN;
@@ -179,10 +213,10 @@ final class NavController implements Drive.Listener {
                                     Toast.makeText(a, "Konum bekleniyor — bulununca rota kendiliğinden başlayacak", Toast.LENGTH_LONG).show();
                                     a.voice.speak("Konum bekleniyor");
                                 } else {
-                                    String why = fe.startsWith("Rota verisi") ? "Rota dosyası yok. route.bin.gz üniteye gönderilmeli."
+                                    String why = fe.startsWith("Rota verisi") ? fe
                                             : fe.startsWith("Bölge") ? "Hedef harita bölgesinin dışında (Münih 50 km)." : fe;
                                     Toast.makeText(a, why, Toast.LENGTH_LONG).show();
-                                    a.voice.speak(fe);
+                                    a.voice.speak(fe.startsWith("Rota verisi") ? "Rota verisi açılamadı" : fe);
                                 }
                             }
                             return;

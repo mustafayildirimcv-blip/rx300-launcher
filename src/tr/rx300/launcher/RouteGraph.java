@@ -54,11 +54,24 @@ final class RouteGraph {
         return d.slice().order(ByteOrder.LITTLE_ENDIAN).asIntBuffer();
     }
 
+    /** Son açılış hatası (ekranda gösterilir). */
+    static volatile String lastError = "";
+
     static RouteGraph open(File f) {
-        if (f == null || !f.isFile()) return null;
-        try (RandomAccessFile r = new RandomAccessFile(f, "r"); FileChannel ch = r.getChannel()) {
-            return new RouteGraph(ch.map(FileChannel.MapMode.READ_ONLY, 0, ch.size()));
+        if (f == null || !f.isFile()) {
+            lastError = "dosya yok: " + f;
+            return null;
+        }
+        RandomAccessFile r = null;
+        try {
+            r = new RandomAccessFile(f, "r");
+            FileChannel ch = r.getChannel();
+            MappedByteBuffer mb = ch.map(FileChannel.MapMode.READ_ONLY, 0, ch.size());
+            return new RouteGraph(mb);             // eşleme kanal kapanınca da geçerli kalır; kanalı açık bırakıyoruz
         } catch (Throwable t) {
+            lastError = t.getClass().getSimpleName() + ": " + t.getMessage() + " (" + f.length() + " bayt)";
+            t.printStackTrace();
+            if (r != null) try { r.close(); } catch (Throwable ignored) { /* yok */ }
             return null;
         }
     }
