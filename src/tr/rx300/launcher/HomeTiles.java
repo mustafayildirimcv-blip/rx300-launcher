@@ -73,9 +73,9 @@ final class HomeTiles {
         a.overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
 
-    /** Ekrana dönünce süreler hemen yenilensin. */
+    /** Ekrana dönünce süreler yenilensin (sayfalar arasında gezerken her seferinde iki rota hesaplanmasın: en az 60 sn arayla). */
     void refreshNow(android.location.Location l) {
-        etaAt = 0;
+        if (System.currentTimeMillis() - etaAt > 60000) etaAt = 0;
         refresh(l);
     }
 

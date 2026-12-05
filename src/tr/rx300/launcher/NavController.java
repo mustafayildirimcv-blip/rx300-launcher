@@ -138,11 +138,11 @@ final class NavController implements Drive.Listener {
         if (ready.size() > 4) ready.remove(0);
     }
 
-    /** Buradan hedefe hazır rota (10 dk içinde, 150 m yakından hesaplanmış); kullanılınca listeden çıkar. */
+    /** Buradan hedefe hazır rota (10 dk içinde, 40 m yakından hesaplanmış); kullanılınca listeden çıkar. */
     private synchronized RoutePlan take(Location here, double lat, double lon) {
         for (int i = 0; i < ready.size(); i++) {
             Ready r = ready.get(i);
-            if (dist(r.toLat, r.toLon, lat, lon) < 30 && dist(r.fromLat, r.fromLon, here.getLatitude(), here.getLongitude()) < 150
+            if (dist(r.toLat, r.toLon, lat, lon) < 30 && dist(r.fromLat, r.fromLon, here.getLatitude(), here.getLongitude()) < 40
                     && System.currentTimeMillis() - r.at < 600000) {
                 ready.remove(i);
                 return r.plan;

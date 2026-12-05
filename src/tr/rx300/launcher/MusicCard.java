@@ -70,8 +70,11 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         });
     }
 
+    /** Ünitede Bluetooth modülü servisi var mı (bağlantı birkaç saniye sonra kurulabilir). */
+    private boolean btPresent;
+
     void start() {
-        bt.start();
+        btPresent |= bt.start();
         try {
             msm = (MediaSessionManager) a.getSystemService(Context.MEDIA_SESSION_SERVICE);
             ComponentName cn = new ComponentName(a, MediaListener.class);
@@ -165,9 +168,9 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         }
     };
 
-    /** Bluetooth servisi var mı (yoksa eski Spotify yolu). */
+    /** Bluetooth modülü var mı (yoksa eski Spotify yolu). */
     boolean btAvailable() {
-        return bt.available();
+        return btPresent || bt.available();
     }
 
     private boolean pausedForVoice;

@@ -4,6 +4,7 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.zip.ZipEntry;
@@ -319,9 +320,10 @@ final class OfflineVoice {
         java.util.HashSet<String> want = new java.util.HashSet<>(java.util.Arrays.asList(WAKE_ONE));
         for (String[] p : WAKE_TWO) want.addAll(java.util.Arrays.asList(p));
         File dir = modelDir();
-        for (File f : new File[]{new File(dir, "graph/words.txt"), new File(dir, "words.txt"), new File(dir, "graph/phones/words.txt")}) {
-            if (!f.isFile()) continue;
-            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(f), "UTF-8"))) {
+        File wordsTxt = null;
+        for (File f : new File[]{new File(dir, "graph/words.txt"), new File(dir, "words.txt")}) if (f.isFile()) wordsTxt = f;
+        if (wordsTxt != null) {
+            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(wordsTxt), "UTF-8"))) {
                 String line;
                 while ((line = r.readLine()) != null) {
                     int sp = line.indexOf(' ');
@@ -331,7 +333,23 @@ final class OfflineVoice {
             } catch (Throwable t) {
                 RxLog.w(t);
             }
-            break;
+        } else {
+            // küçük modellerde words.txt yok: kelime listesi Gr.fst'nin içindeki sembol tablosunda
+            File fst = new File(dir, "graph/Gr.fst");
+            if (!fst.isFile()) fst = new File(dir, "graph/HCLG.fst");
+            String key = "wakewords_" + fst.length() + "_" + fst.lastModified();
+            android.content.SharedPreferences sp = ctx.getSharedPreferences("rx", Context.MODE_PRIVATE);
+            String cached = sp.getString(key, null);
+            if (cached != null) {
+                for (String w : cached.split(",")) if (!w.isEmpty()) have.add(w);
+            } else if (fst.isFile()) {
+                long t0 = Perf.now();
+                have.addAll(scanSymbols(fst, want));
+                Perf.mark("uyandırma kelimesi taraması", t0);
+                StringBuilder sb = new StringBuilder();
+                for (String w : have) sb.append(w).append(',');
+                sp.edit().putString(key, sb.toString()).apply();
+            }
         }
         java.util.ArrayList<String> phrases = new java.util.ArrayList<>();
         java.util.LinkedHashSet<String> words = new java.util.LinkedHashSet<>();
@@ -351,6 +369,51 @@ final class OfflineVoice {
         wakeGrammar = g.toString();
         android.util.Log.i("RXSES", "uyandırma kelimesi: " + phrases + " (sözlükte bulunanlar " + have + ")");
         return !phrases.isEmpty();
+    }
+
+    /** FST sembol tablosunda kelimeler "int32 uzunluk + UTF-8" olarak durur: bu baytları dosyada ara. */
+    static java.util.Set<String> scanSymbols(File f, java.util.Set<String> want) {
+        java.util.HashSet<String> found = new java.util.HashSet<>();
+        java.util.ArrayList<byte[]> pats = new java.util.ArrayList<>();
+        java.util.ArrayList<String> names = new java.util.ArrayList<>();
+        int maxLen = 0;
+        for (String w : want) {
+            try {
+                byte[] u = w.getBytes("UTF-8");
+                byte[] p = new byte[u.length + 4];
+                p[0] = (byte) u.length;               // küçük uç (little-endian) int32
+                System.arraycopy(u, 0, p, 4, u.length);
+                pats.add(p);
+                names.add(w);
+                maxLen = Math.max(maxLen, p.length);
+            } catch (java.io.UnsupportedEncodingException ignored) {
+                RxLog.w(ignored);
+            }
+        }
+        byte[] buf = new byte[1 << 20];
+        int keep = 0;
+        try (FileInputStream in = new FileInputStream(f)) {
+            int n;
+            while ((n = in.read(buf, keep, buf.length - keep)) > 0) {
+                int len = keep + n;
+                for (int i = 0; i + 4 <= len; i++) {
+                    if (buf[i + 1] != 0 || buf[i + 2] != 0 || buf[i + 3] != 0 || buf[i] == 0) continue;
+                    for (int k = 0; k < pats.size(); k++) {
+                        byte[] p = pats.get(k);
+                        if (buf[i] != p[0] || i + p.length > len) continue;
+                        boolean ok = true;
+                        for (int j = 4; j < p.length && ok; j++) ok = buf[i + j] == p[j];
+                        if (ok) found.add(names.get(k));
+                    }
+                }
+                keep = Math.min(maxLen, len);
+                System.arraycopy(buf, len - keep, buf, 0, keep);
+                if (found.size() == pats.size()) break;
+            }
+        } catch (Throwable t) {
+            RxLog.w(t);
+        }
+        return found;
     }
 
     private boolean isWake(String t) {
@@ -396,6 +459,7 @@ final class OfflineVoice {
                 if (!pickWake()) {
                     wakeWorker = null;
                     final WakeCb cb = wakeCb;
+                    wakeCb = null;                 // bir daha denenmez (uyarı bir kez)
                     main.post(new Runnable() {
                         @Override
                         public void run() {

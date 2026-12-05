@@ -159,6 +159,7 @@ final class MapView extends View {
                 ui.post(new Runnable() {
                     @Override
                     public void run() {
+                        if (fuel) return;          // benzin haritası: kendi iğneleri var
                         pinRows = all;
                         pinX = px;
                         pinY = py;
@@ -271,7 +272,7 @@ final class MapView extends View {
     }
 
     /** Benzin sayfası: park işaretleri yerine istasyonlar (FuelData satırları). */
-    private boolean fuel;
+    private volatile boolean fuel;
 
     void setFuelPins(Object[][] rows) {
         fuel = true;

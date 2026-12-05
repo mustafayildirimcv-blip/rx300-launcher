@@ -71,13 +71,14 @@ final class VoiceController {
             RxLog.w(t);
         }
         navSpeaking = true;
-        speak(text, false, "nav");
+        speak(text, true, "nav" + (++navSeq));
         // emniyet: konuşma motoru "bitti" demezse
         a.handler.removeCallbacks(navDone);
         a.handler.postDelayed(navDone, 1500 + text.length() * 90L);
     }
 
     private boolean navSpeaking;
+    private volatile int navSeq;
     private final android.media.AudioManager.OnAudioFocusChangeListener navFocus = new android.media.AudioManager.OnAudioFocusChangeListener() {
         @Override
         public void onAudioFocusChange(int f) {
@@ -119,12 +120,12 @@ final class VoiceController {
 
                             @Override
                             public void onDone(String u) {
-                                if ("nav".equals(u)) a.handler.postDelayed(navDone, 400);
+                                if (("nav" + navSeq).equals(u)) a.handler.postDelayed(navDone, 400);   // son anons bitti
                             }
 
                             @Override
                             public void onError(String u) {
-                                if ("nav".equals(u)) a.handler.post(navDone);
+                                if (("nav" + navSeq).equals(u)) a.handler.post(navDone);
                             }
                         });
                         tts.speak(first, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, id);
