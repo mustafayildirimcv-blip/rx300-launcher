@@ -24,7 +24,8 @@ done
 export JAVA_TOOL_OPTIONS= _JAVA_OPTIONS=
 CP=$T/android.jar:build/aar/vosk/classes.jar:build/aar/jna/classes.jar
 rm -rf build/classes app/build app/classes.dex; mkdir -p build/classes
-javac -source 8 -target 8 -nowarn -encoding UTF-8 -cp $CP -d build/classes src/tr/rx300/launcher/*.java
+# java.* siniflari unitenin Android surumune gore derlensin (JDK 21'deki yeni yontemler unitede yok)
+javac -source 8 -target 8 -bootclasspath $T/android.jar -nowarn -encoding UTF-8 -cp $CP -d build/classes src/tr/rx300/launcher/*.java
 rm -rf build/voskcore && mkdir -p build/voskcore && (cd build/voskcore && unzip -q ../aar/vosk/classes.jar && rm -rf org/vosk/android META-INF)
 java -jar $T/dx-30.0.2.jar --dex --min-sdk-version=21 --output=app/classes.dex build/classes build/voskcore build/aar/jna/classes.jar
 sed -i "s/android:versionCode=\"[0-9]*\" android:versionName=\"[0-9.]*\"/android:versionCode=\"$V\" android:versionName=\"$V.0\"/" app/AndroidManifest.xml
