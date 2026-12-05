@@ -137,7 +137,10 @@ final class OfflineVoice {
                         loading = false;
                         Callback cb = pending;
                         pending = null;
-                        if (cb == null) return;
+                        if (cb == null) {
+                            if (wakeCb != null && e == null) beginWake();
+                            return;
+                        }
                         if (e != null) cb.onFail("Ses modeli açılamadı: " + e);
                         else begin(cb);
                     }
@@ -148,6 +151,7 @@ final class OfflineVoice {
 
     void listen(final Callback cb) {
         stop();
+        stopWake();
         if (model != null) {
             begin(cb);
             return;
@@ -245,13 +249,241 @@ final class OfflineVoice {
 
     /** {"text" : "fanı üç yap"} -> fanı üç yap ; [unk] temizlenir. */
     static String text(String json) {
+        return field(json, "text");
+    }
+
+    static String field(String json, String key) {
         if (json == null) return "";
-        int i = json.indexOf("\"text\"");
+        int i = json.indexOf("\"" + key + "\"");
         if (i < 0) return "";
         int a = json.indexOf('"', json.indexOf(':', i) + 1);
         int b = a < 0 ? -1 : json.indexOf('"', a + 1);
         if (a < 0 || b < 0) return "";
         return json.substring(a + 1, b).replace("[unk]", " ").replaceAll("\\s+", " ").trim();
+    }
+
+    // ---------------------------------------------------------------- "Lexus" ile uyanma
+    interface WakeCb {
+        void onWake();
+
+        void onUnavailable(String why);
+    }
+
+    /** Uyandırma kelimesinin olası yazılışları; modelin sözlüğünde olan ilki kullanılır. */
+    static final String[] WAKE_ONE = {"lexus", "leksus", "leksüs", "lexsus", "lekzus", "leksas", "lexas"};
+    /** Tek kelime yoksa iki parçalı söyleniş. */
+    static final String[][] WAKE_TWO = {{"lek", "sus"}, {"leks", "us"}, {"lek", "süs"}, {"le", "ksus"}};
+
+    private WakeCb wakeCb;
+    private volatile Thread wakeWorker;
+    private String[] wakePhrases;
+    private String wakeGrammar;
+
+    /** Arka planda "Lexus" dinlemeye başla (model yoksa önce yükler). */
+    void startWake(WakeCb cb) {
+        wakeCb = cb;
+        if (model == null) {
+            if (!loading) load();
+            return;
+        }
+        beginWake();
+    }
+
+    /** Uyanma dinlemesini durdur ve mikrofonu bırakmasını kısa süre bekle. */
+    void stopWake() {
+        Thread t = wakeWorker;
+        wakeWorker = null;
+        if (t != null && t != Thread.currentThread()) {
+            try {
+                t.join(500);
+            } catch (InterruptedException ignored) {
+                RxLog.w(ignored);
+            }
+        }
+    }
+
+    /** Uyanmayı tamamen kapat (bir sonraki startWake'e kadar). */
+    void disableWake() {
+        wakeCb = null;
+        stopWake();
+    }
+
+    boolean wakeActive() {
+        return wakeWorker != null;
+    }
+
+    /** Modelin sözlüğünden uyandırma kelimesini seç. */
+    private boolean pickWake() {
+        if (wakeGrammar != null) return wakePhrases.length > 0;
+        java.util.HashSet<String> have = new java.util.HashSet<>();
+        java.util.HashSet<String> want = new java.util.HashSet<>(java.util.Arrays.asList(WAKE_ONE));
+        for (String[] p : WAKE_TWO) want.addAll(java.util.Arrays.asList(p));
+        File dir = modelDir();
+        for (File f : new File[]{new File(dir, "graph/words.txt"), new File(dir, "words.txt"), new File(dir, "graph/phones/words.txt")}) {
+            if (!f.isFile()) continue;
+            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(f), "UTF-8"))) {
+                String line;
+                while ((line = r.readLine()) != null) {
+                    int sp = line.indexOf(' ');
+                    String w = sp > 0 ? line.substring(0, sp) : line.trim();
+                    if (want.contains(w)) have.add(w);
+                }
+            } catch (Throwable t) {
+                RxLog.w(t);
+            }
+            break;
+        }
+        java.util.ArrayList<String> phrases = new java.util.ArrayList<>();
+        java.util.LinkedHashSet<String> words = new java.util.LinkedHashSet<>();
+        for (String w : WAKE_ONE) if (have.contains(w)) {
+            phrases.add(w);
+            words.add(w);
+        }
+        if (phrases.isEmpty()) for (String[] p : WAKE_TWO) if (have.contains(p[0]) && have.contains(p[1])) {
+            phrases.add(p[0] + " " + p[1]);
+            words.add(p[0]);
+            words.add(p[1]);
+        }
+        StringBuilder g = new StringBuilder("[");
+        for (String w : words) g.append('"').append(w).append("\", ");
+        g.append("\"[unk]\"]");
+        wakePhrases = phrases.toArray(new String[0]);
+        wakeGrammar = g.toString();
+        android.util.Log.i("RXSES", "uyandırma kelimesi: " + phrases + " (sözlükte bulunanlar " + have + ")");
+        return !phrases.isEmpty();
+    }
+
+    private boolean isWake(String t) {
+        if (t == null || t.isEmpty()) return false;
+        String s = " " + t + " ";
+        for (String p : wakePhrases) if (s.contains(" " + p + " ")) return true;
+        return false;
+    }
+
+    /** Telefon görüşmesi ya da başka bir uygulama (ZLink/Siri) mikrofonu kullanıyorsa susarız. */
+    private String lastBusy = "";
+
+    private boolean micBusy(android.media.AudioManager am, int mySession) {
+        String why = "";
+        try {
+            int m = am.getMode();
+            if (m == android.media.AudioManager.MODE_IN_CALL || m == android.media.AudioManager.MODE_IN_COMMUNICATION || m == android.media.AudioManager.MODE_RINGTONE) why = "telefon (mod " + m + ")";
+            else for (android.media.AudioRecordingConfiguration c : am.getActiveRecordingConfigurations()) {
+                if (c.getClientAudioSessionId() != mySession) {
+                    why = "başka kayıt (kaynak " + c.getClientAudioSource() + ")";
+                    break;
+                }
+                if (android.os.Build.VERSION.SDK_INT >= 29 && c.isClientSilenced()) {
+                    why = "mikrofon başka uygulamada";
+                    break;
+                }
+            }
+        } catch (Throwable t) {
+            RxLog.w(t);
+        }
+        if (!why.equals(lastBusy)) {
+            lastBusy = why;
+            android.util.Log.i("RXSES", why.isEmpty() ? "uyanma: dinliyor" : "uyanma: bekliyor, " + why);
+        }
+        return !why.isEmpty();
+    }
+
+    private void beginWake() {
+        if (wakeWorker != null || worker != null || model == null || wakeCb == null) return;
+        Thread th = new Thread("vosk-uyan") {
+            @Override
+            public void run() {
+                if (!pickWake()) {
+                    wakeWorker = null;
+                    final WakeCb cb = wakeCb;
+                    main.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (cb != null) cb.onUnavailable("“Lexus” kelimesi ses modelinin sözlüğünde yok");
+                        }
+                    });
+                    return;
+                }
+                android.media.AudioManager am = (android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+                short[] buf = new short[1600]; // 0,1 sn
+                boolean woke = false;
+                while (wakeWorker == this && !woke) {
+                    if (micBusy(am, -1)) {
+                        sleepQuiet(2000);
+                        continue;
+                    }
+                    org.vosk.Recognizer rec = null;
+                    android.media.AudioRecord ar = null;
+                    try {
+                        rec = new org.vosk.Recognizer(model, 16000f, wakeGrammar);
+                        int min = android.media.AudioRecord.getMinBufferSize(16000, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT);
+                        ar = new android.media.AudioRecord(android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION, 16000,
+                                android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT, Math.max(min, 16000));
+                        if (ar.getState() != android.media.AudioRecord.STATE_INITIALIZED) throw new java.io.IOException("mikrofon başlatılamadı");
+                        ar.startRecording();
+                        int session = ar.getAudioSessionId();
+                        long check = System.currentTimeMillis() + 1500;
+                        int hits = 0;
+                        while (wakeWorker == this) {
+                            int n = ar.read(buf, 0, buf.length);
+                            if (n <= 0) continue;
+                            boolean fin = rec.acceptWaveForm(buf, n);
+                            String t = fin ? text(rec.getResult()) : field(rec.getPartialResult(), "partial");
+                            if (isWake(t)) {
+                                // tam sonuç ya da art arda iki ara sonuç: yanlış alarmı azaltır
+                                if (fin || ++hits >= 2) {
+                                    woke = true;
+                                    break;
+                                }
+                            } else hits = 0;
+                            long now = System.currentTimeMillis();
+                            if (now > check) {
+                                check = now + 1500;
+                                if (micBusy(am, session)) break;
+                            }
+                        }
+                    } catch (Throwable t) {
+                        android.util.Log.e("RXSES", "uyanma dinlemesi", t);
+                        sleepQuiet(3000);
+                    } finally {
+                        if (ar != null) {
+                            try {
+                                ar.stop();
+                            } catch (Throwable ignored) {
+                                RxLog.w(ignored);
+                            }
+                            ar.release();
+                        }
+                        if (rec != null) rec.close();
+                    }
+                }
+                if (wakeWorker == this) wakeWorker = null;
+                if (!woke) return;
+                android.util.Log.i("RXSES", "uyandırma kelimesi duyuldu");
+                final WakeCb cb = wakeCb;
+                main.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (cb != null) cb.onWake();
+                    }
+                });
+            }
+        };
+        wakeWorker = th;
+        th.start();
+    }
+
+    /** Komuttan sonra uyanma dinlemesine dön. */
+    void resumeWake() {
+        if (wakeCb != null && model != null) beginWake();
+    }
+
+    private static void sleepQuiet(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException ignored) {
+            RxLog.w(ignored);
+        }
     }
 
     private static void unzip(File zip, File dest) throws java.io.IOException {

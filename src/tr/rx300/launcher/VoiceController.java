@@ -39,19 +39,29 @@ final class VoiceController {
     }
 
     void say(String text) {
+        boolean queue = false;
         if (confirming && mic != null) {
             mic.result(text, true);
             confirmed = true;
+            queue = true;              // önce söylediğin tekrar edilir, cevap arkasından
         } else if (mic != null && mic.isShown()) {
             mic.result(text, false);
         } else {
             Toast.makeText(a, text, Toast.LENGTH_SHORT).show();
         }
-        speak(text);
+        if (queue && text.equalsIgnoreCase(echoed)) return;
+        speak(text, queue);
     }
+
+    /** Son tekrar edilen söz (cevap aynıysa iki kez söylenmesin). */
+    private String echoed = "";
 
     /** Sadece sesli söyle (ekranda yazı yok): navigasyon yönergeleri. */
     void speak(String text) {
+        speak(text, false);
+    }
+
+    private void speak(String text, final boolean queue) {
         if (tts == null) {
             final String first = text;
             tts = new android.speech.tts.TextToSpeech(a.getApplicationContext(), new android.speech.tts.TextToSpeech.OnInitListener() {
@@ -66,7 +76,50 @@ final class VoiceController {
             });
             return;
         }
-        if (ttsOk) tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "rx");
+        if (ttsOk) tts.speak(text, queue ? android.speech.tts.TextToSpeech.QUEUE_ADD : android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "rx");
+    }
+
+    // ---------------------------------------------------------------- "Lexus" ile uyanma
+    private final Runnable resumeWake = new Runnable() {
+        @Override
+        public void run() {
+            OfflineVoice.get(a).resumeWake();
+        }
+    };
+
+    /** Arka planda "Lexus" dinlemeyi başlatır. false: kapalı ya da mümkün değil. */
+    boolean startWake() {
+        if (!a.prefs.getBoolean("wake", true)) return false;
+        if (a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) return false;
+        final OfflineVoice ov = OfflineVoice.get(a);
+        if (!ov.available()) return false;
+        MicOverlay.wakeOn = true;
+        ov.startWake(new OfflineVoice.WakeCb() {
+            @Override
+            public void onWake() {
+                try {
+                    if (tone == null) tone = new android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 85);
+                    tone.startTone(android.media.ToneGenerator.TONE_PROP_PROMPT, 120);
+                } catch (Throwable t) {
+                    RxLog.w(t);
+                }
+                listen();
+            }
+
+            @Override
+            public void onUnavailable(String why) {
+                MicOverlay.wakeOn = false;
+                android.util.Log.w("RXSES", why);
+                Toast.makeText(a, why + ". Direksiyondaki tuş çalışmaya devam eder.", Toast.LENGTH_LONG).show();
+            }
+        });
+        return true;
+    }
+
+    /** Komut bitince (cevap söylendikten sonra) yeniden "Lexus" dinle. */
+    private void resumeWakeLater(long ms) {
+        a.handler.removeCallbacks(resumeWake);
+        a.handler.postDelayed(resumeWake, ms);
     }
 
     /** Direksiyondaki sesli komut tuşu: ünite 89 kodlu tuş yayını gönderiyor. */
@@ -195,6 +248,7 @@ final class VoiceController {
     private void unduckLater() {
         a.handler.removeCallbacks(unduck);
         a.handler.postDelayed(unduck, 5000);
+        resumeWakeLater(3500);
     }
 
     void listen() {
@@ -203,6 +257,8 @@ final class VoiceController {
             return;
         }
         if (mic == null) mic = new MicOverlay(a);
+        a.handler.removeCallbacks(resumeWake);
+        OfflineVoice.get(a).stopWake();   // mikrofonu komut dinlemesine bırak
         radioDuck(true);
         final OfflineVoice ov = OfflineVoice.get(a);
         if (ov.available()) {
@@ -319,6 +375,10 @@ final class VoiceController {
             VoiceCmd c = VoiceCmd.parse(t);
             if (c != null) {
                 beep(true);
+                // söylediğini tekrar et, sonra komutu çalıştır
+                echoed = t.trim();
+                if (mic != null) mic.heard(echoed);
+                speak(echoed, false);
                 confirming = true;
                 confirmed = false;
                 try {

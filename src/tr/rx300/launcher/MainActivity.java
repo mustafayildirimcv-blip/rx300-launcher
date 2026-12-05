@@ -188,7 +188,8 @@ public class MainActivity extends Activity {
             handler.postDelayed(new Runnable() {
                 @Override
                 public void run() {
-                    OfflineVoice.get(MainActivity.this).preload();
+                    // "Lexus" ile uyanma (kapalıysa sadece modeli önceden aç)
+                    if (!voice.startWake()) OfflineVoice.get(MainActivity.this).preload();
                 }
             }, 4000);
         }
@@ -288,6 +289,7 @@ public class MainActivity extends Activity {
         if (voice.mic != null) voice.mic.hide();
         voice.radioDuck(false);
         OfflineVoice.get(this).stop();
+        OfflineVoice.get(this).disableWake();
         if (voice.tts != null) voice.tts.shutdown();
         if (alerts.tone != null) alerts.tone.release();
     }
@@ -354,6 +356,9 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
         Drive.get(this).start();
-        if (code == 78 && res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) voice.listen();
+        if (code == 78 && res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            voice.startWake();
+            voice.listen();
+        }
     }
 }
