@@ -115,6 +115,7 @@ final class NavController implements Drive.Listener {
 
     void stop() {
         session = null;
+        waiting = false;
         Drive.get(a).remove(this);
         view.onRoute(null);
     }
@@ -161,14 +162,23 @@ final class NavController implements Drive.Listener {
                     public void run() {
                         routing = false;
                         if (fp == null) {
+                            // Organic Maps'e geçilmez: navigasyon ana ekranda kalır
                             if (first) {
-                                if (fallback != null) {
-                                    Toast.makeText(a, fe + " — Organic Maps açılıyor", Toast.LENGTH_LONG).show();
-                                    fallback.run();
-                                } else Toast.makeText(a, fe, Toast.LENGTH_LONG).show();
+                                if ("Konum bekleniyor".equals(fe)) {
+                                    waiting = true;                  // GPS gelince onDrive yeniden dener
+                                    Drive.get(a).add(NavController.this);
+                                    Toast.makeText(a, "Konum bekleniyor — bulununca rota kendiliğinden başlayacak", Toast.LENGTH_LONG).show();
+                                    a.voice.speak("Konum bekleniyor");
+                                } else {
+                                    String why = fe.startsWith("Rota verisi") ? "Rota dosyası yok. route.bin.gz üniteye gönderilmeli."
+                                            : fe.startsWith("Bölge") ? "Hedef harita bölgesinin dışında (Münih 50 km)." : fe;
+                                    Toast.makeText(a, why, Toast.LENGTH_LONG).show();
+                                    a.voice.speak(fe);
+                                }
                             }
                             return;
                         }
+                        waiting = false;
                         fp.destName = dName;
                         session = new NavSession(fp);
                         Drive.get(a).add(NavController.this);
@@ -184,8 +194,15 @@ final class NavController implements Drive.Listener {
         });
     }
 
+    private boolean waiting;
+
     @Override
     public void onDrive(Drive d) {
+        if (waiting && session == null && d.loc != null && !routing) {
+            waiting = false;
+            compute(true, null);
+            return;
+        }
         NavSession s = session;
         Location l = d.loc;
         if (s == null || l == null) return;
