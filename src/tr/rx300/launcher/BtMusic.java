@@ -27,12 +27,12 @@ final class BtMusic {
 
     static final int PLAY = 0, PAUSE = 1, NEXT = 2, PREV = 3;
     private static final String DESC = "com.bt.BTFeature";
-    private static final int T_PLAY_CONTROL = 0x17, T_IS_PLAYING = 0x18, T_QUERY_ID3 = 0x3c;
+    private static final int T_PLAY_CONTROL = 0x17, T_IS_PLAYING = 0x18, T_QUERY_ID3 = 0x3c, T_IS_A2DP = 0x24;
 
     private final Context ctx;
     private final Listener ls;
     private IBinder svc;
-    String title, artist;
+    String title, artist, artUri;
     boolean playing;
     private boolean bound, registered;
 
@@ -64,6 +64,9 @@ final class BtMusic {
             if ("com.bt.ACTION_AVRCP_MUSIC_ID3".equals(a)) {
                 title = i.getStringExtra("extra_avrcp_id3_title");
                 artist = i.getStringExtra("extra_avrcp_id3_artist");
+                // modül kapak resmi gönderiyorsa (BTDefine'da tanımlı; her modül göndermiyor)
+                artUri = i.getStringExtra("extra_avrcp_album_artist_uri");
+                if (artUri != null) android.util.Log.i("RX", "bt kapak: " + artUri);
             } else if ("com.bt.ACTION_BT_MUSIC_PLAY".equals(a)) playing = true;
             else if ("com.bt.ACTION_BT_MUSIC_PAUSE".equals(a)) playing = false;
             notifyL();
@@ -110,6 +113,27 @@ final class BtMusic {
         return svc != null;
     }
 
+    /** Yayınları bırak ve servisten ayrıl (geçici ekranlar için: müzik sayfası). */
+    void release() {
+        if (registered) {
+            try {
+                ctx.unregisterReceiver(rx);
+            } catch (Throwable t) {
+                RxLog.w(t);
+            }
+            registered = false;
+        }
+        if (bound) {
+            try {
+                ctx.unbindService(conn);
+            } catch (Throwable t) {
+                RxLog.w(t);
+            }
+            bound = false;
+            svc = null;
+        }
+    }
+
     /** playControl: PLAY / PAUSE / NEXT / PREV. */
     boolean cmd(int c) {
         Parcel d = Parcel.obtain(), r = Parcel.obtain();
@@ -134,6 +158,23 @@ final class BtMusic {
 
     void toggle() {
         cmd(isPlaying() ? PAUSE : PLAY);
+    }
+
+    /** Telefon müzik için (A2DP) bağlı mı; servis yoksa null. */
+    Boolean a2dpConnected() {
+        Parcel d = Parcel.obtain(), r = Parcel.obtain();
+        try {
+            if (svc == null) return null;
+            d.writeInterfaceToken(DESC);
+            svc.transact(T_IS_A2DP, d, r, 0);
+            r.readException();
+            return r.readInt() != 0;
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            d.recycle();
+            r.recycle();
+        }
     }
 
     boolean isPlaying() {

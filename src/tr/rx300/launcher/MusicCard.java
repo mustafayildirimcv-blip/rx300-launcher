@@ -216,14 +216,14 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         a.mediaKey(code);
     }
 
+    /** Karta dokununca: kendi tam ekran müzik sayfamız (ünitenin müzik uygulaması "Bluetooth ayarları"ndan açılır). */
     private void openApp() {
-        Intent i = a.getPackageManager().getLaunchIntentForPackage(BT_PKG);
-        if (i == null) return;
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Intent i = new Intent(a, MusicActivity.class);
         try {
-            a.startActivity(i, Apps.fullscreen());
-        } catch (Throwable t) {
             a.startActivity(i);
+            a.overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+        } catch (Throwable t) {
+            RxLog.w(t);
         }
     }
 
