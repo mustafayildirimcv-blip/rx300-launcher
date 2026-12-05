@@ -35,7 +35,8 @@ public class ClimateActivity extends Activity {
         a.recirc = s.recirc;
         a.face = s.modeFace;
         a.feet = s.modeFeet;
-        a.up = s.modeUp || s.frontDefog;
+        a.up = s.modeUp;
+        a.defog = s.frontDefog;
         a.rear = s.rearDefog;
         a.fan = Math.max(0, Math.min(OemConsole.FAN_MAX, s.fan));
         a.tL = ClimateArt.tempOf(s.tempL);

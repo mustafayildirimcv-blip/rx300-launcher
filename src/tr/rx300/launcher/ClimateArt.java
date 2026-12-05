@@ -18,7 +18,7 @@ import android.graphics.Typeface;
 final class ClimateArt {
     /** Sahnenin gösterdiği durum. */
     static final class Air {
-        boolean valid, on, auto, ac, recirc, face, feet, up, rear;
+        boolean valid, on, auto, ac, recirc, face, feet, up, rear, defog;   // defog: ön cam buğu çözme (en güçlü)
         int fan;                 // 0..5
         float tL = Float.NaN, tR = Float.NaN;   // °C; LO = -1, HI = 99, bilinmiyor = NaN
     }
@@ -149,9 +149,9 @@ final class ClimateArt {
         for (int side = 0; side < 2; side++) {
             RectF s = seats[side];
             for (int j = 0; j < 4; j++) {
-                float fx = s.left + s.width() * (0.12f + 0.76f * j / 3f), fy = s.top + s.height() * 0.30f;
-                float x0 = cx + (side == 0 ? -1 : 1) * half * (0.12f + 0.08f * j), y0 = vy + L * 0.02f;
-                feetS[n] = new float[]{x0, y0, x0 + (fx - x0) * 0.6f, y0 + L * 0.01f, fx, fy - L * 0.10f, fx, fy};
+                float fx = s.left + s.width() * (0.08f + 0.84f * j / 3f), fy = s.top + s.height() * 0.55f;
+                float x0 = s.left + s.width() * (0.25f + 0.5f * j / 3f), y0 = vy + L * 0.025f;
+                feetS[n] = new float[]{x0, y0, x0, y0 + L * 0.06f, fx, fy - L * 0.08f, fx, fy};
                 feetSide[n++] = side;
             }
         }
@@ -172,7 +172,7 @@ final class ClimateArt {
     /** t: milisaniye (animasyon zamanı). */
     void draw(Canvas c, int w, int h, Air a, long t) {
         if (w != cw || h != ch || body == null) layout(w, h);
-        boolean run = a.valid && a.on;
+        boolean run = a.valid && (a.on || a.defog);   // buğu çözme klimayı da çalıştırır
         int cl = color(a.tL), cr = color(a.tR);
         float secs = t / 1000f;
         float pulse = 0.5f + 0.5f * (float) Math.sin(secs * 1.6f);
@@ -247,10 +247,21 @@ final class ClimateArt {
         }
 
         // ön cam ısıtma parıltısı, arka cam ısıtma telleri
-        if (run && a.up) {
+        boolean wind = a.valid && (a.defog || (run && a.up));
+        if (wind) {
+            int wc = a.defog ? 0xFFFFFFFF : 0;
             for (int j = 0; j < 5; j++) {
                 float f = (j + 0.5f) / 5f;
-                glow(c, cx - half * 0.6f + half * 1.2f * f, top + L * 0.24f, half * 0.45f, alpha(f < 0.5f ? cl : cr, (int) (60 + 50 * pulse)));
+                int col = a.defog ? mix(f < 0.5f ? cl : cr, 0xFFFFFFFF, 0.35f) : (f < 0.5f ? cl : cr);
+                glow(c, cx - half * 0.6f + half * 1.2f * f, top + L * 0.24f, half * (a.defog ? 0.6f : 0.45f), alpha(col, (int) ((a.defog ? 110 : 60) + 50 * pulse)));
+            }
+            if (a.defog) {
+                // buğu çözme: camın kenarında parlak hat
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(2.2f * k);
+                p.setColor(alpha(0xFFFFFFFF, (int) (120 + 100 * pulse)));
+                c.drawPath(glassF, p);
+                p.setStyle(Paint.Style.FILL);
             }
         }
         if (a.valid && a.rear) {
@@ -268,9 +279,17 @@ final class ClimateArt {
         if (run) {
             float speed = 0.28f + a.fan * 0.12f;      // bezier turu / sn
             int per = 1 + (a.fan + 1) / 2;             // akış başına iz (1..4)
-            if (a.up) particles(c, upS, upSide, cl, cr, secs, speed * 0.9f, Math.max(2, per - 1), 3);
-            if (a.feet) particles(c, feetS, feetSide, cl, cr, secs, speed * 0.8f, per, 11);
-            if (a.face) particles(c, faceS, faceSide, cl, cr, secs, speed, per, 29);
+            if (a.defog) particles(c, upS, upSide, cl, cr, secs, speed * 1.5f, per + 2, 3);
+            else if (a.up) particles(c, upS, upSide, cl, cr, secs, speed * 0.9f, Math.max(2, per - 1), 3);
+            if (a.feet && !a.defog) {
+                // ayak boşluğu ışığı + aşağı akan izler
+                for (int sd = 0; sd < 2; sd++) {
+                    RectF st = seats[sd];
+                    glow(c, st.centerX(), st.top + st.height() * 0.05f, st.width() * 0.7f, alpha(sd == 0 ? cl : cr, (int) (90 + 40 * pulse)));
+                }
+                particles(c, feetS, feetSide, cl, cr, secs, speed * 0.8f, per + 1, 11);
+            }
+            if (a.face && !a.defog) particles(c, faceS, faceSide, cl, cr, secs, speed, per, 29);
         }
 
         // yanlarda büyük sıcaklıklar
@@ -283,7 +302,7 @@ final class ClimateArt {
         chips(c, rx, a, run);
         fan(c, a, run);
 
-        if (!a.valid || !a.on) {
+        if (!run) {
             p.setTypeface(Typeface.DEFAULT);
             p.setTextSize(17 * k);
             p.setTextAlign(Paint.Align.CENTER);
@@ -366,7 +385,7 @@ final class ClimateArt {
     }
 
     private void side(Canvas c, float x, float t, String label, int col, boolean run, Paint.Align al) {
-        float y = top + (bot - top) * 0.40f;
+        float y = top + (bot - top) * 0.34f;
         p.setTextAlign(al);
         p.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         p.setTextSize(78 * k);
@@ -401,14 +420,15 @@ final class ClimateArt {
     }
 
     private void modes(Canvas c, float x, Air a, boolean run) {
-        float y = top + (bot - top) * 0.62f;
-        String[] lab = {"YÜZ", "AYAK", "ÖN CAM"};
-        boolean[] on = {run && a.face, run && a.feet, run && a.up};
-        for (int i = 0; i < 3; i++) pill(c, x, y + i * 34 * k, lab[i], on[i], Paint.Align.RIGHT);
+        float y = top + (bot - top) * 0.56f;
+        String[] lab = {"YÜZ", "AYAK", "ÖN CAM", "BUĞU"};
+        boolean d = a.valid && a.defog;
+        boolean[] on = {run && a.face && !d, run && a.feet && !d, run && a.up && !d, d};
+        for (int i = 0; i < 4; i++) pill(c, x, y + i * 34 * k, lab[i], on[i], Paint.Align.RIGHT);
     }
 
     private void chips(Canvas c, float x, Air a, boolean run) {
-        float y = top + (bot - top) * 0.62f;
+        float y = top + (bot - top) * 0.56f;
         String[] lab = {"AUTO", "A/C", "İÇ HAVA", "ARKA CAM"};
         boolean[] on = {run && a.auto, run && a.ac, run && a.recirc, a.valid && a.rear};
         for (int i = 0; i < 4; i++) pill(c, x, y + i * 34 * k, lab[i], on[i], Paint.Align.LEFT);
@@ -417,7 +437,7 @@ final class ClimateArt {
     /** Fan: sol sütunda "FAN" ve 5 kademe çubuğu. */
     private void fan(Canvas c, Air a, boolean run) {
         float lx = Math.min(cx - half - 60 * k, cw * 0.30f);
-        float y = top + (bot - top) * 0.62f + 3 * 34 * k + 16 * k, gap = 16 * k;
+        float y = top + (bot - top) * 0.56f + 4 * 34 * k + 14 * k, gap = 16 * k;
         p.setTypeface(Typeface.DEFAULT_BOLD);
         p.setTextSize(12 * k);
         p.setTextAlign(Paint.Align.RIGHT);
