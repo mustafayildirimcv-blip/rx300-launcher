@@ -61,7 +61,49 @@ final class VoiceController {
         speak(text, false);
     }
 
+    /** Navigasyon anonsu: BT müzik anons süresince duraklar, diğer oynatıcılar kısılır. */
+    void speakNav(String text) {
+        if (a.music != null) a.music.pauseForAnnounce();
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) a.getSystemService(Context.AUDIO_SERVICE);
+            am.requestAudioFocus(navFocus, android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK);
+        } catch (Throwable t) {
+            RxLog.w(t);
+        }
+        navSpeaking = true;
+        speak(text, false, "nav");
+        // emniyet: konuşma motoru "bitti" demezse
+        a.handler.removeCallbacks(navDone);
+        a.handler.postDelayed(navDone, 1500 + text.length() * 90L);
+    }
+
+    private boolean navSpeaking;
+    private final android.media.AudioManager.OnAudioFocusChangeListener navFocus = new android.media.AudioManager.OnAudioFocusChangeListener() {
+        @Override
+        public void onAudioFocusChange(int f) {
+        }
+    };
+
+    private final Runnable navDone = new Runnable() {
+        @Override
+        public void run() {
+            if (!navSpeaking) return;
+            navSpeaking = false;
+            a.handler.removeCallbacks(this);
+            try {
+                ((android.media.AudioManager) a.getSystemService(Context.AUDIO_SERVICE)).abandonAudioFocus(navFocus);
+            } catch (Throwable t) {
+                RxLog.w(t);
+            }
+            if (a.music != null) a.music.resumeAfterAnnounce();
+        }
+    };
+
     private void speak(String text, final boolean queue) {
+        speak(text, queue, "rx");
+    }
+
+    private void speak(String text, final boolean queue, final String id) {
         if (tts == null) {
             final String first = text;
             tts = new android.speech.tts.TextToSpeech(a.getApplicationContext(), new android.speech.tts.TextToSpeech.OnInitListener() {
@@ -70,13 +112,28 @@ final class VoiceController {
                     ttsOk = status == android.speech.tts.TextToSpeech.SUCCESS;
                     if (ttsOk) {
                         tts.setLanguage(new java.util.Locale("tr", "TR"));
-                        tts.speak(first, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "rx");
+                        tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+                            @Override
+                            public void onStart(String u) {
+                            }
+
+                            @Override
+                            public void onDone(String u) {
+                                if ("nav".equals(u)) a.handler.postDelayed(navDone, 400);
+                            }
+
+                            @Override
+                            public void onError(String u) {
+                                if ("nav".equals(u)) a.handler.post(navDone);
+                            }
+                        });
+                        tts.speak(first, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, id);
                     }
                 }
             });
             return;
         }
-        if (ttsOk) tts.speak(text, queue ? android.speech.tts.TextToSpeech.QUEUE_ADD : android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "rx");
+        if (ttsOk) tts.speak(text, queue ? android.speech.tts.TextToSpeech.QUEUE_ADD : android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, id);
     }
 
     // ---------------------------------------------------------------- "Lexus" ile uyanma

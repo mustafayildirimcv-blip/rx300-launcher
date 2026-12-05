@@ -136,7 +136,60 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         invalidate();
     }
 
+    /** Kullanıcı müzik tuşlarına dokunduysa otomatik çalma/devam etme karışmaz. */
+    private long touchedAt;
+    private int resumeTries;
+
+    /**
+     * Araç açılınca: telefon Bluetooth'a bağlanır bağlanmaz son çalan şarkıya "oynat" gönderilir.
+     * 3 dakika boyunca 5 sn'de bir bakılır; müzik çalınca ya da tuşlara dokunulunca durur.
+     */
+    void autoResume() {
+        resumeTries = 0;
+        removeCallbacks(resumeTick);
+        post(resumeTick);
+    }
+
+    private final Runnable resumeTick = new Runnable() {
+        @Override
+        public void run() {
+            if (touchedAt != 0 || ++resumeTries > 36) return;
+            if (bt.available()) {
+                if (bt.isPlaying()) {
+                    android.util.Log.i("RX", "otomatik devam: müzik çalıyor");
+                    return;
+                }
+                bt.cmd(BtMusic.PLAY);
+            }
+            postDelayed(this, 5000);
+        }
+    };
+
+    /** Bluetooth servisi var mı (yoksa eski Spotify yolu). */
+    boolean btAvailable() {
+        return bt.available();
+    }
+
+    private boolean pausedForVoice;
+
+    /** Navigasyon anonsu öncesi: BT müzik çalıyorsa kısa duraklat. */
+    void pauseForAnnounce() {
+        if (bt.available() && bt.isPlaying()) {
+            bt.cmd(BtMusic.PAUSE);
+            pausedForVoice = true;
+        }
+    }
+
+    /** Anons bitti: biz durdurduysak (ve bu arada elle dokunulmadıysa) devam. */
+    void resumeAfterAnnounce() {
+        if (!pausedForVoice) return;
+        pausedForVoice = false;
+        bt.cmd(BtMusic.PLAY);
+    }
+
     private void key(int code) {
+        touchedAt = System.currentTimeMillis();
+        pausedForVoice = false;
         if (bt.available()) {
             if (code == KeyEvent.KEYCODE_MEDIA_NEXT) bt.cmd(BtMusic.NEXT);
             else if (code == KeyEvent.KEYCODE_MEDIA_PREVIOUS) bt.cmd(BtMusic.PREV);

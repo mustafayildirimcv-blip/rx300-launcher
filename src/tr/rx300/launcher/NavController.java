@@ -113,6 +113,50 @@ final class NavController implements Drive.Listener {
         }
     }
 
+    /** Kısayol süreleri için hesaplanan rotalar ("Eve git" basılınca hazırsa anında kullanılır). */
+    private static final class Ready {
+        double fromLat, fromLon, toLat, toLon;
+        long at;
+        RoutePlan plan;
+    }
+
+    private final java.util.ArrayList<Ready> ready = new java.util.ArrayList<>();
+
+    private synchronized void keep(Location from, double lat, double lon, RoutePlan pl) {
+        for (int i = ready.size() - 1; i >= 0; i--) {
+            Ready r = ready.get(i);
+            if (dist(r.toLat, r.toLon, lat, lon) < 30) ready.remove(i);
+        }
+        Ready r = new Ready();
+        r.fromLat = from.getLatitude();
+        r.fromLon = from.getLongitude();
+        r.toLat = lat;
+        r.toLon = lon;
+        r.at = System.currentTimeMillis();
+        r.plan = pl;
+        ready.add(r);
+        if (ready.size() > 4) ready.remove(0);
+    }
+
+    /** Buradan hedefe hazır rota (10 dk içinde, 150 m yakından hesaplanmış); kullanılınca listeden çıkar. */
+    private synchronized RoutePlan take(Location here, double lat, double lon) {
+        for (int i = 0; i < ready.size(); i++) {
+            Ready r = ready.get(i);
+            if (dist(r.toLat, r.toLon, lat, lon) < 30 && dist(r.fromLat, r.fromLon, here.getLatitude(), here.getLongitude()) < 150
+                    && System.currentTimeMillis() - r.at < 600000) {
+                ready.remove(i);
+                return r.plan;
+            }
+        }
+        return null;
+    }
+
+    private static double dist(double la1, double lo1, double la2, double lo2) {
+        float[] o = new float[1];
+        Location.distanceBetween(la1, lo1, la2, lo2, o);
+        return o[0];
+    }
+
     interface EtaCb {
         void done(double seconds, double meters);   // bulunamazsa -1
     }
@@ -133,6 +177,7 @@ final class NavController implements Drive.Listener {
                             RoutePlan pl = RoutePlan.build(graph, p);
                             sec = pl.timeS;
                             m = pl.length;
+                            keep(from, lat, lon, pl);
                         }
                     }
                 } catch (Throwable t) {
@@ -181,7 +226,10 @@ final class NavController implements Drive.Listener {
                     }
                     if (graph == null) err = "Rota verisi yok: " + RouteGraph.lastError;
                     else if (here == null) err = "Konum bekleniyor";
-                    else {
+                    else if (first && (!here.hasSpeed() || here.getSpeed() < 3) && (plan = take(here, dLat, dLon)) != null) {
+                        // dururken: kısayol süresi için az önce hesaplanmış rota hazır
+                        android.util.Log.i("RXPERF", "rota hazırdı, hesap yok");
+                    } else {
                         double hd = here.hasBearing() && here.hasSpeed() && here.getSpeed() > 3 ? here.getBearing() : Double.NaN;
                         RouteGraph.Snap s = graph.snap(here.getLatitude(), here.getLongitude(), hd, 250);
                         if (s == null && !Double.isNaN(hd)) s = graph.snap(here.getLatitude(), here.getLongitude(), Double.NaN, 250);
@@ -228,10 +276,10 @@ final class NavController implements Drive.Listener {
                         Drive.get(a).add(NavController.this);
                         view.onRoute(fp);
                         if (first) {
-                            a.voice.speak(String.format(Locale.GERMANY, "Rota hazır. %s, %d dakika.",
+                            a.voice.speakNav(String.format(Locale.GERMANY, "Rota hazır. %s, %d dakika.",
                                     RoutePlan.distShort(fp.length).replace(" km", " kilometre").replace(" m", " metre"),
                                     Math.max(1, Math.round(fp.timeS / 60))));
-                        } else a.voice.speak("Rota yeniden hesaplandı");
+                        } else a.voice.speakNav("Rota yeniden hesaplandı");
                     }
                 });
             }
@@ -251,7 +299,7 @@ final class NavController implements Drive.Listener {
         Location l = d.loc;
         if (s == null || l == null) return;
         NavSession.Update u = s.update(l.getLatitude(), l.getLongitude(), l.hasSpeed() ? l.getSpeed() : 0);
-        if (u.speak != null) a.voice.speak(u.speak);
+        if (u.speak != null) a.voice.speakNav(u.speak);
         view.onProgress(s);
         if (u.arrived) {
             ui.postDelayed(new Runnable() {

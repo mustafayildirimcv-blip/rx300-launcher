@@ -105,6 +105,11 @@ final class HomeOverlays {
         @Override
         public void run() {
             if (!a.prefs.getBoolean("autoPlay", true)) return;
+            // ünitenin Bluetooth modülü varsa: telefon bağlanınca son şarkıdan devam
+            if (a.music != null && a.music.btAvailable()) {
+                a.music.autoResume();
+                return;
+            }
             android.media.AudioManager am = (android.media.AudioManager) a.getSystemService(a.AUDIO_SERVICE);
             if (am != null && am.isMusicActive()) return;
             if (a.getPackageManager().getLaunchIntentForPackage(SPOTIFY) == null) return;
