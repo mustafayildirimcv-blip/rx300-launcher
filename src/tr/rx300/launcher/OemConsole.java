@@ -760,21 +760,36 @@ final class OemConsole extends LinearLayout {
         return -1;
     }
 
-    /** Hava yönünü seç: 0 YÜZ, 1 YÜZ+AYAK, 2 AYAK, 3 AYAK+CAM. */
+    /**
+     * Hava yönünü seç: 0 YÜZ, 1 YÜZ+AYAK, 2 AYAK, 3 AYAK+CAM.
+     * Doğrudan yön komutu gönderilir (MODE tuşunu art arda basmak bu araçta klimayı kapatıyordu).
+     * 1,5 sn sonra yön tutmadıysa bir kez daha denenir.
+     */
     void modeTo(final int target) {
+        final int[] cmd = {Climate.M_FACE, Climate.M_FACE_FEET, Climate.M_FEET, Climate.M_FEET_DEF};
+        if (target < 0 || target > 3) return;
         final Object tok = "M";
         h.removeCallbacksAndMessages(tok);
+        send(cmd[target]);
         h.postAtTime(new Runnable() {
-            int guard;
-
             @Override
             public void run() {
-                if (st == null || ++guard > 6) return;
-                if (modeIndex(st) == target) return;
-                send(Climate.MODE);
-                h.postAtTime(this, tok, SystemClock.uptimeMillis() + 700);
+                if (st != null && st.power && modeIndex(st) != target) send(cmd[target]);
             }
-        }, tok, SystemClock.uptimeMillis());
+        }, tok, SystemClock.uptimeMillis() + 1500);
+    }
+
+    /** Klimayı aç: AUTO, ardından fan 2. */
+    void powerOnFan2() {
+        send(Climate.AUTO);
+        final Object tok = "P";
+        h.removeCallbacksAndMessages(tok);
+        h.postAtTime(new Runnable() {
+            @Override
+            public void run() {
+                fanTo(2);
+            }
+        }, tok, SystemClock.uptimeMillis() + 2500);
     }
 
     private static boolean numeric(int raw) {

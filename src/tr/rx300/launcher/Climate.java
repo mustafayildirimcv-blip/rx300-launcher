@@ -34,7 +34,8 @@ final class Climate {
 
     // Ünitenin klima komut kimlikleri (CAN servisinin dış arayüzü, paket tipi 0x27)
     static final int POWER = 1, AC = 2, AUTO = 4, FRONT_DEFOG = 5, REAR_DEFOG = 6, RECIRC = 7,
-            DUAL = 9, MODE = 12, FAN_UP = 21, FAN_DOWN = 22, L_UP = 24, L_DOWN = 25, R_UP = 27, R_DOWN = 28;
+            DUAL = 9, MODE = 12, FAN_UP = 21,
+            M_FACE = 40, M_FACE_FEET = 41, M_FEET = 42, M_FEET_DEF = 43, FAN_DOWN = 22, L_UP = 24, L_DOWN = 25, R_UP = 27, R_DOWN = 28;
 
     private final Context ctx;
     private final Listener listener;
@@ -129,6 +130,11 @@ final class Climate {
             case RECIRC: return 0x03;
             case DUAL: return 0x02;
             case MODE: return 0x09;
+            // doğrudan hava yönü (CanAllInOne toyota_crown_12/xinchi: PARALLEL_WIND, PARALLEL_DOWN_WIND, DOWN_WIND, UP_DOWN_WIND)
+            case M_FACE: return 0x22;
+            case M_FACE_FEET: return 0x12;
+            case M_FEET: return 0x23;
+            case M_FEET_DEF: return 0x13;
             case FAN_UP: return 0x06;
             case FAN_DOWN: return 0x07;
             case L_UP: return 0x0C;

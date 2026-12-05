@@ -19,6 +19,8 @@ final class HomeClimateBar extends View {
     interface Actions {
         void send(int climateCmd);
 
+        void powerOn();
+
         void openClimate();
     }
 
@@ -234,7 +236,10 @@ final class HomeClimateBar extends View {
 
     private void press(int id) {
         switch (id) {
-            case B_POWER: act.send(on() ? Climate.POWER : Climate.AUTO); break;
+            case B_POWER:
+                if (on()) act.send(Climate.POWER);
+                else act.powerOn();                 // AÇ: fan 2 ile başlar
+                break;
             case B_PAGE: act.openClimate(); break;
             case B_LDN: act.send(Climate.L_DOWN); break;
             case B_LUP: act.send(Climate.L_UP); break;

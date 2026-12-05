@@ -339,6 +339,11 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void powerOn() {
+                oem.powerOnFan2();
+            }
+
+            @Override
             public void openClimate() {
                 startActivity(new Intent(MainActivity.this, ClimateActivity.class));
                 overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);

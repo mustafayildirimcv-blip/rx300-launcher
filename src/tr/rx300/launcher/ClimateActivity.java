@@ -97,7 +97,10 @@ public class ClimateActivity extends Activity {
     /** Alt çubuktaki düğme. Sıcaklık ve fan basılı tutulunca tekrarlar. */
     private void press(int id) {
         switch (id) {
-            case ClimateArt.B_POWER: send(st != null && st.power ? Climate.POWER : Climate.AUTO); break;
+            case ClimateArt.B_POWER:
+                if (st != null && st.power) send(Climate.POWER);
+                else oem.powerOnFan2();          // AÇ: fan 2 ile başlar
+                break;
             case ClimateArt.B_LDN: send(Climate.L_DOWN); break;
             case ClimateArt.B_LUP: send(Climate.L_UP); break;
             case ClimateArt.B_RDN: send(Climate.R_DOWN); break;

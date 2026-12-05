@@ -476,7 +476,7 @@ final class VoiceController {
                 }
                 say(pw ? "Klima yüze, fan iki" : "Klima açık, yüze, fan iki");
                 if (!pw) a.climate.send(Climate.AUTO, 0);
-                // yön: YÜZ (MODE düğmesine istenen moda gelene kadar basar)
+                // yön: YÜZ (doğrudan yön komutu)
                 a.handler.postDelayed(new Runnable() {
                     @Override
                     public void run() {
