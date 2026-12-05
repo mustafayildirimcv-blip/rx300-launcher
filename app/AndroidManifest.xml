@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="tr.rx300.launcher" android:versionCode="98" android:versionName="98.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="tr.rx300.launcher" android:versionCode="99" android:versionName="99.0">
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
@@ -28,6 +28,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity android:name=".ClimateActivity" android:launchMode="singleTop" android:excludeFromRecents="true" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|density|uiMode"/>
         <activity android:name=".FuelActivity" android:launchMode="singleTop" android:excludeFromRecents="true" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|density|uiMode"/>
         <activity android:name=".SpeedActivity" android:launchMode="singleTop" android:excludeFromRecents="true" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|density|uiMode"/>
         <activity android:name=".NereyeActivity" android:excludeFromRecents="true" android:windowSoftInputMode="stateVisible|adjustResize" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|density|uiMode"/>

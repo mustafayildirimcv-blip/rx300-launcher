@@ -70,6 +70,8 @@ public class MainActivity extends Activity {
     private TextView speedText;
     private TextView musicTitle, musicArtist;
     MapView map;
+    /** Klima sayfası aynı bağlantıyı kullanır. */
+    static Climate sharedClimate;
     NavController navCtl;
     private final int[] coverXY = new int[2];
     private int screenH;
@@ -303,6 +305,7 @@ public class MainActivity extends Activity {
             @Override
             public void onClimate(Climate.State st) {
                 oem.update(st);
+                if (ClimateActivity.current != null) ClimateActivity.current.onClimate(st);
                 if (st != null && st.valid && !st.power && !st.frontDefog && !st.rearDefog && activeMode != null && !macro.busy()) {
                     activeMode.setLit(false);
                     activeMode.setStatus(null);
@@ -311,6 +314,7 @@ public class MainActivity extends Activity {
             }
         });
         oem.setClimate(climate);
+        sharedClimate = climate;
         oem.roadInfo.setVisibility(View.INVISIBLE);
         oem.badge.setOnLongClickListener(new View.OnLongClickListener() {
             @Override
@@ -712,6 +716,8 @@ public class MainActivity extends Activity {
     private boolean swOk;
 
     /** Klima panelinin dışında sağdan sola kaydırınca hız sayfası açılır. */
+    private int swEdge;
+
     @Override
     public boolean dispatchTouchEvent(android.view.MotionEvent e) {
         switch (e.getActionMasked()) {
@@ -721,12 +727,30 @@ public class MainActivity extends Activity {
                 int[] xy = new int[2];
                 oem.getLocationOnScreen(xy);
                 swOk = ov.overlaysUp || !ov.panelShown || swY < xy[1];
+                // haritanın içinden başlayan kaydırma haritayı kaydırır; sayfa değiştirmek için kenardan başla
+                swEdge = 0;
+                if (map != null) {
+                    int[] mxy = new int[2];
+                    map.getLocationOnScreen(mxy);
+                    boolean inMap = swX >= mxy[0] && swX <= mxy[0] + map.getWidth() && swY >= mxy[1] && swY <= mxy[1] + map.getHeight();
+                    if (inMap) {
+                        if (swX < mxy[0] + dp(70)) swEdge = -1;
+                        else if (swX > mxy[0] + map.getWidth() - dp(70)) swEdge = 1;
+                        else swOk = false;
+                    }
+                }
                 break;
             case android.view.MotionEvent.ACTION_UP:
                 float dx = e.getRawX() - swX, dy = e.getRawY() - swY;
-                if (swOk && dx < -dp(140) && Math.abs(dy) < Math.abs(dx) * 0.6f) {
+                if (swOk && swEdge >= 0 && dx < -dp(140) && Math.abs(dy) < Math.abs(dx) * 0.6f) {
                     swOk = false;
                     openSpeed();
+                    e.setAction(android.view.MotionEvent.ACTION_CANCEL);
+                } else if (swOk && swEdge <= 0 && dx > dp(140) && Math.abs(dy) < Math.abs(dx) * 0.6f) {
+                    // soldaki sayfa: hareketli klima
+                    swOk = false;
+                    startActivity(new Intent(this, ClimateActivity.class));
+                    overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
                     e.setAction(android.view.MotionEvent.ACTION_CANCEL);
                 }
                 break;

@@ -72,7 +72,7 @@ public class FuelActivity extends Activity implements Drive.Listener {
         title.setTextSize(30);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         top.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        top.addView(new Dots(this), new LinearLayout.LayoutParams(dp(60), dp(20)));
+        top.addView(new Dots(this, 4, 3), new LinearLayout.LayoutParams(dp(80), dp(20)));
         left.addView(top);
         status = new TextView(this);
         status.setTextColor(DIM);
@@ -291,19 +291,22 @@ public class FuelActivity extends Activity implements Drive.Listener {
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
 
-    /** Sayfa göstergesi: 3 nokta, üçüncüsü dolu. */
+    /** Sayfa göstergesi: klima · ana ekran · gösterge · benzin; bulunulan sayfa dolu. */
     static final class Dots extends View {
         private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final int n, at;
 
-        Dots(android.content.Context c) {
+        Dots(android.content.Context c, int n, int at) {
             super(c);
+            this.n = n;
+            this.at = at;
         }
 
         @Override
         protected void onDraw(android.graphics.Canvas c) {
-            float r = getHeight() * 0.22f, gap = getWidth() / 3f;
-            for (int i = 0; i < 3; i++) {
-                p.setColor(i == 2 ? AMBER : 0xFF3A4250);
+            float r = getHeight() * 0.22f, gap = getWidth() / (float) n;
+            for (int i = 0; i < n; i++) {
+                p.setColor(i == at ? AMBER : 0xFF3A4250);
                 c.drawCircle(gap * i + gap / 2, getHeight() / 2f, r, p);
             }
         }
