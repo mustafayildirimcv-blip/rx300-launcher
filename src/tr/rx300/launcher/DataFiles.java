@@ -1,7 +1,6 @@
 package tr.rx300.launcher;
 
 import android.content.Context;
-
 import java.io.File;
 import java.util.ArrayList;
 

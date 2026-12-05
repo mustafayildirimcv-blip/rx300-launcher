@@ -18,7 +18,6 @@ import android.media.session.PlaybackState;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
-
 import java.util.List;
 
 /**

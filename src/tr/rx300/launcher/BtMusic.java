@@ -9,7 +9,6 @@ import android.content.ServiceConnection;
 import android.content.pm.ResolveInfo;
 import android.os.IBinder;
 import android.os.Parcel;
-
 import java.util.List;
 
 /**

@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
-
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collections;

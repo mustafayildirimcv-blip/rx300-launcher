@@ -8,19 +8,13 @@ final class Dims {
     private Dims() {
     }
 
-    /** Sol ikon şeridi genişliği ve bir ikon hücresi. */
-    static final int RAIL_W = 76, RAIL_CELL_W = 60, RAIL_CELL_H = 50;
-    /** Alt klima paneli yüksekliği (çizgi hariç). */
-    static final int CLIMATE_H = 204;
     /** Ana ekranın altındaki ince klima çubuğu. */
     static final int HOME_BAR_H = 104;
-    /** Harita kutusunun kenar boşlukları. */
-    static final int MAP_MARGIN = 8;
     /** Haritanın üstündeki düğmelerin kenardan uzaklığı. */
 
 
     /** "Nereye?" çubuğu: haritanın sol üstü (durum çubuğu + boşluk). */
-    static final int SEARCH_W = 300, SEARCH_H = 56, SEARCH_X = 24, SEARCH_Y = 72;
+    static final int SEARCH_W = 300, SEARCH_H = 56;
 
     /** Tasarım ekranı (yatay). Başka ekranlarda her şey bu oranla büyür/küçülür (Ui.apply). */
     static final float REF_W = 1280f, REF_H = 720f;

@@ -8,7 +8,6 @@ import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
 
 /**
  * Ana ekranın solundaki sayfa (ana ekranda soldan sağa kaydırınca): hareketli klima.

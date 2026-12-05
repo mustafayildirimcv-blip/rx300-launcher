@@ -1,34 +1,22 @@
 package tr.rx300.launcher;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.UiModeManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
-import android.content.pm.ResolveInfo;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.LayerDrawable;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
-import android.graphics.drawable.StateListDrawable;
 import android.os.Bundle;
 import android.os.Handler;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.RectF;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
@@ -45,26 +33,13 @@ public class MainActivity extends Activity {
     static final int TILE_PRESSED = 0xFF2E3238;
     static final int GOLD = 0xFFF1F3F4;  // birincil yazı (beyaz)
     static final int GOLD_DIM = 0xFF9AA0A6;  // ikincil yazı (gri)
-    static final int ACCENT = 0xFF5CB8FF;  // açık durum (mavi)
     static final int TEXT = 0xFFFFFFFF;
 
-    static final String[] DEF_PKG = {
-            "com.zjinnova.zlink",
-            "com.nwd.radio",
-            "com.nwd.bt.music",
-            "com.nwd.android.phone",
-            "com.android.car.setting",
-            null
-    };
-    static final String[] DEF_NAME = {"ZLink", "Radyo", "Müzik", "Telefon", "Araç", "Uygulamalar"};
-    static final String[] RAIL_LABEL = {"ZLink", "Radyo", "Müzik", "Telefon", "Araç", "Uygulama"};
-    static final String[] ICON = {"ic_link", "ic_radio", "ic_music", "ic_phone", "ic_car", "ic_apps"};
 
     static final Locale TR = new Locale("tr", "TR");
 
     private TextView clock;
     private TextView date;
-    private final TextView[] tiles = new TextView[DEF_NAME.length];
     SharedPreferences prefs;
     OemConsole oem;
     private TextView speedText;
@@ -76,9 +51,6 @@ public class MainActivity extends Activity {
     /** Klima sayfası aynı bağlantıyı kullanır. */
     static Climate sharedClimate;
     NavController navCtl;
-    private final int[] coverXY = new int[2];
-    private int screenH;
-    private TextView defogBtn, defrostBtn, modeStatus, homeBtn, workBtn;
     private volatile long clockOffset;
     android.location.Location lastLoc;
     ClimateMacro macro;
@@ -111,7 +83,6 @@ public class MainActivity extends Activity {
         return Typeface.create("sans-serif", Typeface.NORMAL);
     }
 
-    static final int CARD = 0xFF161A1F;
 
 
 
@@ -141,83 +112,6 @@ public class MainActivity extends Activity {
 
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
-
-        // ---------------- sol ince ikon şeridi
-        LinearLayout rail = new LinearLayout(this);
-        rail.setOrientation(LinearLayout.VERTICAL);
-        rail.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
-        rail.setPadding(0, dp(10), 0, dp(10));
-        rail.setBackgroundColor(0xFF10151C);
-        int[] order = {0, 2, 3, 5}; // Radyo ve Araç "Uygulama" menüsünde
-        for (int k = 0; k < order.length; k++) {
-            final int i = order[k];
-            TextView t = railIcon(ICON[i], k == 0, RAIL_LABEL[i]);
-            t.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    open(i);
-                }
-            });
-            t.setOnLongClickListener(new View.OnLongClickListener() {
-                @Override
-                public boolean onLongClick(View v) {
-                    if (DEF_PKG[i] != null) assign(i);
-                    return true;
-                }
-            });
-            tiles[i] = t;
-            rail.addView(t, cell());
-        }
-        View sep = new View(this);
-        sep.setBackgroundColor(OemConsole.LINE);
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(dp(30), Math.max(1, dp(1)));
-        sp.topMargin = dp(6);
-        sp.bottomMargin = dp(6);
-        rail.addView(sep, sp);
-        for (final String key : new String[]{"ev", "is"}) {
-            TextView t = railIcon(key.equals("ev") ? "ic_home" : "ic_work", false, key.equals("ev") ? "Ev" : "İş");
-            t.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    nav.goTo(key);
-                }
-            });
-            t.setOnLongClickListener(new View.OnLongClickListener() {
-                @Override
-                public boolean onLongClick(View v) {
-                    savePlaceFromClipboard(key);
-                    return true;
-                }
-            });
-            rail.addView(t, cell());
-        }
-        TextView sr = railIcon("ic_search", false, "Nereye?");
-        sr.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(MainActivity.this, NereyeActivity.class));
-                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-            }
-        });
-        rail.addView(sr, cell());
-        TextView pk = railIcon("ic_park", false, "Park");
-        pk.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(MainActivity.this, ParkActivity.class));
-                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-            }
-        });
-        rail.addView(pk, cell());
-        TextView sp2 = railIcon("ic_speed", false, "Seyir");
-        sp2.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                openSpeed();
-            }
-        });
-        rail.addView(sp2, cell());
-        // sol şerit artık gösterilmiyor (büyük kısayollar sağda); işlevleri için nesneler duruyor
 
         // ---------------- büyük harita yuvası
         map = new MapView(this, new MapView.Listener() {
@@ -351,18 +245,13 @@ public class MainActivity extends Activity {
         });
         ov.panelBox.addView(homeBar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(Dims.HOME_BAR_H)));
         ov.panelH = dp(Dims.HOME_BAR_H);
-        ov.overlayMode = false;              // ince çubuk düzenin içinde; ayrı pencere yok
-        if (ov.overlayMode) {
-            ov.addOverlays();
-        } else {
-            outer.addView(ov.panelBox, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ov.panelH));
-            // pencere izni yoksa (telefon): Nereye? çubuğu haritanın sol üstünde, düzen içinde
-            FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(dp(Dims.SEARCH_W), dp(Dims.SEARCH_H), Gravity.TOP | Gravity.LEFT);
-            slp.leftMargin = dp(16);
-            slp.topMargin = dp(16);
-            ov.srchBar = ov.searchPill();
-            ov.navHolder.addView(ov.srchBar, slp);
-        }
+        outer.addView(ov.panelBox, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ov.panelH));
+        // Nereye? çubuğu haritanın sol üstünde
+        FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(dp(Dims.SEARCH_W), dp(Dims.SEARCH_H), Gravity.TOP | Gravity.LEFT);
+        slp.leftMargin = dp(16);
+        slp.topMargin = dp(16);
+        ov.srchBar = ov.searchPill();
+        ov.navHolder.addView(ov.srchBar, slp);
         handler.postDelayed(ov.autoPlay, 10000);
         // araç açılınca Spotify kaldığı yerden çalar // ilk 1 dakikadan sonra klima kendiliğinden gizlenir
 
@@ -548,55 +437,18 @@ public class MainActivity extends Activity {
         });
     }
 
-    int RAIL_W() {
-        return dp(Dims.RAIL_W);
-    }
-
-    private LinearLayout.LayoutParams cell() {
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(Dims.RAIL_CELL_W), dp(Dims.RAIL_CELL_H));
-        p.topMargin = dp(2);
-        p.bottomMargin = dp(2);
-        return p;
-    }
-
-    /** Sol şerit düğmesi: yalnızca ikon, yazı yok (Lexus tarzı). */
-    private TextView railIcon(String name, boolean accent, String label) {
-        TextView t = new TextView(this);
-        t.setGravity(Gravity.CENTER);
-        t.setContentDescription(label);
-        StateListDrawable s = new StateListDrawable();
-        GradientDrawable dn = new GradientDrawable();
-        dn.setColor(0xFF243042);
-        dn.setCornerRadius(dp(12));
-        s.addState(new int[]{android.R.attr.state_pressed}, dn);
-        s.addState(new int[]{}, new android.graphics.drawable.ColorDrawable(0));
-        t.setBackground(s);
-        Drawable d = OemConsole.icon(this, name);
-        if (d != null) {
-            d.setColorFilter(new android.graphics.PorterDuffColorFilter(0xFFEEF2F7, android.graphics.PorterDuff.Mode.SRC_IN));
-            d.setBounds(0, 0, dp(32), dp(32));
-            t.setCompoundDrawables(null, d, null, null);
-        } else {
-            t.setText(label);
-            t.setTextColor(0xFFEEF2F7);
-        }
-        return t;
-    }
-
     @Override
     protected void onStart() {
         super.onStart();
         // ana ekran görünürken çalışan zamanlayıcılar (arka planda boşuna uyanmasın)
         handler.removeCallbacks(alerts.blinkTick);
         handler.post(alerts.blinkTick);
-        ov.overlaysVisible(true);
     }
 
     @Override
     protected void onStop() {
         super.onStop();
         handler.removeCallbacks(alerts.blinkTick);
-        ov.overlaysVisible(false);
     }
 
 
@@ -642,16 +494,9 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Haritanın alt kısmında klima panelinin (ayrı pencere) kapattığı yükseklik. */
+    /** Haritanın alt kısmında başka bir pencerenin kapattığı yükseklik (klima çubuğu düzenin içinde: yok). */
     int mapCover(View v) {
-        if (!(ov.overlaysUp && ov.panelShown)) return 0;
-        if (screenH == 0) {
-            android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
-            getWindowManager().getDefaultDisplay().getRealMetrics(dm);
-            screenH = dm.heightPixels;
-        }
-        v.getLocationOnScreen(coverXY);
-        return Math.max(0, coverXY[1] + v.getHeight() - (screenH - ov.panelH));
+        return 0;
     }
 
     @Override
@@ -675,68 +520,6 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) {
             RxLog.w(ignored);
         }
-    }
-
-    private void setLabel(TextView t, String s) {
-        if (t.getCompoundDrawables()[1] == null) t.setText(s.toUpperCase(TR));
-    }
-
-    private String label(int i) {
-        return prefs.getString("n" + i, DEF_NAME[i]);
-    }
-
-    private String pkg(int i) {
-        return prefs.getString("p" + i, DEF_PKG[i]);
-    }
-
-    private void open(int i) {
-        if (DEF_PKG[i] == null) {
-            startActivity(new Intent(this, AppsActivity.class));
-            return;
-        }
-        String p = pkg(i);
-        Intent li = p == null ? null : getPackageManager().getLaunchIntentForPackage(p);
-        if (li == null && "com.nwd.bt.music".equals(p)) {
-            // Bluetooth müzik uygulamasının başlatıcı simgesi yoksa ana ekranını doğrudan aç
-            Intent q = new Intent(Intent.ACTION_MAIN).setPackage(p);
-            List<ResolveInfo> r = getPackageManager().queryIntentActivities(q, 0);
-            if (!r.isEmpty()) li = new Intent(Intent.ACTION_MAIN).setClassName(p, r.get(0).activityInfo.name);
-        }
-        if (li == null) {
-            Toast.makeText(this, label(i) + " bulunamadı. Değiştirmek için basılı tutun.", Toast.LENGTH_LONG).show();
-            return;
-        }
-        li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        try {
-            startActivity(li, Apps.fullscreen());
-        } catch (Exception e) {
-            Toast.makeText(this, "Açılamadı: " + label(i), Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private void assign(final int i) {
-        final List<ResolveInfo> apps = Apps.load(this);
-        final CharSequence[] names = new CharSequence[apps.size()];
-        for (int k = 0; k < apps.size(); k++) names[k] = apps.get(k).loadLabel(getPackageManager());
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(DEF_NAME[i] + " düğmesine uygulama seç")
-                .setItems(names, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface d, int w) {
-                        String p = apps.get(w).activityInfo.packageName;
-                        String n = names[w].toString();
-                        prefs.edit().putString("p" + i, p).putString("n" + i, n).apply();
-                        setLabel(tiles[i], n);
-                    }
-                })
-                .setNegativeButton("Varsayılana dön", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface d, int w) {
-                        prefs.edit().remove("p" + i).remove("n" + i).apply();
-                        setLabel(tiles[i], DEF_NAME[i]);
-                    }
-                })
-                .show();
     }
 
     private void updateTime() {
@@ -801,15 +584,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (ov.overlaysUp) {
-            try {
-                ov.wm.removeView(ov.panelBox);
-                if (ov.srchBar != null) ov.wm.removeView(ov.srchBar);
-            } catch (Throwable ignored) {
-                RxLog.w(ignored);
-            }
-            ov.overlaysUp = false;
-        }
         if (climate != null) climate.stop();
         Drive.get(this).remove(alerts.driveL);
         try {

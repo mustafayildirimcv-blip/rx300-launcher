@@ -3,7 +3,6 @@ package tr.rx300.launcher;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
-
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;

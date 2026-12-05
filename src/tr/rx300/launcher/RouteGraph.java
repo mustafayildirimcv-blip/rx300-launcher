@@ -85,8 +85,6 @@ final class RouteGraph {
     boolean bwd(int e) { return (eInfo.get(e) & 1024) != 0; }
     int from(int e) { return eFrom.get(e); }
     int to(int e) { return eTo.get(e); }
-    double nodeLat(int v) { return nLat.get(v) / 1e6; }
-    double nodeLon(int v) { return nLon.get(v) / 1e6; }
 
     String name(int e) {
         int i = eName.get(e);

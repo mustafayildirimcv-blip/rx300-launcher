@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
@@ -103,14 +102,11 @@ public class SpeedActivity extends Activity implements Drive.Listener {
     // ------------------------------------------------------------------ gösterge
     final class Gauge extends View {
         static final int MAX = 200;
-        static final int N = 48;
         static final float START = 150f, SWEEP = 240f;
 
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Typeface thin = Typeface.create("sans-serif-thin", Typeface.NORMAL);
         private final Typeface light = Typeface.create("sans-serif-light", Typeface.NORMAL);
         private final Typeface med = Typeface.create("sans-serif-medium", Typeface.NORMAL);
-        private final RectF rf = new RectF();
 
         float shown = 0, target = 0;
         boolean hasFix;
@@ -221,12 +217,6 @@ public class SpeedActivity extends Activity implements Drive.Listener {
 
         private float ang(float v) {
             return START + SWEEP * Math.max(0, Math.min(MAX, v)) / MAX;
-        }
-
-        private int mix(int a, int b, float t) {
-            int ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
-            int br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
-            return 0xFF000000 | ((int) (ar + (br - ar) * t) << 16) | ((int) (ag + (bg - ag) * t) << 8) | (int) (ab + (bb - ab) * t);
         }
 
         // --- Optitron kadranı: ölçek bitmap'e bir kez çizilir, sınır ya da boyut değişince yenilenir

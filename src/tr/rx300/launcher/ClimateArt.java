@@ -251,7 +251,6 @@ final class ClimateArt {
         // ön cam ısıtma parıltısı, arka cam ısıtma telleri
         boolean wind = a.valid && (a.defog || (run && a.up));
         if (wind) {
-            int wc = a.defog ? 0xFFFFFFFF : 0;
             for (int j = 0; j < 5; j++) {
                 float f = (j + 0.5f) / 5f;
                 int col = a.defog ? mix(f < 0.5f ? cl : cr, 0xFFFFFFFF, 0.35f) : (f < 0.5f ? cl : cr);

@@ -4,7 +4,6 @@ import android.location.Location;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.widget.Toast;
-
 import java.io.File;
 import java.util.Locale;
 
@@ -25,7 +24,6 @@ final class NavController implements Drive.Listener {
     private final Handler bg, ui = new Handler(android.os.Looper.getMainLooper());
     private static android.content.Context ctxRef;
     private RouteGraph graph;
-    private boolean graphTried;
     NavSession session;
     private double dLat, dLon;
     private String dName;
@@ -144,16 +142,12 @@ final class NavController implements Drive.Listener {
         });
     }
 
-    boolean active() {
-        return session != null;
-    }
-
     /** Hedefe rota başlat. Rota bulunamazsa (veri yok / bölge dışı) false ile geri çağırır. */
-    void start(final double lat, final double lon, final String name, final Runnable fallback) {
+    void start(final double lat, final double lon, final String name) {
         dLat = lat;
         dLon = lon;
         dName = name == null ? "Hedef" : name;
-        compute(true, fallback);
+        compute(true);
     }
 
     void stop() {
@@ -163,7 +157,7 @@ final class NavController implements Drive.Listener {
         view.onRoute(null);
     }
 
-    private void compute(final boolean first, final Runnable fallback) {
+    private void compute(final boolean first) {
         if (routing) return;
         routing = true;
         final Location here = Drive.get(a).loc != null ? Drive.get(a).loc : a.lastLoc;
@@ -243,7 +237,7 @@ final class NavController implements Drive.Listener {
     public void onDrive(Drive d) {
         if (waiting && session == null && d.loc != null && !routing) {
             waiting = false;
-            compute(true, null);
+            compute(true);
             return;
         }
         NavSession s = session;
@@ -262,7 +256,7 @@ final class NavController implements Drive.Listener {
         }
         if (u.reroute && System.currentTimeMillis() - lastReroute > 8000) {
             lastReroute = System.currentTimeMillis();
-            compute(false, null);
+            compute(false);
         }
     }
 }

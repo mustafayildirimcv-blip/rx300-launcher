@@ -16,7 +16,6 @@ import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.view.View;
-
 import java.io.File;
 import java.util.HashSet;
 import java.util.Locale;
@@ -98,7 +97,6 @@ final class MapView extends View {
     private final RectF btnPlus = new RectF(), btnMinus = new RectF(), btnCenter = new RectF(), btnFull = new RectF();
     private final GestureDetector gd;
     private final ScaleGestureDetector sgd;
-    private int[] xy = new int[2];
 
     /** Ekran ölçeği (1280×720 ünitede 1): bütün piksel ölçüleri bununla çarpılır. */
     private final float d;
@@ -884,7 +882,7 @@ final class MapView extends View {
 
     /** Konuma dön simgesi: hedef dairesi. */
     private void centerIcon(Canvas c, RectF r) {
-        int col = btnBg(c, r);
+        btnBg(c, r);
         p.setColor(0xFF2F7CF6);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(2.6f);

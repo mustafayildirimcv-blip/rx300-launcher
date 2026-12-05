@@ -21,7 +21,6 @@ Son güncelleme: 3 Aralık 2026 (gece) · Güncel sürüm: v71
 - [ ] Direksiyondaki ileri/geri tuşları Spotify'da şarkı değiştiriyor mu
 - [ ] Sesli: "müzik çal", "sonraki", "önceki", "durdur", "müziği kapat"
 - [ ] Sesli: "bağlan" (ZLink ve Bluetooth), "seyir", "radar en yakın"
-- [ ] "Eve git" / "işe git" rotayı kendiliğinden başlatıyor mu (Organic Maps'te AutoStart düğme eşleşmesi)
 - [ ] Tünelde otomatik iç hava
 - [ ] KAPAT, MODE ve DUAL tuşları
 - [ ] RAM ölçümü: `adb shell cat /proc/meminfo` ve Spotify çalarken `adb shell dumpsys meminfo com.spotify.music`
