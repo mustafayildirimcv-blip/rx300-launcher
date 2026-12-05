@@ -70,6 +70,9 @@ public class MainActivity extends Activity {
     private TextView speedText;
     private TextView musicTitle, musicArtist;
     MapView map;
+    MusicCard music;
+    HomeClimateBar homeBar;
+    BigTile[] bigTiles;
     /** Klima sayfası aynı bağlantıyı kullanır. */
     static Climate sharedClimate;
     NavController navCtl;
@@ -214,8 +217,7 @@ public class MainActivity extends Activity {
             }
         });
         rail.addView(sp2, cell());
-        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(RAIL_W(), LinearLayout.LayoutParams.MATCH_PARENT);
-        top.addView(rail, rp);
+        // sol şerit artık gösterilmiyor (büyük kısayollar sağda); işlevleri için nesneler duruyor
 
         // ---------------- büyük harita yuvası
         map = new MapView(this, new MapView.Listener() {
@@ -262,11 +264,60 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
         np.topMargin = dp(8);
         np.bottomMargin = dp(8);
-        np.rightMargin = dp(10);
-        np.leftMargin = dp(8);
+        np.rightMargin = dp(8);
+        np.leftMargin = dp(16);
         ov.navHolder = new FrameLayout(this);
         ov.navHolder.addView(slot, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         top.addView(ov.navHolder, np);
+
+        // ---------------- sağ yarı: üstte Bluetooth müzik, altta büyük kısayollar
+        LinearLayout right = new LinearLayout(this);
+        right.setOrientation(LinearLayout.VERTICAL);
+        music = new MusicCard(this);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, 0, 0.95f);
+        mlp.bottomMargin = dp(12);
+        right.addView(music, mlp);
+        LinearLayout grid = new LinearLayout(this);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        String[] tn = {"Eve git", "İşe git", "Park", "Benzin", "Telefon", "Uygulamalar"};
+        int[] tc = {0xFF3B82F6, 0xFF8B5CF6, 0xFF10B981, 0xFFF59E0B, 0xFFEC4899, 0xFF64748B};
+        bigTiles = new BigTile[6];
+        for (int r = 0; r < 2; r++) {
+            LinearLayout row = new LinearLayout(this);
+            for (int k = 0; k < 3; k++) {
+                final int idx = r * 3 + k;
+                BigTile t = new BigTile(this, idx, tn[idx], tc[idx]);
+                t.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        tile(idx);
+                    }
+                });
+                if (idx < 2) t.setOnLongClickListener(new View.OnLongClickListener() {
+                    @Override
+                    public boolean onLongClick(View v) {
+                        savePlaceFromClipboard(idx == 0 ? "ev" : "is");
+                        return true;
+                    }
+                });
+                bigTiles[idx] = t;
+                LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -1, 1f);
+                if (k > 0) tp.leftMargin = dp(12);
+                row.addView(t, tp);
+            }
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, 0, 1f);
+            if (r > 0) rlp.topMargin = dp(12);
+            grid.addView(row, rlp);
+        }
+        bigTiles[BigTile.PARK].setSub("en yakın 3");
+        bigTiles[BigTile.PHONE].setSub("ZLink");
+        right.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1.05f));
+        LinearLayout.LayoutParams rcp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+        rcp.topMargin = dp(8);
+        rcp.bottomMargin = dp(8);
+        rcp.leftMargin = dp(8);
+        rcp.rightMargin = dp(16);
+        top.addView(right, rcp);
         outer.addView(top, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         // ---------------- alt klima paneli (haritanın üstünde duran ayrı pencere)
@@ -276,10 +327,26 @@ public class MainActivity extends Activity {
         View line = new View(this);
         line.setBackgroundColor(OemConsole.LINE);
         ov.panelBox.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(1))));
+        // eski büyük panel ekranda değil; klima durumu, yön/fan adımları (sesli komutlar) için nesne duruyor
         oem = new OemConsole(this);
-        ov.panelBox.addView(oem, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(Dims.CLIMATE_H)));
-        ov.panelH = dp(Dims.CLIMATE_H) + Math.max(1, dp(1));
-        ov.overlayMode = ov.canOverlay();
+        ov.panelBox.removeAllViews();
+        ov.panelBox.setBackgroundColor(0);
+        homeBar = new HomeClimateBar(this, new HomeClimateBar.Actions() {
+            @Override
+            public void send(int cmd) {
+                if (climate == null || !climate.send(cmd, 0))
+                    android.widget.Toast.makeText(MainActivity.this, "Komut gitmedi", android.widget.Toast.LENGTH_SHORT).show();
+            }
+
+            @Override
+            public void openClimate() {
+                startActivity(new Intent(MainActivity.this, ClimateActivity.class));
+                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+            }
+        });
+        ov.panelBox.addView(homeBar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(Dims.HOME_BAR_H)));
+        ov.panelH = dp(Dims.HOME_BAR_H);
+        ov.overlayMode = false;              // ince çubuk düzenin içinde; ayrı pencere yok
         if (ov.overlayMode) {
             ov.addOverlays();
         } else {
@@ -305,6 +372,7 @@ public class MainActivity extends Activity {
             @Override
             public void onClimate(Climate.State st) {
                 oem.update(st);
+                if (homeBar != null) homeBar.update(st);
                 if (ClimateActivity.current != null) ClimateActivity.current.onClimate(st);
                 if (st != null && st.valid && !st.power && !st.frontDefog && !st.rearDefog && activeMode != null && !macro.busy()) {
                     activeMode.setLit(false);
@@ -360,6 +428,7 @@ public class MainActivity extends Activity {
             if (l == null) return;
             lastLoc = l;
             if (map != null) map.setLocation(l);
+            refreshTiles(l);
             if (speedText != null) {
                 speedText.setText(l.hasSpeed() ? Math.round(l.getSpeed() * 3.6f) + " KM/SA" : "-- KM/SA");
             }
@@ -528,6 +597,46 @@ public class MainActivity extends Activity {
 
 
     /** Harita yuvası: pencere gelene kadar sade bir yer tutucu. */
+    /** Büyük kısayollar: 0 ev, 1 iş, 2 park, 3 benzin, 4 telefon (ZLink), 5 uygulamalar. */
+    void tile(int i) {
+        switch (i) {
+            case BigTile.HOME: nav.goTo("ev"); break;
+            case BigTile.WORK: nav.goTo("is"); break;
+            case BigTile.PARK: startActivity(new Intent(this, ParkActivity.class)); break;
+            case BigTile.FUEL: startActivity(new Intent(this, FuelActivity.class)); break;
+            case BigTile.PHONE: voice.startCarPlay(); return;
+            default: startActivity(new Intent(this, AppsActivity.class));
+        }
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+    }
+
+    private long etaAt;
+    private android.location.Location etaLoc;
+
+    /** Kısayollardaki "Eve 25 dk", "İşe 18 dk", en yakın benzinlik: konum 300 m değişince ya da 3 dakikada bir. */
+    void refreshTiles(android.location.Location l) {
+        if (bigTiles == null || l == null) return;
+        long now = System.currentTimeMillis();
+        if (etaLoc != null && now - etaAt < 180000 && l.distanceTo(etaLoc) < 300) return;
+        etaAt = now;
+        etaLoc = l;
+        FuelActivity.ensureData(this);
+        java.util.List<Object[]> f = FuelData.nearest(l.getLatitude(), l.getLongitude(), 1);
+        if (!f.isEmpty()) bigTiles[BigTile.FUEL].setSub(ParkActivity.km(ParkData.dist(l.getLatitude(), l.getLongitude(), (Double) f.get(0)[4], (Double) f.get(0)[5])));
+        for (final int k : new int[]{BigTile.HOME, BigTile.WORK}) {
+            String ll = prefs.getString("place_" + (k == 0 ? "ev" : "is"), k == 0 ? Places.HOME_LL : Places.WORK_LL);
+            String[] p = ll.split(",");
+            navCtl.eta(l, Double.parseDouble(p[0].trim()), Double.parseDouble(p[1].trim()), new NavController.EtaCb() {
+                @Override
+                public void done(double sec, double meters) {
+                    if (sec < 0) bigTiles[k].setSub("");
+                    else if (meters < 300) bigTiles[k].setSub("buradasın");
+                    else bigTiles[k].setSub(Math.max(1, Math.round(sec / 60)) + " dk · " + ParkActivity.km(meters / 1000));
+                }
+            });
+        }
+    }
+
     /** Haritanın alt kısmında klima panelinin (ayrı pencere) kapattığı yükseklik. */
     int mapCover(View v) {
         if (!(ov.overlaysUp && ov.panelShown)) return 0;
@@ -649,6 +758,11 @@ public class MainActivity extends Activity {
         Drive.askLocation(this);
         Drive dr = Drive.get(this);
         if (dr.loc != null) map.setLocation(dr.loc);
+        if (music != null) music.start();
+        if (dr.loc != null) {
+            etaAt = 0;
+            refreshTiles(dr.loc);
+        }
     }
 
 
@@ -656,6 +770,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         stopGps();
+        if (music != null) music.stop();
         handler.removeCallbacks(voltTick);
         try {
             unregisterReceiver(tick);
@@ -725,8 +840,8 @@ public class MainActivity extends Activity {
                 swX = e.getRawX();
                 swY = e.getRawY();
                 int[] xy = new int[2];
-                oem.getLocationOnScreen(xy);
-                swOk = ov.overlaysUp || !ov.panelShown || swY < xy[1];
+                ov.panelBox.getLocationOnScreen(xy);
+                swOk = swY < xy[1];
                 // haritanın içinden başlayan kaydırma haritayı kaydırır; sayfa değiştirmek için kenardan başla
                 swEdge = 0;
                 if (map != null) {

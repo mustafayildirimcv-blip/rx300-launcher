@@ -1,0 +1,284 @@
+package tr.rx300.launcher;
+
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.Typeface;
+import android.media.MediaMetadata;
+import android.media.session.MediaController;
+import android.media.session.MediaSessionManager;
+import android.media.session.PlaybackState;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.View;
+
+import java.util.List;
+
+/**
+ * Ana ekranda Bluetooth müzik kartı: şarkı, sanatçı, kapak, ⏮ ⏯ ⏭. Karta dokununca ünitenin
+ * Bluetooth müzik uygulaması (com.nwd.bt.music) açılır. Şarkı bilgisi MediaSession'dan gelir
+ * (bildirim dinleyici izni gerekir); izin yoksa tuşlar yine çalışır (medya tuşu gönderilir).
+ */
+final class MusicCard extends View implements MediaSessionManager.OnActiveSessionsChangedListener {
+    static final String BT_PKG = "com.nwd.bt.music";
+    private final MainActivity a;
+    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF bPrev = new RectF(), bPlay = new RectF(), bNext = new RectF(), info = new RectF();
+    private int down = -1;
+    private MediaSessionManager msm;
+    private MediaController ctl;
+    private String title, artist;
+    private Bitmap art;
+    private boolean playing;
+    private long pos, dur, posAt;
+    private float d;
+
+    private final MediaController.Callback cb = new MediaController.Callback() {
+        @Override
+        public void onMetadataChanged(MediaMetadata m) {
+            read();
+        }
+
+        @Override
+        public void onPlaybackStateChanged(PlaybackState s) {
+            read();
+        }
+
+        @Override
+        public void onSessionDestroyed() {
+            pick(null);
+        }
+    };
+
+    MusicCard(MainActivity c) {
+        super(c);
+        a = c;
+        d = c.getResources().getDisplayMetrics().density;
+    }
+
+    void start() {
+        try {
+            msm = (MediaSessionManager) a.getSystemService(Context.MEDIA_SESSION_SERVICE);
+            ComponentName cn = new ComponentName(a, MediaListener.class);
+            msm.addOnActiveSessionsChangedListener(this, cn);
+            onActiveSessionsChanged(msm.getActiveSessions(cn));
+        } catch (Throwable t) {
+            // izin yok: sadece tuşlar
+            msm = null;
+        }
+    }
+
+    void stop() {
+        try {
+            if (msm != null) msm.removeOnActiveSessionsChangedListener(this);
+        } catch (Throwable ignored) {
+            RxLog.w(ignored);
+        }
+        if (ctl != null) ctl.unregisterCallback(cb);
+    }
+
+    @Override
+    public void onActiveSessionsChanged(List<MediaController> list) {
+        MediaController best = null;
+        if (list != null) {
+            for (MediaController m : list) if (BT_PKG.equals(m.getPackageName())) best = m;
+            if (best == null) for (MediaController m : list) {
+                PlaybackState s = m.getPlaybackState();
+                if (s != null && s.getState() == PlaybackState.STATE_PLAYING) best = m;
+            }
+            if (best == null && !list.isEmpty()) best = list.get(0);
+        }
+        pick(best);
+    }
+
+    private void pick(MediaController m) {
+        if (ctl != null) ctl.unregisterCallback(cb);
+        ctl = m;
+        if (ctl != null) ctl.registerCallback(cb);
+        read();
+    }
+
+    private void read() {
+        title = artist = null;
+        art = null;
+        playing = false;
+        if (ctl != null) {
+            MediaMetadata m = ctl.getMetadata();
+            if (m != null) {
+                title = m.getString(MediaMetadata.METADATA_KEY_TITLE);
+                artist = m.getString(MediaMetadata.METADATA_KEY_ARTIST);
+                art = m.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
+                if (art == null) art = m.getBitmap(MediaMetadata.METADATA_KEY_ART);
+                dur = m.getLong(MediaMetadata.METADATA_KEY_DURATION);
+            }
+            PlaybackState s = ctl.getPlaybackState();
+            if (s != null) {
+                playing = s.getState() == PlaybackState.STATE_PLAYING;
+                pos = s.getPosition();
+                posAt = s.getLastPositionUpdateTime();
+            }
+        }
+        invalidate();
+    }
+
+    private void key(int code) {
+        if (ctl != null) {
+            MediaController.TransportControls t = ctl.getTransportControls();
+            if (code == KeyEvent.KEYCODE_MEDIA_NEXT) t.skipToNext();
+            else if (code == KeyEvent.KEYCODE_MEDIA_PREVIOUS) t.skipToPrevious();
+            else if (playing) t.pause();
+            else t.play();
+            return;
+        }
+        a.mediaKey(code);
+    }
+
+    private void openApp() {
+        Intent i = a.getPackageManager().getLaunchIntentForPackage(BT_PKG);
+        if (i == null) return;
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            a.startActivity(i, Apps.fullscreen());
+        } catch (Throwable t) {
+            a.startActivity(i);
+        }
+    }
+
+    // ------------------------------------------------------------ çizim
+    @Override
+    protected void onDraw(Canvas c) {
+        d = getResources().getDisplayMetrics().density;
+        int w = getWidth(), h = getHeight();
+        RectF card = new RectF(0, 0, w, h);
+        p.setShader(new LinearGradient(0, 0, 0, h, 0xFF26204A, 0xFF121722, Shader.TileMode.CLAMP));
+        c.drawRoundRect(card, 22 * d, 22 * d, p);
+        p.setShader(null);
+        float pad = 22 * d, cs = Math.min(h * 0.46f, 130 * d);
+        RectF cov = new RectF(pad, pad, pad + cs, pad + cs);
+        info.set(0, 0, w, cov.bottom + 10 * d);
+        if (art != null) {
+            c.save();
+            Path clip = new Path();
+            clip.addRoundRect(cov, 16 * d, 16 * d, Path.Direction.CW);
+            c.clipPath(clip);
+            c.drawBitmap(art, null, cov, p);
+            c.restore();
+        } else {
+            p.setColor(0x18FFFFFF);
+            c.drawRoundRect(cov, 16 * d, 16 * d, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(4 * d);
+            p.setColor(0x78FFFFFF);
+            c.drawCircle(cov.centerX(), cov.centerY(), cs * 0.2f, p);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0x8CFFFFFF);
+            c.drawCircle(cov.centerX(), cov.centerY(), cs * 0.04f, p);
+        }
+        float tx = cov.right + 22 * d, tw = w - tx - pad;
+        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTextSize(13 * d);
+        p.setTextAlign(Paint.Align.LEFT);
+        p.setColor(0xFF96AAFF);
+        c.drawText("BLUETOOTH", tx, cov.top + 14 * d, p);
+        p.setTextSize(27 * d);
+        p.setColor(0xFFF4F6FA);
+        c.drawText(fit(title != null && !title.isEmpty() ? title : "Bluetooth müzik", tw), tx, cov.top + 52 * d, p);
+        p.setTypeface(Typeface.DEFAULT);
+        p.setTextSize(18 * d);
+        p.setColor(0xFFAAB2C3);
+        c.drawText(fit(artist != null && !artist.isEmpty() ? artist : (ctl == null ? "Telefonu bağla, çalmaya başla" : ""), tw), tx, cov.top + 84 * d, p);
+        // ilerleme
+        float py = cov.bottom + 22 * d;
+        p.setColor(0x28FFFFFF);
+        c.drawRoundRect(new RectF(pad, py, w - pad, py + 4 * d), 2 * d, 2 * d, p);
+        if (dur > 0) {
+            long now = playing ? pos + (android.os.SystemClock.elapsedRealtime() - posAt) : pos;
+            float f = Math.max(0, Math.min(1, now / (float) dur));
+            p.setColor(0xFF96AAFF);
+            c.drawRoundRect(new RectF(pad, py, pad + (w - 2 * pad) * f, py + 4 * d), 2 * d, 2 * d, p);
+        }
+        // tuşlar
+        float by = (py + h) / 2 + 4 * d, r = Math.min(34 * d, (h - py) * 0.36f);
+        float cx = w / 2f, gap = Math.min(w * 0.26f, 160 * d);
+        bPrev.set(cx - gap - r, by - r, cx - gap + r, by + r);
+        bPlay.set(cx - r, by - r, cx + r, by + r);
+        bNext.set(cx + gap - r, by - r, cx + gap + r, by + r);
+        if (down >= 0) {
+            RectF q = down == 0 ? bPrev : down == 1 ? bPlay : bNext;
+            p.setColor(0x30FFFFFF);
+            c.drawCircle(q.centerX(), q.centerY(), r * 1.2f, p);
+        }
+        p.setColor(0xFFFFFFFF);
+        c.drawCircle(bPlay.centerX(), by, r, p);
+        int dark = 0xFF141622;
+        p.setColor(dark);
+        float s = r * 0.36f;
+        if (playing) {
+            c.drawRect(cx - s * 0.85f, by - s, cx - s * 0.3f, by + s, p);
+            c.drawRect(cx + s * 0.3f, by - s, cx + s * 0.85f, by + s, p);
+        } else {
+            Path t = new Path();
+            t.moveTo(cx - s * 0.6f, by - s);
+            t.lineTo(cx + s, by);
+            t.lineTo(cx - s * 0.6f, by + s);
+            t.close();
+            c.drawPath(t, p);
+        }
+        skip(c, bPrev.centerX(), by, r * 0.34f, -1);
+        skip(c, bNext.centerX(), by, r * 0.34f, 1);
+        if (playing && dur > 0 && isShown()) postInvalidateDelayed(1000);
+    }
+
+    private void skip(Canvas c, float x, float y, float s, int dir) {
+        p.setColor(0xFFEBEEF5);
+        for (int i = 0; i < 2; i++) {
+            float ox = x + dir * (i == 0 ? -s * 0.5f : s * 0.5f);
+            Path t = new Path();
+            t.moveTo(ox + dir * s * 0.5f, y);
+            t.lineTo(ox - dir * s * 0.5f, y - s);
+            t.lineTo(ox - dir * s * 0.5f, y + s);
+            t.close();
+            c.drawPath(t, p);
+        }
+        c.drawRect(x + dir * s * 1.0f - (dir > 0 ? 0 : 2 * d), y - s, x + dir * s * 1.0f + (dir > 0 ? 2 * d : 0), y + s, p);
+    }
+
+    private String fit(String s, float w) {
+        if (p.measureText(s) <= w) return s;
+        while (s.length() > 1 && p.measureText(s + "…") > w) s = s.substring(0, s.length() - 1);
+        return s + "…";
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent e) {
+        float x = e.getX(), y = e.getY();
+        float grow = 14 * d;
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                down = in(bPrev, x, y, grow) ? 0 : in(bPlay, x, y, grow) ? 1 : in(bNext, x, y, grow) ? 2 : in(info, x, y, 0) ? 3 : -1;
+                invalidate();
+                return true;
+            case MotionEvent.ACTION_UP:
+                if (down == 0) key(KeyEvent.KEYCODE_MEDIA_PREVIOUS);
+                else if (down == 1) key(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+                else if (down == 2) key(KeyEvent.KEYCODE_MEDIA_NEXT);
+                else if (down == 3) openApp();
+            case MotionEvent.ACTION_CANCEL:
+                down = -1;
+                invalidate();
+                return true;
+        }
+        return true;
+    }
+
+    private static boolean in(RectF r, float x, float y, float g) {
+        return x >= r.left - g && x <= r.right + g && y >= r.top - g && y <= r.bottom + g;
+    }
+}

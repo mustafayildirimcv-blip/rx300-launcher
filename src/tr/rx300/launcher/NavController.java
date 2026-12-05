@@ -61,6 +61,46 @@ final class NavController implements Drive.Listener {
         if (tmp.renameTo(f)) gz.delete();
     }
 
+    interface EtaCb {
+        void done(double seconds, double meters);   // bulunamazsa -1
+    }
+
+    /** Arka planda kısa rota hesabı: kısayollardaki "Eve 25 dk" için. */
+    void eta(final Location from, final double lat, final double lon, final EtaCb cb) {
+        bg.post(new Runnable() {
+            @Override
+            public void run() {
+                double sec = -1, m = -1;
+                try {
+                    if (!graphTried) {
+                        graphTried = true;
+                        unpack(dataFile(a));
+                        graph = RouteGraph.open(dataFile(a));
+                    }
+                    if (graph != null) {
+                        RouteGraph.Snap s = graph.snap(from.getLatitude(), from.getLongitude(), Double.NaN, 250);
+                        RouteGraph.Snap t = graph.snap(lat, lon, Double.NaN, 400);
+                        RouteGraph.Path p = graph.route(s, t);
+                        if (p != null) {
+                            RoutePlan pl = RoutePlan.build(graph, p);
+                            sec = pl.timeS;
+                            m = pl.length;
+                        }
+                    }
+                } catch (Throwable t) {
+                    RxLog.w(t);
+                }
+                final double fs = sec, fm = m;
+                ui.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        cb.done(fs, fm);
+                    }
+                });
+            }
+        });
+    }
+
     boolean active() {
         return session != null;
     }

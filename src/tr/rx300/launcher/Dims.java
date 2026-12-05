@@ -12,6 +12,8 @@ final class Dims {
     static final int RAIL_W = 76, RAIL_CELL_W = 60, RAIL_CELL_H = 50;
     /** Alt klima paneli yüksekliği (çizgi hariç). */
     static final int CLIMATE_H = 204;
+    /** Ana ekranın altındaki ince klima çubuğu. */
+    static final int HOME_BAR_H = 104;
     /** Harita kutusunun kenar boşlukları. */
     static final int MAP_MARGIN = 8;
     /** Haritanın üstündeki düğmelerin kenardan uzaklığı. */
