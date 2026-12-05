@@ -35,7 +35,7 @@ public class SpeedActivity extends Activity implements Drive.Listener {
         super.onActivityResult(req, res, data);
         if (req != 55 || res != RESULT_OK || data == null || data.getData() == null) return;
         Toast.makeText(this, "Yol dosyası kopyalanıyor…", Toast.LENGTH_SHORT).show();
-        new Thread() {
+        Bg.run(new Runnable() {
             @Override
             public void run() {
                 final boolean ok = Drive.get(SpeedActivity.this).importRoads(data.getData());
@@ -47,7 +47,7 @@ public class SpeedActivity extends Activity implements Drive.Listener {
                     }
                 });
             }
-        }.start();
+        });
     }
     private final Handler h = new Handler();
 

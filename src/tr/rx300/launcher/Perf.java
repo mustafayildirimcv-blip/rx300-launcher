@@ -23,5 +23,7 @@ final class Perf {
     static void mark(String what, long t0) {
         long t = SystemClock.uptimeMillis();
         Log.i("RXPERF", what + ": " + (t - t0) + " ms" + (start > 0 ? "  (açılıştan " + (t - start) + " ms)" : ""));
+        PerfMonitor pm = PerfMonitor.peek();
+        if (pm != null) pm.mark(what, t - t0);
     }
 }

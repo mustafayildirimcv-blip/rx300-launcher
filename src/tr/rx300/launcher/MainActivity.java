@@ -68,6 +68,9 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         Perf.start();
         final long tCreate = Perf.now();
+        // ölçüm altyapısı (Performans sayfası): kare süreleri, CPU/bellek örnekleri, çökme kaydı
+        PerfMonitor.get(this).start(getApplication());
+        PerfMonitor.get(this).watch(this);
         super.onCreate(b);
         Ui.apply(this);   // ekran boyutuna göre ölçek (tasarım 1280×720)
         getWindow().setStatusBarColor(OemConsole.BG);
@@ -195,6 +198,7 @@ public class MainActivity extends Activity {
         if (hasFocus && !firstFrame) {
             firstFrame = true;
             Perf.mark("ilk ekran görünür", Perf.now());
+            Perf.mark("soğuk açılış (süreç başlangıcı → ilk ekran)", PerfMonitor.get(this).processStart);
             // ekran çizildikten sonra: ses modeli arka planda açılsın, ilk sesli komut beklemesin
             handler.postDelayed(new Runnable() {
                 @Override

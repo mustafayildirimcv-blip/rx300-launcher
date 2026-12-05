@@ -102,7 +102,7 @@ final class HomeTiles {
 
     /** En yakın benzinlik: veri ilk seferde arka planda okunur. */
     private void nearestFuel(final android.location.Location l) {
-        new Thread("benzin") {
+        Bg.run(new Runnable() {
             @Override
             public void run() {
                 long t0 = Perf.now();
@@ -119,6 +119,6 @@ final class HomeTiles {
                     }
                 });
             }
-        }.start();
+        });
     }
 }

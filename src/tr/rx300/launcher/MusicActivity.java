@@ -143,20 +143,48 @@ public class MusicActivity extends Activity {
         view.invalidate();
     }
 
-    /** Modül kapak resmi gönderiyorsa (dosya yolu ya da content://) yükle. */
-    private void loadCover(String uri) {
+    /** Modül kapak resmi gönderiyorsa (dosya yolu ya da content://) arka planda, ekrandaki boyuta küçültülerek yükle. */
+    private void loadCover(final String uri) {
         if (uri == null || uri.equals(artUri)) return;
         artUri = uri;
-        Bitmap b = null;
-        try {
-            if (uri.startsWith("content:") || uri.startsWith("file:")) {
-                try (java.io.InputStream in = getContentResolver().openInputStream(android.net.Uri.parse(uri))) {
-                    b = android.graphics.BitmapFactory.decodeStream(in);
+        final int target = Math.round(420 * getResources().getDisplayMetrics().density);
+        Bg.run(new Runnable() {
+            @Override
+            public void run() {
+                Bitmap b = null;
+                try {
+                    android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                    o.inJustDecodeBounds = true;
+                    decode(uri, o);
+                    int s = 1;
+                    while (o.outWidth / (s * 2) >= target && o.outHeight / (s * 2) >= target) s *= 2;
+                    o = new android.graphics.BitmapFactory.Options();
+                    o.inSampleSize = s;
+                    o.inPreferredConfig = Bitmap.Config.RGB_565;
+                    b = decode(uri, o);
+                } catch (Throwable t) {
+                    RxLog.w(t);
                 }
-            } else b = android.graphics.BitmapFactory.decodeFile(uri);
-        } catch (Throwable t) {
-            RxLog.w(t);
+                final Bitmap fb = b;
+                view.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (uri.equals(artUri)) {
+                            cover = fb;
+                            view.invalidate();
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    private Bitmap decode(String uri, android.graphics.BitmapFactory.Options o) throws java.io.IOException {
+        if (uri.startsWith("content:") || uri.startsWith("file:")) {
+            try (java.io.InputStream in = getContentResolver().openInputStream(android.net.Uri.parse(uri))) {
+                return android.graphics.BitmapFactory.decodeStream(in, null, o);
+            }
         }
-        cover = b;
+        return android.graphics.BitmapFactory.decodeFile(uri, o);
     }
 }

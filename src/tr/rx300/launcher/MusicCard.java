@@ -77,7 +77,11 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
     /** Ünitede Bluetooth modülü servisi var mı (bağlantı birkaç saniye sonra kurulabilir). */
     private boolean btPresent;
 
+    /** Ana ekran önde mi (start/stop): arkadayken ilerleme çubuğu için yeniden çizilmez. */
+    private boolean active;
+
     void start() {
+        active = true;
         btPresent |= bt.start();
         try {
             msm = (MediaSessionManager) a.getSystemService(Context.MEDIA_SESSION_SERVICE);
@@ -91,6 +95,7 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
     }
 
     void stop() {
+        active = false;
         try {
             if (msm != null) msm.removeOnActiveSessionsChangedListener(this);
         } catch (Throwable ignored) {
@@ -316,7 +321,7 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         }
         skip(c, bPrev.centerX(), by, r * 0.34f, -1);
         skip(c, bNext.centerX(), by, r * 0.34f, 1);
-        if (playing && dur > 0 && isShown()) postInvalidateDelayed(1000);
+        if (playing && dur > 0 && active && isShown()) postInvalidateDelayed(1000);
     }
 
     private void skip(Canvas c, float x, float y, float s, int dir) {

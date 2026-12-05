@@ -176,7 +176,7 @@ final class Climate {
         final int key = keyFor(cmd);
         if (key < 0) return false;
         if (service == null) { lastError = "CAN servisine bağlı değil"; return false; }
-        new Thread(new Runnable() {
+        CAN_Q.execute(new Runnable() {
             @Override
             public void run() {
                 if (write(key, 1)) {
@@ -184,9 +184,17 @@ final class Climate {
                     write(key, 0);
                 }
             }
-        }, "rx-klima").start();
+        });
         return true;
     }
+
+    /** Klima komutları tek, sıralı bir iş parçacığında: her tuş basışı için yeni Thread açılmaz, bas-bırak çiftleri karışmaz. */
+    private static final java.util.concurrent.ExecutorService CAN_Q = java.util.concurrent.Executors.newSingleThreadExecutor(new java.util.concurrent.ThreadFactory() {
+        @Override
+        public Thread newThread(Runnable r) {
+            return new Thread(r, "rx-klima");
+        }
+    });
 
     private void call(int code) {
         if (service == null) return;
