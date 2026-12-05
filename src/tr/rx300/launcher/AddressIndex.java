@@ -40,7 +40,8 @@ final class AddressIndex {
     private final int[] lat, lon, hnOff, keyOff, dispOff;
     private final char[] hnCnt;
     /** Bütün kayıtların normalize anahtarları tek dizede: " ad | şehir pk \n" (ASCII). */
-    private final String keys;
+    /** Anahtarlar Latin-1 bayt olarak (Java String'i 2 bayt/karakter tutar: yarı bellek). */
+    private final byte[] keys;
     private final byte[] disp;
 
     AddressIndex(File f) throws IOException {
@@ -66,13 +67,45 @@ final class AddressIndex {
             dispOff = ints(in, n);
             byte[] kb = new byte[keyLen];
             in.readFully(kb);
-            keys = new String(kb, "ISO-8859-1");
+            keys = kb;
             disp = new byte[dispLen];
             in.readFully(disp);
             hnBase = 4 + 16 + n + 12L * n + 2L * n + 4L * (n + 1) + 4L * n + keyLen + dispLen;
         } finally {
             in.close();
         }
+    }
+
+    private String str(int a, int b) {
+        try {
+            return new String(keys, a, b - a, "ISO-8859-1");
+        } catch (java.io.UnsupportedEncodingException e) {
+            return "";
+        }
+    }
+
+    private static byte[] latin1(String s) {
+        byte[] b = new byte[s.length()];
+        for (int i = 0; i < b.length; i++) {
+            char c = s.charAt(i);
+            if (c > 0xFF) return null;
+            b[i] = (byte) c;
+        }
+        return b;
+    }
+
+    /** Bayt dizisinde alt dizi arama (String.indexOf karşılığı). */
+    static int indexOf(byte[] h, byte[] p, int from) {
+        if (p.length == 0) return from <= h.length ? from : -1;
+        byte f = p[0];
+        int max = h.length - p.length;
+        for (int i = Math.max(0, from); i <= max; i++) {
+            if (h[i] != f) continue;
+            int j = 1;
+            while (j < p.length && h[i + j] == p[j]) j++;
+            if (j == p.length) return i;
+        }
+        return -1;
     }
 
     private static int[] ints(DataInputStream in, int c) throws IOException {
@@ -178,11 +211,13 @@ final class AddressIndex {
         for (String w : words) if (w.length() > anchor.length()) anchor = w;
         String pat = anchor.length() >= 3 ? anchor : " " + anchor;
         int last = -1;
-        for (int pos = keys.indexOf(pat); pos >= 0; pos = keys.indexOf(pat, pos + 1)) {
+        byte[] pb = latin1(pat);
+        if (pb == null) return out;          // Latin-1 dışı karakter: anahtarlarda olamaz (eskiden de eşleşmezdi)
+        for (int pos = indexOf(keys, pb, 0); pos >= 0; pos = indexOf(keys, pb, pos + 1)) {
             int i = entryAt(pos);
             if (i == last) continue;
             last = i;
-            String k = keys.substring(keyOff[i], keyOff[i + 1] - 1);
+            String k = str(keyOff[i], keyOff[i + 1] - 1);
             int bar = k.indexOf(" | ");
             String nm = k.substring(0, bar + 1), ct = k.substring(bar + 2);
             int score = 0;

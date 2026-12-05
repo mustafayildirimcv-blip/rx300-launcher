@@ -39,6 +39,14 @@ public class NereyeActivity extends Activity {
     private static final int BG = 0xFF0A0C10, CARD = 0xFF161B24, LINE = 0xFF2A313D, TXT = 0xFFF2F5FA, DIM = 0xFF8A93A3, ACC = 0xFF8FE9FF;
 
     private static volatile AddressIndex index;
+
+    /** Bu ekran açıkken dizin bırakılmaz. */
+    private static volatile int openCount;
+
+    /** Bellek azalınca: dizin bırakılır (ekran açık değilse), sonraki açılışta yeniden okunur. */
+    static void dropIndex() {
+        if (openCount == 0) index = null;
+    }
     private static volatile boolean loading;
     private static String loadError;
 
@@ -71,6 +79,7 @@ public class NereyeActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        openCount++;
         Ui.apply(this);   // ekran boyutuna göre ölçek (tasarım 1280×720)
         prefs = getSharedPreferences("rx", MODE_PRIVATE);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
@@ -169,6 +178,7 @@ public class NereyeActivity extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         bgThread.quitSafely();
+        openCount = Math.max(0, openCount - 1);
     }
 
     private void ensureIndex() {
@@ -195,7 +205,8 @@ public class NereyeActivity extends Activity {
                     @Override
                     public void run() {
                         if (isFinishing()) return;
-                        status.setText(loadError != null ? loadError : String.format(Locale.GERMANY, "%,d adres ve yer hazır", index.size()));
+                        AddressIndex ix = index;
+                        status.setText(loadError != null || ix == null ? String.valueOf(loadError) : String.format(Locale.GERMANY, "%,d adres ve yer hazır", ix.size()));
                         if (q.length() > 0) query();
                     }
                 });
@@ -213,14 +224,18 @@ public class NereyeActivity extends Activity {
             showHome();
             return;
         }
-        if (index == null) return;
+        final AddressIndex ix = index;
+        if (ix == null) {
+            ensureIndex();                 // bırakılmışsa yeniden yükle; bitince arama kendiliğinden yapılır
+            return;
+        }
         final Drive d = Drive.get(this);
         final double la = d.loc != null ? d.loc.getLatitude() : Double.NaN, lo = d.loc != null ? d.loc.getLongitude() : Double.NaN;
         bg.removeCallbacksAndMessages(null);
         bg.postDelayed(new Runnable() {
             @Override
             public void run() {
-                final List<AddressIndex.Hit> r = index.search(s, la, lo, 12);
+                final List<AddressIndex.Hit> r = ix.search(s, la, lo, 12);
                 ui.post(new Runnable() {
                     @Override
                     public void run() {

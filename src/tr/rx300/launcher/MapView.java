@@ -47,16 +47,16 @@ final class MapView extends View {
     private volatile TileDisk disk;
     private final java.util.ArrayDeque<Bitmap> pool = new java.util.ArrayDeque<>();
     private volatile String noDataWhy = "harita.bin → /sdcard/Android/data/tr.rx300.launcher/files/";
-    private final LruCache<Long, Bitmap> tiles = new LruCache<Long, Bitmap>(64) {
+    private final LruCache<Long, Bitmap> tiles = new LruCache<Long, Bitmap>(40) {   // ekranda en çok ~25 karo; gerisi disk önbelleğinden hızlı gelir
         @Override
         protected void entryRemoved(boolean evicted, Long k, Bitmap old, Bitmap nw) {
             synchronized (pool) {
-                if (old != null && old != nw && pool.size() < 12) pool.add(old);
+                if (old != null && old != nw && pool.size() < 8) pool.add(old);
             }
         }
     };
     private final HashSet<Long> pending = new HashSet<>();
-    private volatile HashSet<Long> wanted = new HashSet<>();
+    private volatile java.util.Set<Long> wanted = java.util.Collections.emptySet();
     private final HandlerThread thread = new HandlerThread("harita");
     private final Handler bg;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -479,8 +479,8 @@ final class MapView extends View {
             ty0 = (int) Math.floor((top + ay - D) / ts);
             ty1 = (int) Math.floor((top + ay + D) / ts);
         }
-        HashSet<Long> now = new HashSet<>();
-        java.util.ArrayList<long[]> miss = new java.util.ArrayList<>();
+        HashSet<Long> now = null;                          // yalnız eksik karo varsa kurulur (her karede değil)
+        java.util.ArrayList<long[]> miss = null;
         for (int ty = ty0; ty <= ty1; ty++) {
             for (int tx = tx0; tx <= tx1; tx++) {
                 if (tx < 0 || ty < 0 || tx >= n || ty >= n) continue;
@@ -491,6 +491,10 @@ final class MapView extends View {
                 if (b != null) {
                     c.drawBitmap(b, null, dst, bmp);
                     continue;
+                }
+                if (now == null) {
+                    now = new HashSet<>();
+                    miss = new java.util.ArrayList<>();
                 }
                 now.add(k);
                 miss.add(new long[]{z, tx, ty});
@@ -510,8 +514,8 @@ final class MapView extends View {
                 }
             }
         }
-        wanted = now;
-        for (long[] m : miss) request((int) m[0], (int) m[1], (int) m[2]);
+        wanted = now == null ? java.util.Collections.<Long>emptySet() : now;
+        if (miss != null) for (long[] m : miss) request((int) m[0], (int) m[1], (int) m[2]);
         drawRoute(c);
         if (route == null) drawPins(c);
         else drawDestOnly(c);
@@ -1002,5 +1006,6 @@ final class MapView extends View {
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         thread.quitSafely();
+        release();                         // benzin sayfası kapanınca karolar hemen bırakılsın
     }
 }

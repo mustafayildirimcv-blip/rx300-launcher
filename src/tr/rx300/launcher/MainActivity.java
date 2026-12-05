@@ -253,6 +253,10 @@ public class MainActivity extends Activity {
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
         if (level >= TRIM_MEMORY_BACKGROUND && map != null) map.release();
+        // ~5 MB: "Nereye?" açılınca yeniden okunur (1 sn)
+        if (level >= TRIM_MEMORY_RUNNING_LOW) NereyeActivity.dropIndex();
+        // ses modeli (onlarca MB): "Lexus" dinlemesi açıksa tutulur, değilse bırakılır (sonraki komutta yüklenir)
+        if (level >= TRIM_MEMORY_RUNNING_CRITICAL && !OfflineVoice.get(this).wakeActive()) OfflineVoice.get(this).release();
     }
 
 

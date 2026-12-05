@@ -225,13 +225,22 @@ public class SpeedActivity extends Activity implements Drive.Listener {
         private final android.graphics.Path needle = new android.graphics.Path();
         static final int WHITE = 0xFFEBF5FF, HOT = 0xFFFF5A46, NEEDLE = 0xFFFF7828;
 
+        /** Kadran resminin ekrandaki sol üst köşesi. */
+        private float dialX, dialY;
+
         private void buildDial(int W, int H, float cx, float cy, float R, int lim) {
-            if (dial == null || dial.getWidth() != W || dial.getHeight() != H) {
+            // ölçek 150°–390° arası: en alt nokta cy + R·sin30° ; parıltı ve kalın çizgi için pay
+            float pad = 24 * R / 300f;
+            int bw = (int) Math.ceil(2 * R + 2 * pad), bh = (int) Math.ceil(1.5f * R + 2 * pad);
+            if (dial == null || dial.getWidth() != bw || dial.getHeight() != bh) {
                 if (dial != null) dial.recycle();
-                dial = android.graphics.Bitmap.createBitmap(W, H, android.graphics.Bitmap.Config.ARGB_8888);
+                dial = android.graphics.Bitmap.createBitmap(bw, bh, android.graphics.Bitmap.Config.ARGB_8888);
             }
+            dialX = cx - R - pad;
+            dialY = cy - R - pad;
             dial.eraseColor(0);
             Canvas d = new Canvas(dial);
+            d.translate(-dialX, -dialY);
             Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
             q.setStrokeCap(Paint.Cap.ROUND);
             float u = R / 300f;
@@ -261,6 +270,16 @@ public class SpeedActivity extends Activity implements Drive.Listener {
         }
 
         @Override
+        protected void onDetachedFromWindow() {
+            super.onDetachedFromWindow();
+            if (dial != null) {
+                dial.recycle();
+                dial = null;
+                dialLimit = -2;
+            }
+        }
+
+        @Override
         protected void onDraw(Canvas c) {
             int Wi = getWidth(), Hi = getHeight();
             float W = Wi, H = Hi;
@@ -278,7 +297,7 @@ public class SpeedActivity extends Activity implements Drive.Listener {
             boolean ov = over();
             int lim = limit > 0 && limit < 255 ? limit : -1;
             if (dial == null || dialLimit != lim || dialW != Wi || dialH != Hi) buildDial(Wi, Hi, cx, cy, R, lim);
-            c.drawBitmap(dial, 0, 0, null);
+            c.drawBitmap(dial, dialX, dialY, null);
 
             // --- ibre
             double a = Math.toRadians(ang(hasFix ? shown : 0));
