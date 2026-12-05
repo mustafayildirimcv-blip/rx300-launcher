@@ -447,6 +447,11 @@ final class VoiceController {
             case MAP_PAGE:
                 say("Harita");
                 if (SpeedActivity.current != null) SpeedActivity.current.finish();
+                if (ClimateActivity.current != null) ClimateActivity.current.finish();
+                return;
+            case CLIMATE_PAGE:
+                say("Klima ekranı");
+                a.startActivity(new Intent(a, ClimateActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 return;
             case DEFOG:
                 say("Buğu giderici");

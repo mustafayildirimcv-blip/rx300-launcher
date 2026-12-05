@@ -86,5 +86,11 @@ final class VoiceCmdTest {
         Check.eq("ses: en yakın benzinlik", VoiceCmd.parse("en yakın benzinlik").kind, VoiceCmd.Kind.FUEL);
         Check.eq("ses: yakıt", VoiceCmd.parse("yakıt").kind, VoiceCmd.Kind.FUEL);
         Check.eq("ses: park hâlâ park", VoiceCmd.parse("park").kind, VoiceCmd.Kind.PARK);
+        Check.eq("ses: ekran → klima sayfası", VoiceCmd.parse("ekran").kind, VoiceCmd.Kind.CLIMATE_PAGE);
+        Check.eq("ses: klima ekranı", VoiceCmd.parse("klima ekranı").kind, VoiceCmd.Kind.CLIMATE_PAGE);
+        Check.eq("ses: klima sayfası aç", VoiceCmd.parse("klima sayfası aç").kind, VoiceCmd.Kind.CLIMATE_PAGE);
+        Check.eq("ses: ana ekran hâlâ harita", VoiceCmd.parse("ana ekran").kind, VoiceCmd.Kind.MAP_PAGE);
+        Check.eq("ses: hız ekranı hâlâ gösterge", VoiceCmd.parse("hız ekranı").kind, VoiceCmd.Kind.SPEED_PAGE);
+        Check.eq("ses: klimayı aç hâlâ klima", VoiceCmd.parse("klimayı aç").kind, VoiceCmd.Kind.CLIMATE_ON);
     }
 }

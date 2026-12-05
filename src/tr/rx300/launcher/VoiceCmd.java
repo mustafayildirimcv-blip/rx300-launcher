@@ -13,7 +13,7 @@ final class VoiceCmd {
         CLIMATE_ON, CLIMATE_OFF, AUTO, DEFOG, DEFROST, TEMP_SET, TEMP_UP, TEMP_DOWN,
         FAN_SET, FAN_UP, FAN_DOWN, RECIRC_ON, RECIRC_OFF, AC_ON, AC_OFF,
         GO_HOME, GO_WORK, SPEED_PAGE, MAP_PAGE, RADAR_ON, RADAR_OFF, RADAR_NEAR, CARPLAY,
-        MUSIC_PLAY, MUSIC_PAUSE, MUSIC_NEXT, MUSIC_PREV, PARK, FUEL
+        MUSIC_PLAY, MUSIC_PAUSE, MUSIC_NEXT, MUSIC_PREV, PARK, FUEL, CLIMATE_PAGE
     }
 
     final Kind kind;
@@ -111,6 +111,8 @@ final class VoiceCmd {
         if (has(s, "park", "otopark", "park yeri")) return new VoiceCmd(Kind.PARK, 0);
         if (has(s, "seyir", "sürüş", "hız ekran", "hız sayfa", "hızı göster", "gösterge", "spor")) return new VoiceCmd(Kind.SPEED_PAGE, 0);
         if (has(s, "harita", "ana ekran", "ana sayfa")) return new VoiceCmd(Kind.MAP_PAGE, 0);
+        // "ekran" (ya da "klima ekranı / sayfası"): hareketli klima sayfası
+        if (has(s, "ekran", "sayfa")) return new VoiceCmd(Kind.CLIMATE_PAGE, 0);
 
         // cam modları
         if (has(s, "buz", "cam çöz", "camı çöz", "çözücü", "dondu", "donmuş")) return new VoiceCmd(Kind.DEFROST, 0);

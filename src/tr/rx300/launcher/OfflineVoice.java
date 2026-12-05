@@ -33,7 +33,7 @@ final class OfflineVoice {
             "üşüdüm", "soğuk", "sıcak", "çok", "biraz", "ısıt", "serin", "ılık",
             "buhar", "terledi", "nem", "sis", "buz", "cam", "camlar", "camı", "çöz", "dondu", "ön", "arka",
             "iç", "dış", "hava", "havaya", "geç", "temiz",
-            "eve", "işe", "git", "götür", "seyir", "modu", "hız", "ekranı", "gösterge", "spor",
+            "eve", "işe", "git", "götür", "seyir", "modu", "hız", "ekranı", "ekran", "sayfa", "sayfası", "gösterge", "spor",
             "harita", "haritaya", "haritayı", "dön", "göster", "kompresör", "her", "şeyi", "hepsini",
             "radar", "radarlar", "en", "yakın", "nerede", "var", "mı", "kilometre", "kaç", "uzak", "park", "otopark", "yeri", "benzin", "benzinlik", "yakıt", "akaryakıt", "mazot", "dizel",
             "telefona", "telefonu", "bağlan", "bağla",
