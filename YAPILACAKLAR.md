@@ -118,3 +118,5 @@ Son güncelleme: 3 Aralık 2026 (gece) · Güncel sürüm: v71
 - RouteGraph (A*, dosya belleğe eşlenir), RoutePlan (çizgi + Türkçe manevralar), NavSession (ilerleme, sesli uyarı, yoldan çıkma), NavController (Android).
 - Harita: rota çizgisi, yön-yukarı, dönüş kartı, varış/süre/mesafe çubuğu, ✕ ile bitir. Organic Maps: köşe düğmesi ve bölge dışı hedefler.
 - Ünitede denenmedi: TTS sesi (ünitede ses sorunu açık), gerçek GPS ile yoldan çıkma eşiği (45 m, 3 sn).
+
+- Not: geri dönüş APK'ları 119 (v117 kodu) ve 120 (v112 kodu) sürüm numarasıyla dağıtıldı; bundan sonraki sürümler en az 121 olmalı.
