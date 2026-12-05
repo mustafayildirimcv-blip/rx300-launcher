@@ -48,6 +48,13 @@ final class NavController implements Drive.Listener {
      * (bazı ünitelerde kart depolaması eşlemeyi desteklemiyor) dosya bir kez iç depolamaya kopyalanıp oradan açılır.
      */
     static RouteGraph openGraph(android.content.Context c) {
+        long t0 = Perf.now();
+        RouteGraph g = openGraph0(c);
+        Perf.mark("rota ağı" + (g == null ? " (açılamadı)" : ""), t0);
+        return g;
+    }
+
+    private static RouteGraph openGraph0(android.content.Context c) {
         File inner = new File(c.getFilesDir(), "route.bin");
         if (inner.isFile() && inner.length() > 1000) {
             RouteGraph g = RouteGraph.open(inner);
@@ -181,9 +188,9 @@ final class NavController implements Drive.Listener {
                         RouteGraph.Snap t = graph.snap(dLat, dLon, Double.NaN, 400);
                         if (s == null || t == null) err = "Bölge dışında";
                         else {
-                            long t0 = System.currentTimeMillis();
+                            long t0 = Perf.now();
                             RouteGraph.Path p = graph.route(s, t);
-                            android.util.Log.i("RX", "rota " + (System.currentTimeMillis() - t0) + " ms, " + (p == null ? "yok" : p.visited + " düğüm"));
+                            Perf.mark("rota hesabı (" + (p == null ? "yok" : p.visited + " düğüm") + ")", t0);
                             if (p == null) err = "Rota bulunamadı";
                             else plan = RoutePlan.build(graph, p);
                         }

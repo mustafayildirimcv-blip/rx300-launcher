@@ -139,13 +139,6 @@ final class VoiceController {
         });
     }
 
-    private final Runnable voskRelease = new Runnable() {
-        @Override
-        public void run() {
-            OfflineVoice.get(a).release();
-        }
-    };
-
     // ---- Dinlerken radyoyu sustur. Aracın radyosu ünitenin ses devresinden geçmiyor (sessiz tuşu bile susturmuyor);
     // ünitenin CAN servisi (CanAllInOne, CanSourceManager) araca kaynak komutu gönderiyor:
     //  - ACTION_START_ACTIVITY, extra_package_name == ayarlı navigasyon paketi  → kaynak 32 → radyo susar
@@ -224,8 +217,6 @@ final class VoiceController {
                 @Override
                 public void onText(String t) {
                     android.util.Log.i("RXSES", "vosk: " + t);
-                    a.handler.removeCallbacks(voskRelease);
-                    a.handler.postDelayed(voskRelease, 60000);
                     handleTexts(java.util.Collections.singletonList(t));
                 }
 

@@ -102,45 +102,59 @@ final class OfflineVoice {
         return sb.toString();
     }
 
+    /** Dinleme isteği model yüklenirken gelirse yükleme bitince başlar. */
+    private Callback pending;
+
+    /** Modeli arka planda açar (açılışta çağrılır; ilk sesli komut beklemesin). */
+    void preload() {
+        if (model == null && !loading) load();
+    }
+
+    private void load() {
+        loading = true;
+        new Thread("vosk-yukle") {
+            @Override
+            public void run() {
+                long t0 = Perf.now();
+                String err = null;
+                try {
+                    File dir = modelDir();
+                    if (!modelReady(dir)) {
+                        File z = findZip();
+                        if (z == null) throw new java.io.IOException("model zip bulunamadı");
+                        unzip(z, dir);
+                    }
+                    model = new org.vosk.Model(dir.getAbsolutePath());
+                } catch (Throwable t) {
+                    err = String.valueOf(t.getMessage());
+                    android.util.Log.e("RXSES", "vosk model", t);
+                }
+                Perf.mark("ses modeli", t0);
+                final String e = err;
+                main.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        loading = false;
+                        Callback cb = pending;
+                        pending = null;
+                        if (cb == null) return;
+                        if (e != null) cb.onFail("Ses modeli açılamadı: " + e);
+                        else begin(cb);
+                    }
+                });
+            }
+        }.start();
+    }
+
     void listen(final Callback cb) {
         stop();
-        if (model == null) {
-            if (loading) {
-                cb.onStatus("Ses modeli yükleniyor…");
-                return;
-            }
-            loading = true;
-            cb.onStatus("Ses modeli hazırlanıyor (ilk sefer birkaç sn)…");
-            new Thread() {
-                @Override
-                public void run() {
-                    String err = null;
-                    try {
-                        File dir = modelDir();
-                        if (!modelReady(dir)) {
-                            File z = findZip();
-                            if (z == null) throw new java.io.IOException("model zip bulunamadı");
-                            unzip(z, dir);
-                        }
-                        model = new org.vosk.Model(dir.getAbsolutePath());
-                    } catch (Throwable t) {
-                        err = String.valueOf(t.getMessage());
-                        android.util.Log.e("RXSES", "vosk model", t);
-                    }
-                    loading = false;
-                    final String e = err;
-                    main.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            if (e != null) cb.onFail("Ses modeli açılamadı: " + e);
-                            else OfflineVoice.this.begin(cb);
-                        }
-                    });
-                }
-            }.start();
+        if (model != null) {
+            begin(cb);
             return;
         }
-        begin(cb);
+        pending = cb;
+        cb.onStatus("Ses modeli hazırlanıyor…");
+        if (!loading) load();
     }
 
     private volatile Thread worker;

@@ -88,6 +88,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle b) {
+        Perf.start();
+        final long tCreate = Perf.now();
         super.onCreate(b);
         Ui.apply(this);   // ekran boyutuna göre ölçek (tasarım 1280×720)
         getWindow().setStatusBarColor(BG);
@@ -307,6 +309,47 @@ public class MainActivity extends Activity {
 
         setContentView(outer);
         handlePlaceExtras(getIntent());
+        Perf.mark("ana ekran onCreate", tCreate);
+    }
+
+    private boolean firstFrame;
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && !firstFrame) {
+            firstFrame = true;
+            Perf.mark("ilk ekran görünür", Perf.now());
+            // ekran çizildikten sonra: ses modeli arka planda açılsın, ilk sesli komut beklemesin
+            handler.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    OfflineVoice.get(MainActivity.this).preload();
+                }
+            }, 4000);
+        }
+    }
+
+    /** En yakın benzinlik: veri ilk seferde arka planda okunur. */
+    private void nearestFuel(final android.location.Location l) {
+        new Thread("benzin") {
+            @Override
+            public void run() {
+                long t0 = Perf.now();
+                boolean first = FuelData.all().length == 0;
+                FuelActivity.ensureData(MainActivity.this);
+                if (first) Perf.mark("benzin verisi", t0);
+                final java.util.List<Object[]> f = FuelData.nearest(l.getLatitude(), l.getLongitude(), 1);
+                if (f.isEmpty()) return;
+                final String sub = ParkActivity.km(ParkData.dist(l.getLatitude(), l.getLongitude(), (Double) f.get(0)[4], (Double) f.get(0)[5]));
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (bigTiles != null) bigTiles[BigTile.FUEL].setSub(sub);
+                    }
+                });
+            }
+        }.start();
     }
 
 
@@ -477,9 +520,7 @@ public class MainActivity extends Activity {
         if (etaLoc != null && now - etaAt < 180000 && l.distanceTo(etaLoc) < 300) return;
         etaAt = now;
         etaLoc = l;
-        FuelActivity.ensureData(this);
-        java.util.List<Object[]> f = FuelData.nearest(l.getLatitude(), l.getLongitude(), 1);
-        if (!f.isEmpty()) bigTiles[BigTile.FUEL].setSub(ParkActivity.km(ParkData.dist(l.getLatitude(), l.getLongitude(), (Double) f.get(0)[4], (Double) f.get(0)[5])));
+        nearestFuel(l);
         for (final int k : new int[]{BigTile.HOME, BigTile.WORK}) {
             String ll = prefs.getString("place_" + (k == 0 ? "ev" : "is"), k == 0 ? Places.HOME_LL : Places.WORK_LL);
             String[] p = ll.split(",");

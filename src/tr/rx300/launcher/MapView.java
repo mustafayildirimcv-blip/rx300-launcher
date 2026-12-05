@@ -110,6 +110,25 @@ final class MapView extends View {
         bg.post(new Runnable() {
             @Override
             public void run() {
+                long t0 = Perf.now();
+                final File df = dataFile(getContext());
+                final MapData d = MapData.open(df);
+                Perf.mark("harita verisi", t0);
+                if (d == null) {
+                    noDataWhy = df.isFile() ? "açılamadı: " + MapData.lastError + " · " + df.getPath() : DataFiles.why(getContext(), "harita.bin");
+                    android.util.Log.e("RX", "harita: " + noDataWhy);
+                } else android.util.Log.i("RX", "harita açıldı: " + df + " " + d.tileCount() + " karo");
+                ui.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        data = d;
+                        tiles.evictAll();
+                        invalidate();
+                    }
+                });
+                if (fuel) return;
+                // park yerleri harita göründükten sonra
+                t0 = Perf.now();
                 Object[][] all0 = new Object[0][];
                 try {
                     ParkActivity.ensureData(getContext());
@@ -127,22 +146,13 @@ final class MapView extends View {
                         RxLog.w(ignored);
                     }
                 }
-                final File df = dataFile(getContext());
-                final MapData d = MapData.open(df);
-                if (d == null) {
-                    noDataWhy = df.isFile() ? "açılamadı: " + MapData.lastError + " · " + df.getPath() : DataFiles.why(getContext(), "harita.bin");
-                    android.util.Log.e("RX", "harita: " + noDataWhy);
-                } else android.util.Log.i("RX", "harita açıldı: " + df + " " + d.tileCount() + " karo");
+                Perf.mark("park verisi", t0);
                 ui.post(new Runnable() {
                     @Override
                     public void run() {
-                        if (!fuel) {
-                            pinRows = all;
-                            pinX = px;
-                            pinY = py;
-                        }
-                        data = d;
-                        tiles.evictAll();
+                        pinRows = all;
+                        pinX = px;
+                        pinY = py;
                         invalidate();
                     }
                 });

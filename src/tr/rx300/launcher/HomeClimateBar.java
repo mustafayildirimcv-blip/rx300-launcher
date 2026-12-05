@@ -7,7 +7,6 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
-import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
 
@@ -96,7 +95,7 @@ final class HomeClimateBar extends View {
         c.drawRoundRect(kl, 16 * d, 16 * d, p);
         p.setStyle(Paint.Style.FILL);
         float fx = kl.left + ch * 0.55f, fy = kl.centerY();
-        fan(c, fx, fy, ch * 0.30f, run ? (SystemClock.uptimeMillis() % 3600) / 10f * (0.6f + 0.15f * fanLevel()) : 0);
+        fan(c, fx, fy, ch * 0.30f);
         text(c, "KLİMA", fx + ch * 0.45f, fy, 16, true, 0xFFFFFFFF, Paint.Align.LEFT);
         x = kl.right + 22 * d;
         // sürücü sıcaklığı
@@ -153,7 +152,6 @@ final class HomeClimateBar extends View {
         // yolcu
         capsule(c, x, y0, x + capW, y1, B_RDN, B_RUP, run);
         text(c, temp(st == null ? -1 : st.tempR), right, (y0 + y1) / 2, 30, false, run ? 0xFFF3F6FA : 0xFF5A6474, Paint.Align.RIGHT);
-        if (run && isShown()) postInvalidateDelayed(60);      // KLİMA fanı döner
     }
 
     private int fanLevel() {
@@ -173,24 +171,23 @@ final class HomeClimateBar extends View {
         c.drawText(s, x, cy + sz * d * 0.36f, p);
     }
 
-    /** Dört kanatlı fan simgesi (açı derece). */
-    private void fan(Canvas c, float x, float y, float r, float ang) {
-        c.save();
-        c.rotate(ang, x, y);
+    private final android.graphics.Path blade = new android.graphics.Path();
+
+    /** Dört kanatlı fan simgesi (sabit). */
+    private void fan(Canvas c, float x, float y, float r) {
         p.setColor(0xFFFFFFFF);
+        blade.reset();
+        blade.moveTo(x, y);
+        blade.cubicTo(x + r * 0.15f, y - r * 0.9f, x + r * 0.85f, y - r * 0.85f, x + r * 0.55f, y - r * 0.15f);
+        blade.close();
         for (int i = 0; i < 4; i++) {
             c.save();
-            c.rotate(i * 90, x, y);
-            android.graphics.Path b = new android.graphics.Path();
-            b.moveTo(x, y);
-            b.cubicTo(x + r * 0.15f, y - r * 0.9f, x + r * 0.85f, y - r * 0.85f, x + r * 0.55f, y - r * 0.15f);
-            b.close();
-            c.drawPath(b, p);
+            c.rotate(i * 90 + 20, x, y);
+            c.drawPath(blade, p);
             c.restore();
         }
         p.setColor(0xFF1B2A44);
         c.drawCircle(x, y, r * 0.18f, p);
-        c.restore();
     }
 
     private void capsule(Canvas c, float l, float t, float r, float b, int idDn, int idUp, boolean run) {
