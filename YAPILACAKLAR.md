@@ -120,3 +120,9 @@ Son güncelleme: 3 Aralık 2026 (gece) · Güncel sürüm: v71
 - Ünitede denenmedi: TTS sesi (ünitede ses sorunu açık), gerçek GPS ile yoldan çıkma eşiği (45 m, 3 sn).
 
 - Not: geri dönüş APK'ları 119 (v117 kodu) ve 120 (v112 kodu) sürüm numarasıyla dağıtıldı; bundan sonraki sürümler en az 121 olmalı.
+
+## Müzik kapağı (Bluetooth'tan)
+- [ ] Bluetooth modülü kapak resmi gönderiyor mu? v125 gelen kapak yolunu kaydediyor. Spotify çalarken: `.\adb logcat -d -s RX | findstr kapak`
+  - Satır varsa: kapak müzik sayfasında kendiliğinden görünür (yol biçimine göre yükleme gerekebilir: dosya / content://).
+  - Boşsa: modül göndermiyor. Seçenek: şarkı adı + sanatçıyla internetten kapak arama (iTunes ya da Deezer, ünitede önbellek; internet gerekir, şarkı adı servise gider).
+

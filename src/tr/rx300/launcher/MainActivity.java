@@ -28,6 +28,7 @@ public class MainActivity extends Activity {
     final HomeTiles tiles = new HomeTiles(this);
     final HomePlaces places = new HomePlaces(this);
     final HomeClimate hvac = new HomeClimate(this);
+    final BtAnnounce btSay = new BtAnnounce(this);
 
     static final int BG = 0xFF181715;
     static final int TILE = 0xFF1C1E22;
@@ -112,6 +113,16 @@ public class MainActivity extends Activity {
 
         handler.postDelayed(ov.autoPlay, 10000);   // araç açılınca müzik kaldığı yerden çalar
         hvac.start();
+        // telefon Bluetooth'a bağlanınca "Bluetooth bağlandı"
+        btSay.start();
+        Runnable btBoot = new Runnable() {
+            @Override
+            public void run() {
+                if (music != null) btSay.checkAtBoot(music.bt());
+            }
+        };
+        handler.postDelayed(btBoot, 15000);
+        handler.postDelayed(btBoot, 40000);
         Drive.get(this).add(alerts.driveL);
         try {
             getApplicationContext().registerReceiver(voice.wheelKey, new android.content.IntentFilter("com.nwd.action.ACTION_KEY_VALUE"));
@@ -279,6 +290,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         hvac.stop();
+        btSay.stop();
         Drive.get(this).remove(alerts.driveL);
         try {
             getApplicationContext().unregisterReceiver(voice.wheelKey);

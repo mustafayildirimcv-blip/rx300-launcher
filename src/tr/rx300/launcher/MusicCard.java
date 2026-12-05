@@ -41,6 +41,10 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
     /** Ünitenin kendi Bluetooth modülü (varsa tuşlar ve şarkı bilgisi buradan). */
     private final BtMusic bt;
 
+    BtMusic bt() {
+        return bt;
+    }
+
     private final MediaController.Callback cb = new MediaController.Callback() {
         @Override
         public void onMetadataChanged(MediaMetadata m) {
