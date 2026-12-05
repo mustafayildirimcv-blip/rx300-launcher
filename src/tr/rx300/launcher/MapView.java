@@ -112,16 +112,29 @@ final class MapView extends View {
         bg.post(new Runnable() {
             @Override
             public void run() {
-                ParkActivity.ensureData(getContext());
-                Object[][] all = ParkData.all();
+                Object[][] all0 = new Object[0][];
+                try {
+                    ParkActivity.ensureData(getContext());
+                    all0 = ParkData.all();
+                } catch (Throwable t) {
+                    android.util.Log.e("RX", "park verisi", t);
+                }
+                final Object[][] all = all0;
                 final double[] px = new double[all.length], py = new double[all.length];
                 for (int i = 0; i < all.length; i++) {
-                    px[i] = MapData.mx((Double) all[i][5]);
-                    py[i] = MapData.my((Double) all[i][4]);
+                    try {
+                        px[i] = MapData.mx((Double) all[i][5]);
+                        py[i] = MapData.my((Double) all[i][4]);
+                    } catch (Throwable ignored) {
+                        RxLog.w(ignored);
+                    }
                 }
                 final File df = dataFile(getContext());
                 final MapData d = MapData.open(df);
-                if (d == null) noDataWhy = df.isFile() ? "harita.bin açılamadı (" + df.length() + " bayt): " + df.getPath() : DataFiles.why(getContext(), "harita.bin");
+                if (d == null) {
+                    noDataWhy = df.isFile() ? "açılamadı: " + MapData.lastError + " · " + df.getPath() : DataFiles.why(getContext(), "harita.bin");
+                    android.util.Log.e("RX", "harita: " + noDataWhy);
+                } else android.util.Log.i("RX", "harita açıldı: " + df + " " + d.tileCount() + " karo");
                 ui.post(new Runnable() {
                     @Override
                     public void run() {

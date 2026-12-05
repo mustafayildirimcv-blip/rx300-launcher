@@ -60,11 +60,19 @@ final class MapData {
         }
     }
 
+    /** Son açılış hatası (ekranda gösterilir). */
+    static volatile String lastError = "";
+
     static MapData open(File file) {
         try {
-            if (file == null || !file.isFile()) return null;
+            if (file == null || !file.isFile()) {
+                lastError = "dosya yok";
+                return null;
+            }
             return new MapData(new RandomAccessFile(file, "r"));
         } catch (Throwable t) {
+            lastError = t.getClass().getSimpleName() + ": " + t.getMessage();
+            t.printStackTrace();
             return null;
         }
     }
