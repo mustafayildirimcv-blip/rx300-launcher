@@ -401,30 +401,150 @@ final class ClimateArt {
         float bw = 46 * k, bx = al == Paint.Align.RIGHT ? x - bw : x;
         p.setColor(col);
         c.drawRoundRect(new RectF(bx, y + 36 * k, bx + bw, y + 39 * k), 2 * k, 2 * k, p);
-        // − / + düğmeleri
-        float s = 52 * k, g = 12 * k, by = y + 52 * k;
-        float x0 = al == Paint.Align.RIGHT ? x - 2 * s - g : x;
-        btn[bi].set(x0, by, x0 + s, by + s);
-        btn[bi + 1].set(x0 + s + g, by, x0 + 2 * s + g, by + s);
-        for (int i = 0; i < 2; i++) {
-            RectF r = btn[bi + i];
-            boolean pr = pressed == bi + i;
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(pr ? alpha(col, 90) : 0x1AFFFFFF);
-            c.drawRoundRect(r, s / 2, s / 2, p);
+        controls(c, x, y, t, col, run, al, bi);
+    }
+
+    /** Sıcaklık düğmesi biçimi: 0 yuvarlak − +, 1 ısı şeridi, 2 kadran, 3 kapsül. */
+    int btnStyle = 3;
+
+    private static float tempFrac(float t) {
+        if (Float.isNaN(t)) return 0.5f;
+        if (t < 0) return 0;
+        if (t > 90) return 1;
+        return Math.max(0, Math.min(1, (t - 16) / 14f));
+    }
+
+    private void chevron(Canvas c, float x, float y, float s, boolean up, int col) {
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(3f * k);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setColor(col);
+        float d = up ? -1 : 1;
+        c.drawLine(x - s, y - d * s * 0.5f, x, y + d * s * 0.5f, p);
+        c.drawLine(x, y + d * s * 0.5f, x + s, y - d * s * 0.5f, p);
+        p.setStyle(Paint.Style.FILL);
+    }
+
+    private void controls(Canvas c, float x, float y, float t, int col, boolean run, Paint.Align al, int bi) {
+        boolean right = al == Paint.Align.RIGHT;
+        int fg = run ? 0xFFF3F6FA : 0xFF5A6474;
+        float f = tempFrac(t);
+        if (btnStyle == 1) {
+            // ısı şeridi: sıcaklığın dış yanında dikey çubuk; üstü sıcak, altı soğuk
+            float bw = 10 * k, bh = 150 * k;
+            float bx = right ? x + 34 * k : x - 34 * k - bw;
+            float by0 = y - 72 * k, by1 = by0 + bh;
+            RectF bar = new RectF(bx, by0, bx + bw, by1);
+            p.setShader(new LinearGradient(0, by1, 0, by0, new int[]{0xFF2E86FF, 0xFF9FE0FF, 0xFFFFB566, 0xFFFF5530},
+                    new float[]{0, 0.4f, 0.65f, 1}, Shader.TileMode.CLAMP));
+            p.setAlpha(run ? 255 : 90);
+            c.drawRoundRect(bar, bw / 2, bw / 2, p);
+            p.setShader(null);
+            p.setAlpha(255);
+            float ty = by1 - f * bh;
+            if (run) glow(c, bar.centerX(), ty, 22 * k, alpha(col, 160));
+            p.setColor(0xFFFFFFFF);
+            c.drawCircle(bar.centerX(), ty, 9 * k, p);
+            p.setColor(col);
+            c.drawCircle(bar.centerX(), ty, 5 * k, p);
+            // oklar: üst + , alt −
+            float ax = bar.centerX();
+            boolean pu = pressed == bi + 1, pd = pressed == bi;
+            if (pu) glow(c, ax, by0 - 26 * k, 26 * k, alpha(0xFFFF8A4C, 150));
+            if (pd) glow(c, ax, by1 + 26 * k, 26 * k, alpha(0xFF4C9BFF, 150));
+            chevron(c, ax, by0 - 24 * k, 10 * k, true, pu ? 0xFFFFB566 : fg);
+            chevron(c, ax, by1 + 24 * k, 10 * k, false, pd ? 0xFF9FE0FF : fg);
+            btn[bi + 1].set(ax - 30 * k, by0 - 54 * k, ax + 30 * k, by0 + bh * 0.5f);
+            btn[bi].set(ax - 30 * k, by0 + bh * 0.5f, ax + 30 * k, by1 + 54 * k);
+        } else if (btnStyle == 2) {
+            // kadran: sıcaklığın altında yay; uçlarda − ve +
+            float r = 70 * k, ccx = right ? x - r - 10 * k : x + r + 10 * k, ccy = y + 104 * k;
+            RectF arc = new RectF(ccx - r, ccy - r, ccx + r, ccy + r);
             p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(1.4f * k);
-            p.setColor(pr ? col : 0x40FFFFFF);
-            c.drawRoundRect(r, s / 2, s / 2, p);
-            p.setStrokeWidth(3f * k);
             p.setStrokeCap(Paint.Cap.ROUND);
-            p.setColor(run ? 0xFFF3F6FA : 0xFF5A6474);
-            float m = s * 0.22f;
-            c.drawLine(r.centerX() - m, r.centerY(), r.centerX() + m, r.centerY(), p);
-            if (i == 1) c.drawLine(r.centerX(), r.centerY() - m, r.centerX(), r.centerY() + m, p);
+            p.setStrokeWidth(7 * k);
+            int n = 24;
+            for (int i = 0; i < n; i++) {            // renkli yay: parça parça
+                float a0 = 200 + 140f * i / n, a1 = 200 + 140f * (i + 1) / n;
+                float m = (i + 0.5f) / n;
+                p.setColor(alpha(color(16 + 14 * m), run ? 255 : 80));
+                tmpPath.rewind();
+                tmpPath.addArc(arc, a0, a1 - a0 + 0.8f);
+                c.drawPath(tmpPath, p);
+            }
             p.setStyle(Paint.Style.FILL);
+            double ang = Math.toRadians(200 + 140 * f);
+            float tx = ccx + (float) Math.cos(ang) * r, ty = ccy + (float) Math.sin(ang) * r;
+            if (run) glow(c, tx, ty, 22 * k, alpha(col, 170));
+            p.setColor(0xFFFFFFFF);
+            c.drawCircle(tx, ty, 9 * k, p);
+            p.setColor(col);
+            c.drawCircle(tx, ty, 5 * k, p);
+            double a0 = Math.toRadians(200), a1 = Math.toRadians(340);
+            float mx = ccx + (float) Math.cos(a0) * r, my = ccy + (float) Math.sin(a0) * r + 30 * k;
+            float px = ccx + (float) Math.cos(a1) * r, py = ccy + (float) Math.sin(a1) * r + 30 * k;
+            boolean pd = pressed == bi, pu = pressed == bi + 1;
+            for (int i = 0; i < 2; i++) {
+                float bx = i == 0 ? mx : px, byy = i == 0 ? my : py;
+                boolean pr = i == 0 ? pd : pu;
+                if (pr) glow(c, bx, byy, 30 * k, alpha(i == 0 ? 0xFF4C9BFF : 0xFFFF8A4C, 160));
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(3f * k);
+                p.setColor(pr ? (i == 0 ? 0xFF9FE0FF : 0xFFFFB566) : fg);
+                c.drawLine(bx - 9 * k, byy, bx + 9 * k, byy, p);
+                if (i == 1) c.drawLine(bx, byy - 9 * k, bx, byy + 9 * k, p);
+                p.setStyle(Paint.Style.FILL);
+            }
+            btn[bi].set(mx - 34 * k, my - 34 * k, mx + 34 * k, my + 34 * k);
+            btn[bi + 1].set(px - 34 * k, py - 34 * k, px + 34 * k, py + 34 * k);
+        } else if (btnStyle == 3) {
+            // kapsül: üst yarı sıcak (˄), alt yarı serin (˅)
+            float w2 = 58 * k, h2 = 128 * k;
+            float bx = right ? x + 30 * k : x - 30 * k - w2, by = y - 78 * k;
+            RectF cap = new RectF(bx, by, bx + w2, by + h2);
+            RectF up = new RectF(bx, by, bx + w2, by + h2 / 2), dn = new RectF(bx, by + h2 / 2, bx + w2, by + h2);
+            boolean pu = pressed == bi + 1, pd = pressed == bi;
+            p.setShader(new LinearGradient(0, by, 0, by + h2, new int[]{alpha(0xFFFF8A4C, pu ? 150 : 60), 0x10FFFFFF, alpha(0xFF4C9BFF, pd ? 150 : 60)},
+                    new float[]{0, 0.5f, 1}, Shader.TileMode.CLAMP));
+            c.drawRoundRect(cap, w2 / 2, w2 / 2, p);
+            p.setShader(null);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1.3f * k);
+            p.setColor(0x40FFFFFF);
+            c.drawRoundRect(cap, w2 / 2, w2 / 2, p);
+            c.drawLine(bx + 12 * k, by + h2 / 2, bx + w2 - 12 * k, by + h2 / 2, p);
+            p.setStyle(Paint.Style.FILL);
+            chevron(c, up.centerX(), up.centerY() + 2 * k, 11 * k, true, pu ? 0xFFFFD2A8 : (run ? 0xFFFFC08A : fg));
+            chevron(c, dn.centerX(), dn.centerY() - 2 * k, 11 * k, false, pd ? 0xFFCDEBFF : (run ? 0xFF9FD4FF : fg));
+            btn[bi + 1].set(up.left - 10 * k, up.top - 10 * k, up.right + 10 * k, up.bottom);
+            btn[bi].set(dn.left - 10 * k, dn.top, dn.right + 10 * k, dn.bottom + 10 * k);
+        } else {
+            float s = 52 * k, g = 12 * k, by = y + 52 * k;
+            float x0 = right ? x - 2 * s - g : x;
+            btn[bi].set(x0, by, x0 + s, by + s);
+            btn[bi + 1].set(x0 + s + g, by, x0 + 2 * s + g, by + s);
+            for (int i = 0; i < 2; i++) {
+                RectF r = btn[bi + i];
+                boolean pr = pressed == bi + i;
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(pr ? alpha(col, 90) : 0x1AFFFFFF);
+                c.drawRoundRect(r, s / 2, s / 2, p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(1.4f * k);
+                p.setColor(pr ? col : 0x40FFFFFF);
+                c.drawRoundRect(r, s / 2, s / 2, p);
+                p.setStrokeWidth(3f * k);
+                p.setStrokeCap(Paint.Cap.ROUND);
+                p.setColor(fg);
+                float m = s * 0.22f;
+                c.drawLine(r.centerX() - m, r.centerY(), r.centerX() + m, r.centerY(), p);
+                if (i == 1) c.drawLine(r.centerX(), r.centerY() - m, r.centerX(), r.centerY() + m, p);
+                p.setStyle(Paint.Style.FILL);
+            }
         }
     }
+
+    private final Path tmpPath = new Path();
 
     private void pill(Canvas c, float x, float y, String txt, boolean on, Paint.Align al) {
         p.setTypeface(Typeface.DEFAULT_BOLD);
