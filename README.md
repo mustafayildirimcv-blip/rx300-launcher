@@ -3,10 +3,10 @@
 2004 Lexus RX300'deki NWD/Hizpo Android 10 ünite (Allwinner A133, 2 GB) için hafif, çevrimdışı launcher.
 
 ## Özellikler
-- Lexus tarzı sol şerit, CAN üzerinden klima paneli (ekrandan ve direksiyon sesli komut tuşundan)
-- Gömülü harita (Organic Maps, serbest pencere), harita/klima aç-kapa
-- Seyir sayfası: hız göstergesi, çevrimdışı hız limitleri, tünelde otomatik iç hava
-- Çevrimdışı Türkçe sesli komut (Vosk), "Nereye?" çevrimdışı adres araması, müzik kapsülü
+- Ana ekran: solda çevrimdışı vektör harita ve ana ekranda navigasyon, sağda Bluetooth müzik ve 6 büyük kısayol, altta ince klima çubuğu
+- Klima sayfası (CAN üzerinden, hava akışı animasyonlu), gösterge sayfası (Optitron kadran, hız limitleri), benzin sayfası, GPS durumu
+- Çevrimdışı Türkçe sesli komut (Vosk) ve "Lexus" ile uyanma, "Nereye?" çevrimdışı adres araması
+- Çizilmiş harita karoları için disk önbelleği, süre ölçümleri (`adb logcat -s RXPERF`)
 
 ## Derleme
 ```
@@ -20,13 +20,16 @@ Gerekenler: JDK, Python 3 + `cryptography`; araçlar ~/.rx-tools, kütüphaneler
 
 ## Test
 ```
-tools/test.sh                                 # 164 masaüstü testi
+tools/test.sh                                 # masaüstü testleri
 python3 tools/test_apk.py build/rx300_vNN.apk # APK yapısı ve imzaları
 ```
 Ayrıntı: `test/README.md`
 
 ## Veri dosyaları (repoda yok)
-- `roads.bin`: hız limitleri (tools/ ile OSM'den üretilir)
-- `adres_oberbayern.bin`: adres dizini (`adres/extract.py` + `adres/build.py`)
+- `harita.bin`: vektör harita (`tools/mapgen.py`)
+- `route.bin`: rota ağı (`tools/routegen.py`)
+- `roads.bin`: hız limitleri (`tools/osm/`)
+- `adres_oberbayern_v2.bin`: adres dizini (`tools/adres/extract.py` + `tools/adres/build.py`)
+- Ünitede yeri: `/sdcard/Android/data/tr.rx300.launcher/files/`
 
 Yapılacaklar: `YAPILACAKLAR.md`

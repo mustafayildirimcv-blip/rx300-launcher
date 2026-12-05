@@ -69,7 +69,7 @@ Son güncelleme: 3 Aralık 2026 (gece) · Güncel sürüm: v71
 - Almanca harfsiz klavye: ä=ae=a, ö=oe=o, ü=ue=u, ß=ss=s aynı sayılır; straße/strasse/strase/str hepsi bulunur
 - [ ] Ünitede arama hızını ölç (masaüstünde 10–70 ms; A133'te birkaç yüz ms bekleniyor)
 - Sonra: yer adları (Hauptbahnhof, market, benzinlik) eklenebilir; kapsam bütün Bavyera'ya genişletilebilir
-- Üretim: /home/claude/adres/extract.py + build.py (oberbayern pbf'den)
+- Üretim: tools/adres/extract.py + build.py (oberbayern pbf'den)
 
 ## I. Genel kontrolden çıkan riskler (4 Aralık gece)
 - [ ] Otomatik müzik (açılıştan 10 sn sonra Spotify'a ÇAL): araç radyosu çalarken Android sesi kısık olduğu için "müzik çalmıyor" sanıp Spotify'ı başlatabilir ve ses kaynağını radyodan Android'e çevirebilir. Arabada dene; sorun olursa kapsüle uzun basıp kapat ya da radyo kaynağını algılayıp atlayalım
