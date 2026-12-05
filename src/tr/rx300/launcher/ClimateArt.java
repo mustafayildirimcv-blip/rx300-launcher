@@ -34,6 +34,9 @@ final class ClimateArt {
     private float[][] faceS, feetS, upS;
     private int[] faceSide, feetSide, upSide;
     private final RectF[] seats = new RectF[4];
+    /** Sıcaklık düğmeleri (dokunma için): 0 sürücü −, 1 sürücü +, 2 yolcu −, 3 yolcu +. Her çizimde güncellenir. */
+    final RectF[] btn = {new RectF(), new RectF(), new RectF(), new RectF()};
+    int pressed = -1;
 
     static float tempOf(int raw) {
         if (raw == 0) return -1;
@@ -294,8 +297,8 @@ final class ClimateArt {
 
         // yanlarda büyük sıcaklıklar
         float lx = Math.min(cx - half - 60 * k, w * 0.30f), rx = Math.max(cx + half + 60 * k, w * 0.70f);
-        side(c, lx, a.tL, "SÜRÜCÜ", run ? cl : 0xFF4A5564, run, Paint.Align.RIGHT);
-        side(c, rx, a.tR, "YOLCU", run ? cr : 0xFF4A5564, run, Paint.Align.LEFT);
+        side(c, lx, a.tL, "SÜRÜCÜ", run ? cl : 0xFF4A5564, run, Paint.Align.RIGHT, 0);
+        side(c, rx, a.tR, "YOLCU", run ? cr : 0xFF4A5564, run, Paint.Align.LEFT, 2);
 
         // sol: hava yönü; sağ: AUTO / A/C / iç hava; üst: fan
         modes(c, lx, a, run);
@@ -384,8 +387,8 @@ final class ClimateArt {
         return ((n * (n * n * 15731 + 789221) + 1376312589) & 0x7fffffff) / (float) 0x7fffffff;
     }
 
-    private void side(Canvas c, float x, float t, String label, int col, boolean run, Paint.Align al) {
-        float y = top + (bot - top) * 0.34f;
+    private void side(Canvas c, float x, float t, String label, int col, boolean run, Paint.Align al, int bi) {
+        float y = top + (bot - top) * 0.25f;
         p.setTextAlign(al);
         p.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         p.setTextSize(78 * k);
@@ -398,6 +401,29 @@ final class ClimateArt {
         float bw = 46 * k, bx = al == Paint.Align.RIGHT ? x - bw : x;
         p.setColor(col);
         c.drawRoundRect(new RectF(bx, y + 36 * k, bx + bw, y + 39 * k), 2 * k, 2 * k, p);
+        // − / + düğmeleri
+        float s = 52 * k, g = 12 * k, by = y + 52 * k;
+        float x0 = al == Paint.Align.RIGHT ? x - 2 * s - g : x;
+        btn[bi].set(x0, by, x0 + s, by + s);
+        btn[bi + 1].set(x0 + s + g, by, x0 + 2 * s + g, by + s);
+        for (int i = 0; i < 2; i++) {
+            RectF r = btn[bi + i];
+            boolean pr = pressed == bi + i;
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(pr ? alpha(col, 90) : 0x1AFFFFFF);
+            c.drawRoundRect(r, s / 2, s / 2, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1.4f * k);
+            p.setColor(pr ? col : 0x40FFFFFF);
+            c.drawRoundRect(r, s / 2, s / 2, p);
+            p.setStrokeWidth(3f * k);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setColor(run ? 0xFFF3F6FA : 0xFF5A6474);
+            float m = s * 0.22f;
+            c.drawLine(r.centerX() - m, r.centerY(), r.centerX() + m, r.centerY(), p);
+            if (i == 1) c.drawLine(r.centerX(), r.centerY() - m, r.centerX(), r.centerY() + m, p);
+            p.setStyle(Paint.Style.FILL);
+        }
     }
 
     private void pill(Canvas c, float x, float y, String txt, boolean on, Paint.Align al) {
@@ -420,7 +446,7 @@ final class ClimateArt {
     }
 
     private void modes(Canvas c, float x, Air a, boolean run) {
-        float y = top + (bot - top) * 0.56f;
+        float y = top + (bot - top) * 0.58f;
         String[] lab = {"YÜZ", "AYAK", "ÖN CAM", "BUĞU"};
         boolean d = a.valid && a.defog;
         boolean[] on = {run && a.face && !d, run && a.feet && !d, run && a.up && !d, d};
@@ -428,7 +454,7 @@ final class ClimateArt {
     }
 
     private void chips(Canvas c, float x, Air a, boolean run) {
-        float y = top + (bot - top) * 0.56f;
+        float y = top + (bot - top) * 0.58f;
         String[] lab = {"AUTO", "A/C", "İÇ HAVA", "ARKA CAM"};
         boolean[] on = {run && a.auto, run && a.ac, run && a.recirc, a.valid && a.rear};
         for (int i = 0; i < 4; i++) pill(c, x, y + i * 34 * k, lab[i], on[i], Paint.Align.LEFT);
@@ -437,7 +463,7 @@ final class ClimateArt {
     /** Fan: sol sütunda "FAN" ve 5 kademe çubuğu. */
     private void fan(Canvas c, Air a, boolean run) {
         float lx = Math.min(cx - half - 60 * k, cw * 0.30f);
-        float y = top + (bot - top) * 0.56f + 4 * 34 * k + 14 * k, gap = 16 * k;
+        float y = top + (bot - top) * 0.58f + 4 * 34 * k + 12 * k, gap = 16 * k;
         p.setTypeface(Typeface.DEFAULT_BOLD);
         p.setTextSize(12 * k);
         p.setTextAlign(Paint.Align.RIGHT);

@@ -101,7 +101,52 @@ public class ClimateActivity extends Activity {
         @Override
         protected void onDraw(Canvas c) {
             art.draw(c, getWidth(), getHeight(), air, SystemClock.uptimeMillis());
-            if (air.valid && air.on && current == ClimateActivity.this) postInvalidateDelayed(33);
+            if (air.valid && (air.on || air.defog) && current == ClimateActivity.this) postInvalidateDelayed(33);
+        }
+
+        // sıcaklık − / + : dokununca bir adım, basılı tutunca tekrarlar
+        private final int[] KEYS = {Climate.L_DOWN, Climate.L_UP, Climate.R_DOWN, Climate.R_UP};
+        private final Runnable repeat = new Runnable() {
+            @Override
+            public void run() {
+                if (art.pressed < 0) return;
+                step(art.pressed);
+                postDelayed(this, 350);
+            }
+        };
+
+        private void step(int i) {
+            Climate cl = MainActivity.sharedClimate;
+            if (cl == null || !cl.send(KEYS[i], 0))
+                android.widget.Toast.makeText(getContext(), "Komut gitmedi", android.widget.Toast.LENGTH_SHORT).show();
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent e) {
+            float x = e.getX(), y = e.getY();
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    for (int i = 0; i < 4; i++) {
+                        android.graphics.RectF r = art.btn[i];
+                        if (x >= r.left - dp(8) && x <= r.right + dp(8) && y >= r.top - dp(8) && y <= r.bottom + dp(8)) {
+                            art.pressed = i;
+                            step(i);
+                            postDelayed(repeat, 600);
+                            invalidate();
+                            return true;
+                        }
+                    }
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    if (art.pressed >= 0) {
+                        art.pressed = -1;
+                        removeCallbacks(repeat);
+                        invalidate();
+                    }
+                    return true;
+            }
+            return true;
         }
     }
 
