@@ -39,6 +39,8 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
     private boolean playing;
     private long pos, dur, posAt;
     private float d;
+    /** Ünitenin kendi Bluetooth modülü (varsa tuşlar ve şarkı bilgisi buradan). */
+    private final BtMusic bt;
 
     private final MediaController.Callback cb = new MediaController.Callback() {
         @Override
@@ -61,9 +63,16 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         super(c);
         a = c;
         d = c.getResources().getDisplayMetrics().density;
+        bt = new BtMusic(c, new BtMusic.Listener() {
+            @Override
+            public void onBtMusic(String t, String ar, boolean pl) {
+                invalidate();
+            }
+        });
     }
 
     void start() {
+        bt.start();
         try {
             msm = (MediaSessionManager) a.getSystemService(Context.MEDIA_SESSION_SERVICE);
             ComponentName cn = new ComponentName(a, MediaListener.class);
@@ -129,6 +138,18 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
     }
 
     private void key(int code) {
+        if (bt.available()) {
+            if (code == KeyEvent.KEYCODE_MEDIA_NEXT) bt.cmd(BtMusic.NEXT);
+            else if (code == KeyEvent.KEYCODE_MEDIA_PREVIOUS) bt.cmd(BtMusic.PREV);
+            else bt.toggle();
+            postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    bt.query();
+                }
+            }, 1200);
+            return;
+        }
         if (ctl != null) {
             MediaController.TransportControls t = ctl.getTransportControls();
             if (code == KeyEvent.KEYCODE_MEDIA_NEXT) t.skipToNext();
@@ -189,11 +210,13 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         c.drawText("BLUETOOTH", tx, cov.top + 14 * d, p);
         p.setTextSize(27 * d);
         p.setColor(0xFFF4F6FA);
-        c.drawText(fit(title != null && !title.isEmpty() ? title : "Bluetooth müzik", tw), tx, cov.top + 52 * d, p);
+        String tt = bt.title != null && !bt.title.isEmpty() ? bt.title : title;
+        String aa = bt.title != null && !bt.title.isEmpty() ? bt.artist : artist;
+        c.drawText(fit(tt != null && !tt.isEmpty() ? tt : "Bluetooth müzik", tw), tx, cov.top + 52 * d, p);
         p.setTypeface(Typeface.DEFAULT);
         p.setTextSize(18 * d);
         p.setColor(0xFFAAB2C3);
-        c.drawText(fit(artist != null && !artist.isEmpty() ? artist : (ctl == null ? "Telefonu bağla, çalmaya başla" : ""), tw), tx, cov.top + 84 * d, p);
+        c.drawText(fit(aa != null && !aa.isEmpty() ? aa : (ctl == null && !bt.available() ? "Telefonu bağla, çalmaya başla" : ""), tw), tx, cov.top + 84 * d, p);
         // ilerleme
         float py = cov.bottom + 22 * d;
         p.setColor(0x28FFFFFF);
@@ -220,7 +243,8 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         int dark = 0xFF141622;
         p.setColor(dark);
         float s = r * 0.36f;
-        if (playing) {
+        boolean pl = bt.available() ? bt.playing : playing;
+        if (pl) {
             c.drawRect(cx - s * 0.85f, by - s, cx - s * 0.3f, by + s, p);
             c.drawRect(cx + s * 0.3f, by - s, cx + s * 0.85f, by + s, p);
         } else {
