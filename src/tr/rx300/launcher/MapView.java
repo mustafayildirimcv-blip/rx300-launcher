@@ -43,6 +43,8 @@ final class MapView extends View {
     private final MapRender render = new MapRender();
     private MapRender.Style style = MapRender.DAY;
     /** Atılan karo bitmap'leri yeniden kullanılır (her karo için yeni bellek ayrılmaz). */
+    /** Çizilmiş karoların disk önbelleği (harita açılınca kurulur). */
+    private volatile TileDisk disk;
     private final java.util.ArrayDeque<Bitmap> pool = new java.util.ArrayDeque<>();
     private volatile String noDataWhy = "harita.bin → /sdcard/Android/data/tr.rx300.launcher/files/";
     private final LruCache<Long, Bitmap> tiles = new LruCache<Long, Bitmap>(64) {
@@ -114,6 +116,13 @@ final class MapView extends View {
                 final File df = dataFile(getContext());
                 final MapData d = MapData.open(df);
                 Perf.mark("harita verisi", t0);
+                if (d != null) {
+                    try {
+                        disk = new TileDisk(getContext(), df, Math.max(64, Math.round(MapRender.TS * MapView.this.d)));
+                    } catch (Throwable t) {
+                        RxLog.w(t);
+                    }
+                }
                 if (d == null) {
                     noDataWhy = df.isFile() ? "açılamadı: " + MapData.lastError + " · " + df.getPath() : DataFiles.why(getContext(), "harita.bin");
                     android.util.Log.e("RX", "harita: " + noDataWhy);
@@ -535,7 +544,18 @@ final class MapView extends View {
                 synchronized (pool) {
                     reuse = pool.poll();
                 }
-                final Bitmap b = need ? render.render(md, s, z, tx, ty, d, reuse) : null;
+                Bitmap b0 = null;
+                if (need) {
+                    TileDisk dk = disk;
+                    boolean night = s == MapRender.NIGHT;
+                    if (dk != null) b0 = dk.read(night, z, tx, ty, reuse);
+                    if (b0 == null) {
+                        long t0 = Perf.now();
+                        b0 = render.render(md, s, z, tx, ty, d, reuse);
+                        if (dk != null) dk.write(night, z, tx, ty, b0, Perf.now() - t0);
+                    }
+                }
+                final Bitmap b = b0;
                 if (reuse != null && b != reuse) synchronized (pool) {
                     pool.add(reuse);
                 }
