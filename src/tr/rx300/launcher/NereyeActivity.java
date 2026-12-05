@@ -63,6 +63,8 @@ public class NereyeActivity extends Activity {
         cand.add(new File(c.getFilesDir(), FILE));
         cand.add(new File("/sdcard/Download/" + FILE));
         cand.add(new File("/sdcard/" + FILE));
+        File any = DataFiles.find(c, FILE);
+        if (any != null) cand.add(0, any);
         for (File f : cand) if (f.canRead() && f.length() > 1000) return f;
         return null;
     }

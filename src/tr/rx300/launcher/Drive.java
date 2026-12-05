@@ -220,8 +220,9 @@ final class Drive {
     private void loadRoads() {
         if (roads != null || System.currentTimeMillis() - roadsTry < 20000) return;
         roadsTry = System.currentTimeMillis();
+        File any = DataFiles.find(ctx, "roads.bin");
         File[] cands = {
-                new File(ctx.getExternalFilesDir(null), "roads.bin"),
+                any != null ? any : new File(ctx.getExternalFilesDir(null), "roads.bin"),
                 new File("/sdcard/roads.bin"),
                 new File("/sdcard/Download/roads.bin"),
                 new File("/storage/emulated/0/Download/roads.bin")};

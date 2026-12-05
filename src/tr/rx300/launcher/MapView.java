@@ -45,6 +45,7 @@ final class MapView extends View {
     private MapRender.Style style = MapRender.DAY;
     /** Atılan karo bitmap'leri yeniden kullanılır (her karo için yeni bellek ayrılmaz). */
     private final java.util.ArrayDeque<Bitmap> pool = new java.util.ArrayDeque<>();
+    private volatile String noDataWhy = "harita.bin → /sdcard/Android/data/tr.rx300.launcher/files/";
     private final LruCache<Long, Bitmap> tiles = new LruCache<Long, Bitmap>(64) {
         @Override
         protected void entryRemoved(boolean evicted, Long k, Bitmap old, Bitmap nw) {
@@ -118,7 +119,9 @@ final class MapView extends View {
                     px[i] = MapData.mx((Double) all[i][5]);
                     py[i] = MapData.my((Double) all[i][4]);
                 }
-                final MapData d = MapData.open(dataFile(getContext()));
+                final File df = dataFile(getContext());
+                final MapData d = MapData.open(df);
+                if (d == null) noDataWhy = df.isFile() ? "harita.bin açılamadı (" + df.length() + " bayt): " + df.getPath() : DataFiles.why(getContext(), "harita.bin");
                 ui.post(new Runnable() {
                     @Override
                     public void run() {
@@ -177,10 +180,8 @@ final class MapView extends View {
     }
 
     static File dataFile(Context c) {
-        File f = new File(c.getExternalFilesDir(null), "harita.bin");
-        if (f.isFile()) return f;
-        File g = new File("/sdcard/rx300/harita.bin");
-        return g.isFile() ? g : f;
+        File f = DataFiles.find(c, "harita.bin", "harita_munih_v1.bin");
+        return f != null ? f : new File(c.getExternalFilesDir(null), "harita.bin");
     }
 
     // ---------------- dışarıdan
@@ -536,7 +537,7 @@ final class MapView extends View {
         float cy0 = (h - cover) / 2f;
         c.drawText("Harita verisi yok", w / 2f, cy0 - 10 * d, p);
         p.setTextSize(12f * d);
-        c.drawText("harita.bin → /sdcard/Android/data/tr.rx300.launcher/files/", w / 2f, cy0 + 12 * d, p);
+        c.drawText(noDataWhy, w / 2f, cy0 + 12 * d, p);
         c.save();
         c.scale(d, d);
         drawButtons(c, w / d, h / d);

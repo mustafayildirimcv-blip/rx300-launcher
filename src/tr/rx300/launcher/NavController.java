@@ -23,6 +23,7 @@ final class NavController implements Drive.Listener {
     private final View view;
     private final HandlerThread th = new HandlerThread("rota");
     private final Handler bg, ui = new Handler(android.os.Looper.getMainLooper());
+    private static android.content.Context ctxRef;
     private RouteGraph graph;
     private boolean graphTried;
     NavSession session;
@@ -34,17 +35,23 @@ final class NavController implements Drive.Listener {
     NavController(MainActivity a, View v) {
         this.a = a;
         this.view = v;
+        ctxRef = a.getApplicationContext();
         th.start();
         bg = new Handler(th.getLooper());
     }
 
     static File dataFile(android.content.Context c) {
-        return new File(c.getExternalFilesDir(null), "route.bin");
+        File f = DataFiles.find(c, "route.bin");
+        return f != null ? f : new File(c.getExternalFilesDir(null), "route.bin");
     }
 
     /** route.bin yoksa yanındaki route.bin.gz bir kez açılır (dosya aktarımı küçük olsun diye sıkıştırılmış gelir). */
     static void unpack(File f) {
         File gz = new File(f.getPath() + ".gz");
+        if (!gz.isFile() && ctxRef != null) {
+            File g = DataFiles.find(ctxRef, "route.bin.gz", "route_munih_v1.bin.gz");
+            if (g != null) gz = g;
+        }
         if (f.isFile() && (!gz.isFile() || f.lastModified() >= gz.lastModified())) return;
         if (!gz.isFile()) return;
         File tmp = new File(f.getPath() + ".tmp");
@@ -58,7 +65,9 @@ final class NavController implements Drive.Listener {
             tmp.delete();
             return;
         }
-        if (tmp.renameTo(f)) gz.delete();
+        if (tmp.renameTo(f)) {
+            if (gz.getParentFile() != null && gz.getParentFile().equals(f.getParentFile())) gz.delete();
+        }
     }
 
     interface EtaCb {
