@@ -33,6 +33,9 @@ final class MapView extends View {
 
         int coverBottom(View v);
 
+        /** Haritanın sağında üstüne binen kartların genişliği (px); 0 = yok. Her çizimde sorulur. */
+        int coverRight(View v);
+
         void onStopNav();
     }
 
@@ -41,7 +44,7 @@ final class MapView extends View {
     private final Listener ls;
     private MapData data;
     private final MapRender render = new MapRender();
-    private MapRender.Style style = MapRender.DAY;
+    private MapRender.Style style = Theme.DARK_MAP ? MapRender.NIGHT : MapRender.DAY;
     /** Atılan karo bitmap'leri yeniden kullanılır (her karo için yeni bellek ayrılmaz). */
     /** Çizilmiş karoların disk önbelleği (harita açılınca kurulur). */
     private volatile TileDisk disk;
@@ -238,7 +241,7 @@ final class MapView extends View {
         long now = System.currentTimeMillis();
         if (now - sunCheck > 60000) {
             sunCheck = now;
-            MapRender.Style s = Sun.night(l.getLatitude(), l.getLongitude(), now) ? MapRender.NIGHT : MapRender.DAY;
+            MapRender.Style s = Theme.DARK_MAP || Sun.night(l.getLatitude(), l.getLongitude(), now) ? MapRender.NIGHT : MapRender.DAY;
             if (s != style) {
                 style = s;
                 tiles.evictAll();
@@ -355,6 +358,19 @@ final class MapView extends View {
     }
 
     /** Konum işaretinin ekrandaki yeri: görünen alanın (klima panelinin üstü) ortası. */
+    /** Sağdaki yüzen kartların kapattığı genişlik (px); harita merkezi açık kalan alanın ortası olur. */
+    private int coverR;
+
+    void setCoverRight(int px) {
+        if (px == coverR) return;
+        coverR = px;
+        invalidate();
+    }
+
+    private float cxs() {
+        return (getWidth() - coverR) / 2f;
+    }
+
     private float anchorY() {
         return (getHeight() - cover) * (headingUp() ? 0.70f : 0.5f);
     }
@@ -364,11 +380,11 @@ final class MapView extends View {
     private void zoomAt(float dz, float fx, float fy) {
         float nz = Math.max(MIN_Z, Math.min(MAX_Z, zoom + dz));
         double ws0 = worldPx();
-        double wx = cx + (fx - getWidth() / 2f) / ws0, wy = cy + (fy - anchorY()) / ws0;
+        double wx = cx + (fx - cxs()) / ws0, wy = cy + (fy - anchorY()) / ws0;
         zoom = nz;
         double ws1 = worldPx();
         if (!follow) {
-            cx = wx - (fx - getWidth() / 2f) / ws1;
+            cx = wx - (fx - cxs()) / ws1;
             cy = wy - (fy - anchorY()) / ws1;
         }
         animating = false;
@@ -396,8 +412,8 @@ final class MapView extends View {
 
     private void tap(float x, float y) {
         float lx = x / d, ly = y / d;          // düğme ve baloncuk dikdörtgenleri tasarım biriminde
-        if (btnPlus.contains(lx, ly)) { zoomAt(1f, getWidth() / 2f, anchorY()); return; }
-        if (btnMinus.contains(lx, ly)) { zoomAt(-1f, getWidth() / 2f, anchorY()); return; }
+        if (btnPlus.contains(lx, ly)) { zoomAt(1f, cxs(), anchorY()); return; }
+        if (btnMinus.contains(lx, ly)) { zoomAt(-1f, cxs(), anchorY()); return; }
         if (btnFull.contains(lx, ly)) { ls.onFullMap(); return; }
         if (btnRadar.contains(lx, ly)) {
             Drive dr = Drive.get(getContext());
@@ -407,9 +423,9 @@ final class MapView extends View {
         }
         if (route != null && btnStop.contains(lx, ly)) { ls.onStopNav(); return; }
         if (rot != 0) {                       // harita dönükken dokunulan noktayı düz haritaya çevir
-            float ay = anchorY(), ox = x - getWidth() / 2f, oy = y - ay;
+            float ay = anchorY(), ox = x - cxs(), oy = y - ay;
             double r = Math.toRadians(rot);
-            x = (float) (getWidth() / 2f + ox * Math.cos(r) - oy * Math.sin(r));
+            x = (float) (cxs() + ox * Math.cos(r) - oy * Math.sin(r));
             y = (float) (ay + ox * Math.sin(r) + oy * Math.cos(r));
         }
         if (!follow && btnCenter.contains(lx, ly)) {
@@ -449,7 +465,7 @@ final class MapView extends View {
     }
 
     private float sx(double wx) {
-        return (float) (getWidth() / 2f + (wx - cx) * worldPx());
+        return (float) (cxs() + (wx - cx) * worldPx());
     }
 
     private float sy(double wy) {
@@ -474,6 +490,7 @@ final class MapView extends View {
         }
         if (!animating) rot = rot1 = headingUp() ? rot1 : 0;
         cover = ls.coverBottom(this);
+        coverR = Math.max(0, Math.min(w / 2, ls.coverRight(this)));
         c.save();
         c.drawColor(style.land);
         if (data == null) {
@@ -485,17 +502,17 @@ final class MapView extends View {
         double scale = Math.pow(2, zoom - z);
         float ts = (float) (MapRender.TS * d * scale);
         double n = 1 << z;
-        double left = cx * n * MapRender.TS * d * scale - w / 2f;      // dünya pikselinde sol kenar
+        double left = cx * n * MapRender.TS * d * scale - cxs();      // dünya pikselinde sol kenar
         double top = cy * n * MapRender.TS * d * scale - anchorY();
         int tx0 = (int) Math.floor(left / ts), tx1 = (int) Math.floor((left + w) / ts);
         int ty0 = (int) Math.floor(top / ts), ty1 = (int) Math.floor((top + h) / ts);
         float ay = anchorY();
         c.save();
         if (rot != 0) {
-            c.rotate(-rot, w / 2f, ay);
-            float D = (float) Math.hypot(w / 2f, Math.max(ay, h - ay));
-            tx0 = (int) Math.floor((left + w / 2f - D) / ts);
-            tx1 = (int) Math.floor((left + w / 2f + D) / ts);
+            c.rotate(-rot, cxs(), ay);
+            float D = (float) Math.hypot(Math.max(cxs(), w - cxs()), Math.max(ay, h - ay));
+            tx0 = (int) Math.floor((left + cxs() - D) / ts);
+            tx1 = (int) Math.floor((left + cxs() + D) / ts);
             ty0 = (int) Math.floor((top + ay - D) / ts);
             ty1 = (int) Math.floor((top + ay + D) / ts);
         }
@@ -544,15 +561,17 @@ final class MapView extends View {
         c.restore();                         // döndürme sonu
         c.save();
         c.scale(d, d);                       // düğmeler, kartlar ve baloncuk tasarım birimiyle çizilir
-        drawButtons(c, w / d, h / d);
+        float vw = (w - coverR) / d;        // sağdaki yüzen sütunun açık bıraktığı genişlik
+        drawButtons(c, vw, h / d);
         drawBubble(c, w / d);
-        if (route != null) drawNavCards(c, w / d, h / d);
+        if (route != null) drawNavCards(c, vw, h / d);
+        drawSpeed(c, vw, h / d);
         c.restore();
         p.setTypeface(Typeface.DEFAULT);
         p.setTextSize(10f * d);
         p.setTextAlign(Paint.Align.RIGHT);
         p.setColor(style == MapRender.DAY ? 0x99000000 : 0x99FFFFFF);
-        c.drawText("© OpenStreetMap", w - 8 * d, h - cover - 6 * d, p);
+        c.drawText("© OpenStreetMap", w - coverR - 8 * d, h - cover - 6 * d, p);
         c.restore();
     }
 
@@ -603,9 +622,9 @@ final class MapView extends View {
         p.setColor(0xFF6B655C);
         p.setTextSize(16f * d);
         float cy0 = (h - cover) / 2f;
-        c.drawText("Harita verisi yok", w / 2f, cy0 - 10 * d, p);
+        c.drawText("Harita verisi yok", cxs(), cy0 - 10 * d, p);
         p.setTextSize(12f * d);
-        c.drawText(noDataWhy, w / 2f, cy0 + 12 * d, p);
+        c.drawText(noDataWhy, cxs(), cy0 + 12 * d, p);
         c.save();
         c.scale(d, d);
         drawButtons(c, w / d, h / d);
@@ -621,7 +640,7 @@ final class MapView extends View {
             p.setTextAlign(Paint.Align.CENTER);
             p.setTypeface(Typeface.DEFAULT_BOLD);
             p.setTextSize(rad * 1.3f);
-            double ws = worldPx(), cxp = getWidth() / 2f - cx * ws, cyp = anchorY() - cy * ws;
+            double ws = worldPx(), cxp = cxs() - cx * ws, cyp = anchorY() - cy * ws;
             for (int i = 0; i < pinRows.length; i++) {
                 float x = (float) (cxp + pinX[i] * ws), y = (float) (cyp + pinY[i] * ws);
                 if (x < -20 * d || y < -20 * d || x > w + 20 * d || y > h + 20 * d) continue;
@@ -640,7 +659,7 @@ final class MapView extends View {
     /** Benzin istasyonu işareti: turuncu daire içinde pompa. */
     private void drawFuelPins(Canvas c, int w, int h) {
         float rad = (zoom >= 14f ? 12f : 10f) * d;
-        double ws = worldPx(), cxp = getWidth() / 2f - cx * ws, cyp = anchorY() - cy * ws;
+        double ws = worldPx(), cxp = cxs() - cx * ws, cyp = anchorY() - cy * ws;
         for (int i = 0; i < pinRows.length; i++) {
             float x = (float) (cxp + pinX[i] * ws), y = (float) (cyp + pinY[i] * ws);
             if (x < -20 * d || y < -20 * d || x > w + 20 * d || y > h + 20 * d) continue;
@@ -697,7 +716,7 @@ final class MapView extends View {
     /** Rotanın kalan kısmı: koyu kenarlı mavi çizgi. */
     private void drawRoute(Canvas c) {
         if (route == null || rX.length < 2) return;
-        double ws = worldPx(), ox = getWidth() / 2f - cx * ws, oy = anchorY() - cy * ws;
+        double ws = worldPx(), ox = cxs() - cx * ws, oy = anchorY() - cy * ws;
         int i0 = ns != null ? Math.min(route.indexAt(ns.progress), rX.length - 2) : 0;
         routePath.rewind();
         float lx, ly;
@@ -713,7 +732,7 @@ final class MapView extends View {
         // yalnız ekrana (dönme payıyla) değen parçalar yola eklenir: yakın zumda uzun rotanın binlerce
         // noktası her karede çizgiye çevrilmez
         float m = (float) Math.hypot(getWidth(), getHeight());
-        float vx0 = getWidth() / 2f - m, vx1 = getWidth() / 2f + m, vy0 = anchorY() - m, vy1 = anchorY() + m;
+        float vx0 = cxs() - m, vx1 = cxs() + m, vy0 = anchorY() - m, vy1 = anchorY() + m;
         boolean pen = true;
         for (int i = i0 + 1; i < rX.length; i++) {
             float x = (float) (ox + rX[i] * ws), y = (float) (oy + rY[i] * ws);
@@ -747,21 +766,22 @@ final class MapView extends View {
         RoutePlan.Man m = ns != null ? ns.nextMan() : (route.mans.isEmpty() ? null : route.mans.get(0));
         double dist = ns != null ? ns.distToNext() : (m != null ? m.at : 0);
         // dönüş kartı
-        float L = 14, T = 14, W = Math.min(400, w * 0.42f), H = 112;
-        p.setColor(0x40000000);
-        c.drawRoundRect(L, T + 3, L + W, T + H + 3, 18, 18, p);
-        p.setColor(0xFF2563EB);
-        c.drawRoundRect(L, T, L + W, T + H, 18, 18, p);
+        float L = 16, T = 16, W = Math.min(420, w * 0.5f), H = 112;
+        tmpR.set(L, T, L + W, T + H);
+        Theme.glass(c, p, tmpR, Theme.R_CARD, 1, false);
         if (m != null) {
             drawManIcon(c, m, L + 50, T + H / 2, 76);
-            p.setColor(0xFFFFFFFF);
+            p.setColor(Theme.TXT1);
             p.setTextAlign(Paint.Align.LEFT);
-            p.setTypeface(Typeface.DEFAULT_BOLD);
+            p.setTypeface(Theme.bold());
+            Theme.tabular(p, true);
             boolean arrived = ns != null && ns.arrived;
             p.setTextSize(36);
             c.drawText(arrived ? "Vardınız" : RoutePlan.distShort(dist), L + 100, T + 50, p);
-            p.setTypeface(Typeface.DEFAULT);
-            p.setTextSize(19);
+            Theme.tabular(p, false);
+            p.setTypeface(Theme.regular());
+            p.setColor(Theme.TXT2);
+            p.setTextSize(20);
             String sub = arrived ? route.destName : (m.road != null && !m.road.isEmpty() ? m.road : m.verb());
             c.drawText(ellipsize(sub, W - 112), L + 100, T + 86, p);
         }
@@ -770,30 +790,30 @@ final class MapView extends View {
         etaDate.setTime(System.currentTimeMillis() + (long) (remS * 1000));
         String eta = etaFmt.format(etaDate);
         String dur = remS >= 3600 ? (long) (remS / 3600) + " sa " + Math.round((remS % 3600) / 60) + " dk" : Math.max(1, Math.round(remS / 60)) + " dk";
-        float bw = Math.min(460, w - 120), bh = 66, bl = (w - bw) / 2, bt = vis - bh - 14;
-        p.setColor(0x40000000);
-        c.drawRoundRect(bl, bt + 3, bl + bw, bt + bh + 3, 18, 18, p);
-        p.setColor(style == MapRender.DAY ? 0xF7FFFFFF : 0xF2232A33);
-        c.drawRoundRect(bl, bt, bl + bw, bt + bh, 18, 18, p);
-        int txt = style == MapRender.DAY ? 0xFF1F1D1A : 0xFFE6E9EE, dim = style == MapRender.DAY ? 0xFF6B655C : 0xFF9AA0A6;
+        float bw = Math.min(460, w - 120), bh = 66, bl = (w - bw) / 2, bt = vis - bh - 16;
+        tmpR.set(bl, bt, bl + bw, bt + bh);
+        Theme.glass(c, p, tmpR, Theme.R_CARD, 1, false);
+        int txt = Theme.TXT1, dim = Theme.TXT3;
+        Theme.tabular(p, true);
         String[] big = {eta, dur, RoutePlan.distShort(remM)};
         String[] small = {"VARIŞ", "SÜRE", "MESAFE"};
         float colW = (bw - 70) / 3;
         p.setTextAlign(Paint.Align.CENTER);
         for (int i = 0; i < 3; i++) {
             float x = bl + colW * i + colW / 2;
-            p.setTypeface(Typeface.DEFAULT_BOLD);
+            p.setTypeface(Theme.medium());
             p.setTextSize(24);
-            p.setColor(i == 0 ? 0xFF16A34A : txt);
+            p.setColor(i == 0 ? Theme.GREEN : txt);
             c.drawText(big[i], x, bt + 34, p);
-            p.setTypeface(Typeface.DEFAULT);
-            p.setTextSize(12);
+            p.setTypeface(Theme.medium());
+            p.setTextSize(11);
             p.setColor(dim);
             c.drawText(small[i], x, bt + 54, p);
         }
+        Theme.tabular(p, false);
         btnStop.set(bl + bw - 60, bt + 9, bl + bw - 12, bt + bh - 9);
-        p.setColor(0xFFDC2626);
-        c.drawOval(btnStop, p);
+        p.setColor(Theme.RED);
+        c.drawRoundRect(btnStop, 12, 12, p);
         p.setColor(0xFFFFFFFF);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(3.5f);
@@ -802,6 +822,61 @@ final class MapView extends View {
         c.drawLine(sx0 - 9, sy0 - 9, sx0 + 9, sy0 + 9, p);
         c.drawLine(sx0 + 9, sy0 - 9, sx0 - 9, sy0 + 9, p);
         p.setStyle(Paint.Style.FILL);
+    }
+
+    private final RectF tmpR = new RectF();
+
+    /** Hız ve hız sınırı rozeti (sol alt, cam kart). Konum yoksa çizilmez. */
+    private void drawSpeed(Canvas c, float w, float h) {
+        if (loc == null) return;
+        Drive dr = Drive.get(getContext());
+        RoadIndex.Result rd = dr.road;
+        int lim = rd != null ? rd.limit : 0;
+        boolean hasLim = lim > 0 && lim < 255;
+        float vis = h - cover / d;
+        float bw = hasLim ? 200 : 116, bh = 96, l = 16;
+        float b = vis - 16 - (route != null ? 66 + 14 : 0);
+        tmpR.set(l, b - bh, l + bw, b);
+        Theme.glass(c, p, tmpR, Theme.R_CARD, 1, false);
+        int kmh = (int) Math.round(Math.max(0, dr.kmh));
+        boolean over = hasLim && kmh > lim + 3;
+        p.setTextAlign(Paint.Align.CENTER);
+        Theme.tabular(p, true);
+        p.setTypeface(Theme.light());
+        p.setTextSize(46);
+        p.setColor(over ? Theme.AMBER : Theme.TXT1);
+        c.drawText(String.valueOf(kmh), l + 58, b - 40, p);
+        p.setTypeface(Theme.medium());
+        p.setTextSize(13);
+        p.setColor(Theme.TXT3);
+        c.drawText("km/sa", l + 58, b - 18, p);
+        if (hasLim) {
+            p.setColor(Theme.STROKE);
+            c.drawRect(l + 116, b - bh + 16, l + 117, b - 16, p);
+            float cx0 = l + 158, cy0 = b - bh / 2 - (rd.ref != null && !rd.ref.isEmpty() ? 10 : 0), r = 26;
+            p.setColor(0xFFFFFFFF);
+            c.drawCircle(cx0, cy0, r, p);
+            p.setColor(0xFFE11D2A);
+            c.drawCircle(cx0, cy0, r, p);
+            p.setColor(0xFFFFFFFF);
+            c.drawCircle(cx0, cy0, r - 5, p);
+            p.setColor(0xFF111111);
+            p.setTypeface(Theme.bold());
+            p.setTextSize(lim >= 100 ? 19 : 22);
+            c.drawText(String.valueOf(lim), cx0, cy0 + 7, p);
+            if (rd.ref != null && !rd.ref.isEmpty()) {
+                String ref = rd.ref.length() > 7 ? rd.ref.substring(0, 7) : rd.ref;
+                p.setTextSize(12);
+                float tw = p.measureText(ref) + 12;
+                boolean auto = ref.startsWith("A");
+                p.setColor(auto ? 0xFF1D4ED8 : 0xFFF5C518);
+                c.drawRoundRect(cx0 - tw / 2, cy0 + r + 3, cx0 + tw / 2, cy0 + r + 20, 4, 4, p);
+                p.setColor(auto ? 0xFFFFFFFF : 0xFF111111);
+                c.drawText(ref, cx0, cy0 + r + 16, p);
+            }
+        }
+        Theme.tabular(p, false);
+        p.setTypeface(Typeface.DEFAULT);
     }
 
     private String ellipsize(String s, float maxW) {
@@ -933,13 +1008,9 @@ final class MapView extends View {
 
     /** Düğme arka planı; ikon rengini döndürür. */
     private int btnBg(Canvas c, RectF r) {
-        boolean day = style == MapRender.DAY;
+        Theme.glass(c, p, r, Theme.R_BTN, 1, false);
         p.setStyle(Paint.Style.FILL);
-        p.setColor(0x33000000);
-        c.drawRoundRect(r.left, r.top + 2, r.right, r.bottom + 2, 12, 12, p);
-        p.setColor(day ? 0xF2FFFFFF : 0xF22A3038);
-        c.drawRoundRect(r, 12, 12, p);
-        return day ? 0xFF3A3632 : 0xFFE6E9EE;
+        return Theme.TXT1;
     }
 
     /** Tam ekran simgesi: dört köşe. */
@@ -987,12 +1058,7 @@ final class MapView extends View {
     }
 
     private void roundBtn(Canvas c, RectF r, String label, float ts) {
-        boolean day = style == MapRender.DAY;
-        p.setColor(0x33000000);
-        c.drawRoundRect(r.left, r.top + 2, r.right, r.bottom + 2, 12, 12, p);
-        p.setColor(day ? 0xF2FFFFFF : 0xF22A3038);
-        c.drawRoundRect(r, 12, 12, p);
-        p.setColor(day ? 0xFF3A3632 : 0xFFE6E9EE);
+        p.setColor(btnBg(c, r));
         p.setTextAlign(Paint.Align.CENTER);
         p.setTypeface(Typeface.DEFAULT_BOLD);
         p.setTextSize(ts);
@@ -1003,7 +1069,10 @@ final class MapView extends View {
     private void drawButtons(Canvas c, float w, float h) {
         float vis = h - cover / d;
         float bs = 52, m = 14;
-        btnFull.set(w - m - bs, m, w - m, m + bs);
+        // tam ekran düğmesi sürücü tarafında: "Nereye?" kutusunun (navigasyonda dönüş kartının) hemen sağında
+        float fl = route != null ? 16 + Math.min(420, w * 0.5f) + 12 : 16 + Dims.SEARCH_W + 12;
+        float ft = route != null ? 16 + (112 - Dims.SEARCH_H) / 2f : 16;
+        btnFull.set(fl, ft, fl + Dims.SEARCH_H, ft + Dims.SEARCH_H);
         fullIcon(c, btnFull);
         float mid = vis / 2f;
         btnPlus.set(w - m - bs, mid - bs - 4, w - m, mid - 4);
@@ -1016,7 +1085,7 @@ final class MapView extends View {
         } else btnCenter.setEmpty();
         if (!fuel) {
             // durum noktası (yazısız): yeşil açık, kırmızı kapalı; dokununca değişir
-            float r = 9, cxr = btnFull.left - 14 - r, cyr = btnFull.centerY();
+            float r = 9, cxr = btnFull.right + 14 + r, cyr = btnFull.centerY();
             btnRadar.set(cxr - 20, cyr - 20, cxr + 20, cyr + 20);
             boolean on = Drive.get(getContext()).radarOn();
             p.setStyle(Paint.Style.FILL);

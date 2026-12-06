@@ -104,6 +104,11 @@ public class FuelActivity extends Activity implements Drive.Listener {
             }
 
             @Override
+            public int coverRight(View v) {
+                return 0;
+            }
+
+            @Override
             public void onStopNav() {
             }
         });

@@ -85,37 +85,34 @@ public class MainActivity extends Activity {
             RxLog.w(ignored);
         }
 
-        LinearLayout outer = new LinearLayout(this);
-        outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setBackgroundColor(Ui.BG);
-        LinearLayout top = new LinearLayout(this);
-        top.setOrientation(LinearLayout.HORIZONTAL);
+        // Tasarım 2: tek sahne. Harita bütün ekranı kaplar; müzik + kısayollar sağda yüzen cam sütun,
+        // klima altta yüzen dock. Tam ekran haritada sağ sütun kayarak gizlenir.
+        FrameLayout outer = new FrameLayout(this);
+        outer.setBackgroundColor(Theme.BG0);
+        dockH = dp(Dims.HOME_BAR_H);
+        int g = dp(Theme.GAP);
 
-        // sol yarı: harita
-        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
-        np.topMargin = dp(8);
-        np.bottomMargin = dp(8);
-        np.rightMargin = dp(8);
-        np.leftMargin = dp(16);
-        mapLp = np;
-        top.addView(buildMap(), np);
+        mapLp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
+        outer.addView(buildMap(), mapLp);
 
-        // sağ yarı: müzik + kısayollar
-        LinearLayout.LayoutParams rcp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
-        rcp.topMargin = dp(8);
-        rcp.bottomMargin = dp(8);
-        rcp.leftMargin = dp(8);
-        rcp.rightMargin = dp(16);
         rightCol = tiles.build();
-        top.addView(rightCol, rcp);
-        outer.addView(top, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        FrameLayout.LayoutParams rcp = new FrameLayout.LayoutParams(dp(Dims.RIGHT_COL_W), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.RIGHT | Gravity.TOP);
+        rcp.topMargin = g;
+        rcp.rightMargin = g;
+        rcp.bottomMargin = dockH + g + dp(12);
+        outer.addView(rightCol, rcp);
 
-        // alt: ince klima çubuğu
+        // alt: yüzen klima dock'u
         ov.panelBox = new LinearLayout(this);
         ov.panelBox.setOrientation(LinearLayout.VERTICAL);
-        ov.panelBox.addView(hvac.buildBar(), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(Dims.HOME_BAR_H)));
-        ov.panelH = dp(Dims.HOME_BAR_H);
-        outer.addView(ov.panelBox, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ov.panelH));
+        ov.panelBox.addView(hvac.buildBar(), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dockH));
+        ov.panelH = dockH;
+        FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dockH, Gravity.BOTTOM);
+        dlp.leftMargin = g;
+        dlp.rightMargin = g;
+        dlp.bottomMargin = dp(12);
+        outer.addView(ov.panelBox, dlp);
+        setCoverRight(1f);
 
         handler.postDelayed(ov.autoPlay, 10000);   // araç açılınca müzik kaldığı yerden çalar
         hvac.start();
@@ -166,6 +163,11 @@ public class MainActivity extends Activity {
             @Override
             public int coverBottom(View v) {
                 return mapCover(v);
+            }
+
+            @Override
+            public int coverRight(View v) {
+                return mapCoverRight(v);
             }
 
             @Override
@@ -241,7 +243,7 @@ public class MainActivity extends Activity {
 
     /** Haritanın alt kısmında başka bir pencerenin kapattığı yükseklik (klima çubuğu düzenin içinde: yok). */
     int mapCover(View v) {
-        return 0;
+        return dockH + dp(12);   // yüzen klima dock'u haritanın altını kapatıyor
     }
 
     @Override
@@ -402,17 +404,51 @@ public class MainActivity extends Activity {
     }
 
     private View rightCol;
-    private LinearLayout.LayoutParams mapLp;
+    private FrameLayout.LayoutParams mapLp;
+    private int dockH;
     boolean fullMap;
+    private android.animation.ValueAnimator fullAnim;
 
-    /** Tam ekran harita: sağ sütun gizlenir, harita bütün genişliği alır (Organic Maps'e geçilmez). */
+    /** Haritanın sağ sütun ve dock altında kalan kısmı: kamera merkezi ve düğmeler açık alana göre yerleşir. */
+    private void setCoverRight(float k) {
+        if (map != null) map.invalidate();       // değer her çizimde mapCoverRight'tan okunur
+    }
+
+    /**
+     * Sağ sütunun haritayı kapattığı genişlik, sütunun ekrandaki gerçek yerinden ölçülür
+     * (kayma animasyonu sırasında da doğru). Sütun henüz yerleşmediyse tasarım genişliği.
+     */
+    int mapCoverRight(View v) {
+        if (rightCol == null || rightCol.getVisibility() != View.VISIBLE) return 0;
+        int gap = dp(Theme.GAP);
+        if (rightCol.getWidth() == 0) return dp(Dims.RIGHT_COL_W) + 2 * gap;
+        float left = rightCol.getLeft() + rightCol.getTranslationX() - v.getLeft();
+        return Math.max(0, Math.round(v.getWidth() - left + gap));
+    }
+
+    /** Tam ekran harita: sağ sütun sağa kayarak gizlenir, harita bütün genişliği alır (Organic Maps'e geçilmez). */
     void setFullMap(boolean on) {
-        if (rightCol == null || mapLp == null || map == null) return;
+        if (rightCol == null || map == null) return;
         fullMap = on;
-        rightCol.setVisibility(on ? View.GONE : View.VISIBLE);
-        mapLp.rightMargin = on ? dp(16) : dp(8);
-        map.setLayoutParams(mapLp);
         map.setFull(on);
+        if (fullAnim != null) fullAnim.cancel();
+        final float from = rightCol.getVisibility() == View.VISIBLE ? 1f - rightCol.getTranslationX() / Math.max(1, rightCol.getWidth() + dp(Theme.GAP)) : 0f;
+        final float to = on ? 0f : 1f;
+        rightCol.setVisibility(View.VISIBLE);
+        fullAnim = android.animation.ValueAnimator.ofFloat(from, to);
+        fullAnim.setDuration(260);
+        fullAnim.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        fullAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(android.animation.ValueAnimator va) {
+                float k = (float) va.getAnimatedValue();
+                rightCol.setTranslationX((1f - k) * (rightCol.getWidth() + dp(Theme.GAP)));
+                rightCol.setAlpha(0.3f + 0.7f * k);
+                setCoverRight(k);
+                if (k == 0f && to == 0f) rightCol.setVisibility(View.GONE);
+            }
+        });
+        fullAnim.start();
     }
 
     @Override

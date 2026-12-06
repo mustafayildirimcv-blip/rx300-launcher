@@ -56,15 +56,9 @@ final class HomeClimateBar extends View {
         d = getResources().getDisplayMetrics().density;
         int w = getWidth(), h = getHeight();
         boolean run = on();
-        float m = 14 * d;
-        RectF br = new RectF(m, 4 * d, w - m, h - 10 * d);
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(0xE60C121A);
-        c.drawRoundRect(br, 24 * d, 24 * d, p);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(d);
-        p.setColor(0x1AFFFFFF);
-        c.drawRoundRect(br, 24 * d, 24 * d, p);
+        // Tasarım 2: yüzen cam dock (kenar boşluğunu yerleşim veriyor)
+        RectF br = new RectF(0, 0, w, h - 4 * d);
+        Theme.glass(c, p, br, Theme.R_PILL * d, d, false);
         p.setStyle(Paint.Style.FILL);
         float y0 = br.top + 12 * d, y1 = br.bottom - 12 * d, x = br.left + 12 * d, ch = y1 - y0;
         // KAPAT

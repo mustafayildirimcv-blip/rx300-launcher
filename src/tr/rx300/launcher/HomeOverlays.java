@@ -56,13 +56,13 @@ final class HomeOverlays {
         }
         StateListDrawable s = new StateListDrawable();
         GradientDrawable dn = new GradientDrawable();
-        dn.setColor(0xF0243042);
+        dn.setColor(Theme.GLASS_PRESSED);
         dn.setCornerRadius(a.dp(28));
         dn.setStroke(Math.max(1, a.dp(1)), 0x40FFFFFF);
         GradientDrawable nm = new GradientDrawable();
-        nm.setColor(0xE0161B24);
+        nm.setColor(Theme.GLASS);
         nm.setCornerRadius(a.dp(28));
-        nm.setStroke(Math.max(1, a.dp(1)), 0x40FFFFFF);
+        nm.setStroke(Math.max(1, a.dp(1)), Theme.STROKE);
         s.addState(new int[]{android.R.attr.state_pressed}, dn);
         s.addState(new int[]{}, nm);
         t.setBackground(s);
