@@ -30,6 +30,10 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
     private final MainActivity a;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF bPrev = new RectF(), bPlay = new RectF(), bNext = new RectF(), info = new RectF();
+    private final RectF tmp = new RectF(), cov = new RectF();
+    private final Path tmpPath = new Path();
+    private Shader cardSh;
+    private int cardH = -1;
     private int down = -1;
     private MediaSessionManager msm;
     private MediaController ctl;
@@ -242,16 +246,22 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
     protected void onDraw(Canvas c) {
         d = getResources().getDisplayMetrics().density;
         int w = getWidth(), h = getHeight();
-        RectF card = new RectF(0, 0, w, h);
-        p.setShader(new LinearGradient(0, 0, 0, h, 0xFF26204A, 0xFF121722, Shader.TileMode.CLAMP));
-        c.drawRoundRect(card, 22 * d, 22 * d, p);
+        if (cardSh == null || cardH != h) {          // boyut değişmedikçe aynı gölgelendirici (her saniyelik çizimde yeni nesne yok)
+            cardH = h;
+            cardSh = new LinearGradient(0, 0, 0, h, 0xFF26204A, 0xFF121722, Shader.TileMode.CLAMP);
+        }
+        tmp.set(0, 0, w, h);
+        p.setShader(cardSh);
+        c.drawRoundRect(tmp, 22 * d, 22 * d, p);
         p.setShader(null);
         float pad = 22 * d, cs = Math.min(h * 0.46f, 130 * d);
-        RectF cov = new RectF(pad, pad, pad + cs, pad + cs);
+        RectF cov = this.cov;
+        cov.set(pad, pad, pad + cs, pad + cs);
         info.set(0, 0, w, cov.bottom + 10 * d);
         if (art != null) {
             c.save();
-            Path clip = new Path();
+            Path clip = tmpPath;
+            clip.rewind();
             clip.addRoundRect(cov, 16 * d, 16 * d, Path.Direction.CW);
             c.clipPath(clip);
             c.drawBitmap(art, null, cov, p);
@@ -285,12 +295,14 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         // ilerleme
         float py = cov.bottom + 22 * d;
         p.setColor(0x28FFFFFF);
-        c.drawRoundRect(new RectF(pad, py, w - pad, py + 4 * d), 2 * d, 2 * d, p);
+        tmp.set(pad, py, w - pad, py + 4 * d);
+        c.drawRoundRect(tmp, 2 * d, 2 * d, p);
         if (dur > 0) {
             long now = playing ? pos + (android.os.SystemClock.elapsedRealtime() - posAt) : pos;
             float f = Math.max(0, Math.min(1, now / (float) dur));
             p.setColor(0xFF96AAFF);
-            c.drawRoundRect(new RectF(pad, py, pad + (w - 2 * pad) * f, py + 4 * d), 2 * d, 2 * d, p);
+            tmp.set(pad, py, pad + (w - 2 * pad) * f, py + 4 * d);
+            c.drawRoundRect(tmp, 2 * d, 2 * d, p);
         }
         // tuşlar
         float by = (py + h) / 2 + 4 * d, r = Math.min(34 * d, (h - py) * 0.36f);
@@ -313,7 +325,8 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
             c.drawRect(cx - s * 0.85f, by - s, cx - s * 0.3f, by + s, p);
             c.drawRect(cx + s * 0.3f, by - s, cx + s * 0.85f, by + s, p);
         } else {
-            Path t = new Path();
+            Path t = tmpPath;
+            t.rewind();
             t.moveTo(cx - s * 0.6f, by - s);
             t.lineTo(cx + s, by);
             t.lineTo(cx - s * 0.6f, by + s);
@@ -329,7 +342,8 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         p.setColor(0xFFEBEEF5);
         for (int i = 0; i < 2; i++) {
             float ox = x + dir * (i == 0 ? -s * 0.5f : s * 0.5f);
-            Path t = new Path();
+            Path t = tmpPath;
+            t.rewind();
             t.moveTo(ox + dir * s * 0.5f, y);
             t.lineTo(ox - dir * s * 0.5f, y - s);
             t.lineTo(ox - dir * s * 0.5f, y + s);

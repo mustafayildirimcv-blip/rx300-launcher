@@ -48,11 +48,41 @@ final class MusicArt {
         return 0xFF000000 | (Math.round((r + m) * 255) << 16) | (Math.round((g + m) * 255) << 8) | Math.round((b + m) * 255);
     }
 
+    /** Değişmeyen katman (zemin, yazılar, düğmeler): yalnız şarkı/durum/basılı düğme değişince yeniden çizilir. */
+    private android.graphics.Bitmap layer;
+    private String layerKey;
+    private static final java.util.Locale TR = new java.util.Locale("tr", "TR");
+
     /**
      * @param state 0 çalmıyor, 1 çalıyor, 2 Bluetooth bağlı değil
      * @param t     animasyon zamanı (ms)
      */
     void draw(Canvas c, float w, float h, String title, String artist, int state, long t, android.graphics.Bitmap art) {
+        int iw = Math.round(w), ih = Math.round(h);
+        if (iw <= 0 || ih <= 0) return;
+        String key = iw + "x" + ih + "|" + title + "|" + artist + "|" + state + "|" + down + "|" + System.identityHashCode(art);
+        if (layer == null || layer.getWidth() != iw || layer.getHeight() != ih) {
+            release();
+            layer = android.graphics.Bitmap.createBitmap(iw, ih, android.graphics.Bitmap.Config.ARGB_8888);
+        }
+        if (!key.equals(layerKey)) {
+            layerKey = key;
+            paint(new Canvas(layer), w, h, title, artist, state, t, art, true);
+        }
+        // her karede: hazır katman + yalnız hareketli parçalar (kapak dalgaları, eşitleyici)
+        c.drawBitmap(layer, 0, 0, null);
+        paint(c, w, h, title, artist, state, t, art, false);
+    }
+
+    /** Sayfa kapanınca katmanı bırak (~3,4 MB). */
+    void release() {
+        if (layer != null) layer.recycle();
+        layer = null;
+        layerKey = null;
+    }
+
+    private void paint(Canvas c, float w, float h, String title, String artist, int state, long t, android.graphics.Bitmap art, boolean stat) {
+        boolean dyn = !stat;
         float k = Math.min(w / 1280f, h / 720f);
         boolean has = title != null && !title.isEmpty();
         String ti = has ? title : state == 2 ? "Telefon bağlı değil" : "Şarkı bilgisi yok";
@@ -73,6 +103,7 @@ final class MusicArt {
             bg2 = new RadialGradient(1120 * k, 700 * k, 560 * k, (c3 & 0x00FFFFFF) | 0x77000000, c3 & 0x00FFFFFF, Shader.TileMode.CLAMP);
             coverSh = new LinearGradient(cx0, cy0, cx0 + cs, cy0 + cs, c1, c2, Shader.TileMode.CLAMP);
         }
+        if (stat) {
         // arka plan: koyu zemin + şarkı renginde iki yumuşak hale
         c.drawColor(0xFF07090D);
         p.setShader(bg1);
@@ -105,6 +136,9 @@ final class MusicArt {
         p.setShader(coverSh);
         c.drawRoundRect(r, 32 * k, 32 * k, p);
         p.setShader(null);
+        }
+        r.set(cx0, cy0, cx0 + cs, cy0 + cs);
+        if (dyn && art == null) {
         c.save();
         clip.reset();
         clip.addRoundRect(r, 32 * k, 32 * k, Path.Direction.CW);
@@ -126,13 +160,18 @@ final class MusicArt {
         }
         p.setStyle(Paint.Style.FILL);
         c.restore();
-        String ini = (ar.isEmpty() ? ti : ar).substring(0, 1).toUpperCase(new java.util.Locale("tr", "TR"));
+        }
+        String ini = (ar.isEmpty() ? ti : ar).substring(0, 1).toUpperCase(TR);
         if (art != null) {
+            if (stat) {
+            clip.reset();
+            clip.addRoundRect(r, 32 * k, 32 * k, Path.Direction.CW);
             c.save();
             c.clipPath(clip);
             c.drawBitmap(art, null, r, p);
             c.restore();
-        } else {
+            }
+        } else if (dyn) {
             p.setTextAlign(Paint.Align.CENTER);
             p.setTypeface(bold);
             p.setTextSize(170 * k);
@@ -148,11 +187,11 @@ final class MusicArt {
         p.setLetterSpacing(0.16f);
         p.setColor(state == 1 ? lighten(c1) : 0xFF9CA3AF);
         String lab = state == 1 ? "BLUETOOTH · ÇALIYOR" : state == 2 ? "BLUETOOTH" : "BLUETOOTH · DURAKLATILDI";
-        c.drawText(lab, x0, 214 * k, p);
+        if (stat) c.drawText(lab, x0, 214 * k, p);
         float eqx = x0 + p.measureText(lab) + 16 * k;
         p.setLetterSpacing(0);
         // eşitleyici çubukları
-        if (state == 1) {
+        if (dyn && state == 1) {
             for (int i = 0; i < 4; i++) {
                 float bh = (6 + 14 * (float) Math.abs(Math.sin(t / 180.0 + i * 1.3))) * k;
                 r.set(eqx + i * 9 * k, 212 * k - bh, eqx + 5 * k + i * 9 * k, 212 * k);
@@ -160,6 +199,7 @@ final class MusicArt {
                 c.drawRoundRect(r, 2 * k, 2 * k, p);
             }
         }
+        if (!stat) return;
         p.setTypeface(bold);
         float ts = 54 * k;
         p.setTextSize(ts);

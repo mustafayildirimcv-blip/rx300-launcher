@@ -3,7 +3,6 @@ package tr.rx300.launcher;
 import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
@@ -21,8 +20,7 @@ import java.util.List;
 
 public class AppsActivity extends Activity {
 
-    private List<ResolveInfo> apps;
-    private PackageManager pm;
+    private List<Apps.App> apps;
 
     int dp(float v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
@@ -34,7 +32,6 @@ public class AppsActivity extends Activity {
         Ui.apply(this);   // ekran boyutuna göre ölçek (tasarım 1280×720)
         getWindow().setStatusBarColor(MainActivity.BG);
         getWindow().setNavigationBarColor(MainActivity.BG);
-        pm = getPackageManager();
         apps = Apps.load(this);
 
         LinearLayout root = new LinearLayout(this);
@@ -69,7 +66,7 @@ public class AppsActivity extends Activity {
             public long getItemId(int p) { return p; }
             public View getView(int p, View cv, ViewGroup parent) {
                 TextView t = cv instanceof TextView ? (TextView) cv : newItem();
-                t.setText(p == 0 ? "GPS durumu" : p == 1 ? "Performans" : apps.get(p - 2).loadLabel(pm));
+                t.setText(p == 0 ? "GPS durumu" : p == 1 ? "Performans" : apps.get(p - 2).label);
                 return t;
             }
         });
@@ -81,7 +78,7 @@ public class AppsActivity extends Activity {
                     finish();
                     return;
                 }
-                ResolveInfo r = apps.get(p - 2);
+                ResolveInfo r = apps.get(p - 2).info;
                 Intent i = new Intent(Intent.ACTION_MAIN);
                 i.addCategory(Intent.CATEGORY_LAUNCHER);
                 i.setComponent(new ComponentName(r.activityInfo.packageName, r.activityInfo.name));

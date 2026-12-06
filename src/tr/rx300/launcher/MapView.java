@@ -144,34 +144,39 @@ final class MapView extends View {
                     }
                 });
                 if (fuel) return;
-                // park yerleri harita göründükten sonra
-                t0 = Perf.now();
-                Object[][] all0 = new Object[0][];
-                try {
-                    ParkActivity.ensureData(getContext());
-                    all0 = ParkData.all();
-                } catch (Throwable t) {
-                    android.util.Log.e("RX", "park verisi", t);
-                }
-                final Object[][] all = all0;
-                final double[] px = new double[all.length], py = new double[all.length];
-                for (int i = 0; i < all.length; i++) {
-                    try {
-                        px[i] = MapData.mx((Double) all[i][5]);
-                        py[i] = MapData.my((Double) all[i][4]);
-                    } catch (Throwable ignored) {
-                        RxLog.w(ignored);
-                    }
-                }
-                Perf.mark("park verisi", t0);
-                ui.post(new Runnable() {
+                // park yerleri: ortak arka plan havuzunda (karo çizen iş parçacığını bekletmesin; harita hemen gelir)
+                Bg.run(new Runnable() {
                     @Override
                     public void run() {
-                        if (fuel) return;          // benzin haritası: kendi iğneleri var
-                        pinRows = all;
-                        pinX = px;
-                        pinY = py;
-                        invalidate();
+                        long t1 = Perf.now();
+                        Object[][] all0 = new Object[0][];
+                        try {
+                            ParkActivity.ensureData(getContext());
+                            all0 = ParkData.all();
+                        } catch (Throwable t) {
+                            android.util.Log.e("RX", "park verisi", t);
+                        }
+                        final Object[][] all = all0;
+                        final double[] px = new double[all.length], py = new double[all.length];
+                        for (int i = 0; i < all.length; i++) {
+                            try {
+                                px[i] = MapData.mx((Double) all[i][5]);
+                                py[i] = MapData.my((Double) all[i][4]);
+                            } catch (Throwable ignored) {
+                                RxLog.w(ignored);
+                            }
+                        }
+                        Perf.mark("park verisi", t1);
+                        ui.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (fuel) return;          // benzin haritası: kendi iğneleri var
+                                pinRows = all;
+                                pinX = px;
+                                pinY = py;
+                                invalidate();
+                            }
+                        });
                     }
                 });
             }

@@ -84,6 +84,12 @@ public class MusicActivity extends Activity {
         bt.release();
     }
 
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        art.release();
+    }
+
     private boolean touch(MotionEvent e) {
         float x = e.getX(), y = e.getY();
         switch (e.getActionMasked()) {
