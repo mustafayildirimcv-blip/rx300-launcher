@@ -55,9 +55,11 @@ final class MapDataTest {
         MapData.Tile low = md.get(10, tx >> 4, ty >> 4);
         Check.ok("harita: düşük ayrıntı karosu dolu", low.cls.length > 20);
         Check.eq("harita: bölge dışı karo boş", md.get(14, 1, 1).cls.length, 0);
-        // Oberschleißheim çevresi kapsanıyor mu (50 km yarıçap)
+        // kuzey çevresi kapsanıyor mu (50 km yarıçap)
         Check.ok("harita: kuzey (Freising yönü) kapsanıyor",
                 md.get(14, (int) (MapData.mx(11.56) * 16384), (int) (MapData.my(48.25) * 16384)).cls.length > 10);
         Check.ok("güneş+harita: oto yakınlaşma şehir içi 16", MapData.autoZoom(20) == 16f && MapData.autoZoom(120) == 14f);
+        md.close();
+        Check.eq("harita: kapatıldıktan sonra karo boş döner (hata vermez)", md.get(14, tx + 1, ty + 1).cls.length, 0);
     }
 }

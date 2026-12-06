@@ -267,7 +267,7 @@ public class MainActivity extends Activity {
         Drive.get(this).add(gps);
         Drive.askLocation(this);
         Drive dr = Drive.get(this);
-        if (dr.loc != null) map.setLocation(dr.loc);
+        if (dr.loc != null && map != null) map.setLocation(dr.loc);
         if (music != null) music.start();
         if (dr.loc != null) tiles.refreshNow(dr.loc);
     }
@@ -301,6 +301,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        handler.removeCallbacksAndMessages(null);   // bekleyen gecikmeli işler eski ekranı tutmasın
         hvac.stop();
         btSay.stop();
         Drive.get(this).remove(alerts.driveL);

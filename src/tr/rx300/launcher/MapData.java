@@ -77,6 +77,17 @@ final class MapData {
         }
     }
 
+    private boolean decodeWarned;
+
+    /** Dosyayı kapat (görünüm ayrılınca; sonra get() boş karo döner). */
+    synchronized void close() {
+        try {
+            f.close();
+        } catch (Throwable ignored) {
+        }
+        cache.clear();
+    }
+
     int tileCount() {
         return idx.size();
     }
@@ -101,7 +112,11 @@ final class MapData {
                 t.z = z;
                 t.x = x;
                 t.y = y;
-            } catch (Throwable ignored) {
+            } catch (Throwable err) {
+                if (!decodeWarned) {          // bozuk karo: bir kez kayda yaz, boş karo göster
+                    decodeWarned = true;
+                    System.err.println("RX harita karosu okunamadı " + z + "/" + x + "/" + y + ": " + err);   // masaüstü testlerinde de derlensin
+                }
                 t = EMPTY;
             }
         }

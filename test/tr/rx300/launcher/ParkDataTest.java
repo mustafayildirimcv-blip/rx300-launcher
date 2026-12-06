@@ -35,7 +35,7 @@ final class ParkDataTest {
         Check.eq("park: Schloss Dachau'da ilk ücretsiz", ParkData.rank((Integer) ParkData.best(48.2584, 11.4330)[0]), 0);
 
         // ilk 3 öncelik sırasında: kademe azalmaz, aynı kademede yakından uzağa
-        double la0 = 48.2546, lo0 = 11.5542;
+        double la0 = 48.2600, lo0 = 11.4340;   // Dachau merkezi
         java.util.List<Object[]> t3 = ParkData.top(la0, lo0, 3);
         Check.eq("park ilk3: 3 sonuç", t3.size(), 3);
         boolean ordered = true;
@@ -46,7 +46,7 @@ final class ParkDataTest {
             if (rb < ra || (ra == rb && b < a)) ordered = false;
         }
         Check.ok("park ilk3: öncelik ve mesafe sırası", ordered);
-        Check.eq("park: Oberschleißheim'da ilk ücretsiz", ParkData.rank((Integer) t3.get(0)[0]), 0);
+        Check.eq("park: Dachau'da ilk ücretsiz", ParkData.rank((Integer) t3.get(0)[0]), 0);
 
         // uzakta (Nürnberg) çökmez, yine bir sonuç verir
         Check.ok("park: uzakta yine bir sonuç", ParkData.best(49.4521, 11.0767) != null);

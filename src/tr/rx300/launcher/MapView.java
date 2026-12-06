@@ -94,7 +94,7 @@ final class MapView extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint bmp = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Rect src = new Rect();
-    private final RectF dst = new RectF();
+    private final RectF dst = new RectF(), half = new RectF();
     private final Path arrow = new Path();
     private final RectF btnPlus = new RectF(), btnMinus = new RectF(), btnCenter = new RectF(), btnFull = new RectF();
     private final GestureDetector gd;
@@ -340,8 +340,18 @@ final class MapView extends View {
 
     // ---------------- hareket
 
+    private final java.text.SimpleDateFormat etaFmt = new java.text.SimpleDateFormat("HH:mm", Locale.GERMANY);
+    private final java.util.Date etaDate = new java.util.Date();
+    private float wsZoom = Float.NaN;
+    private double wsVal;
+
+    /** Dünya genişliği (piksel); yakınlık değişmedikçe yeniden hesaplanmaz (her iğne/nokta için Math.pow yok). */
     private double worldPx() {
-        return MapRender.TS * d * Math.pow(2, zoom);
+        if (zoom != wsZoom) {
+            wsZoom = zoom;
+            wsVal = MapRender.TS * d * Math.pow(2, zoom);
+        }
+        return wsVal;
     }
 
     /** Konum işaretinin ekrandaki yeri: görünen alanın (klima panelinin üstü) ortası. */
@@ -513,7 +523,8 @@ final class MapView extends View {
                         Bitmap cb = tiles.get(MapData.key(z + 1, tx * 2 + (q & 1), ty * 2 + (q >> 1)));
                         if (cb == null) continue;
                         float hx = x + (q & 1) * ts / 2, hy = y + (q >> 1) * ts / 2;
-                        c.drawBitmap(cb, null, new RectF(hx, hy, hx + ts / 2, hy + ts / 2), bmp);
+                        half.set(hx, hy, hx + ts / 2, hy + ts / 2);
+                        c.drawBitmap(cb, null, half, bmp);
                     }
                 }
             }
@@ -572,6 +583,7 @@ final class MapView extends View {
                     @Override
                     public void run() {
                         pending.remove(k);
+                        if (!isAttachedToWindow()) return;   // görünüm kapandıysa karoyu tutma
                         if (b != null && s == style) tiles.put(k, b);
                         invalidate();
                     }
@@ -749,7 +761,8 @@ final class MapView extends View {
         }
         // alt çubuk
         double remS = ns != null ? ns.remainingS() : route.timeS, remM = ns != null ? ns.remainingM() : route.length;
-        String eta = new java.text.SimpleDateFormat("HH:mm", Locale.GERMANY).format(new java.util.Date(System.currentTimeMillis() + (long) (remS * 1000)));
+        etaDate.setTime(System.currentTimeMillis() + (long) (remS * 1000));
+        String eta = etaFmt.format(etaDate);
         String dur = remS >= 3600 ? (long) (remS / 3600) + " sa " + Math.round((remS % 3600) / 60) + " dk" : Math.max(1, Math.round(remS / 60)) + " dk";
         float bw = Math.min(460, w - 120), bh = 66, bl = (w - bw) / 2, bt = vis - bh - 14;
         p.setColor(0x40000000);
@@ -1029,6 +1042,13 @@ final class MapView extends View {
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        final MapData md = data;
+        if (md != null) bg.post(new Runnable() {     // sıradaki çizimler bittikten sonra dosyayı kapat
+            @Override
+            public void run() {
+                md.close();
+            }
+        });
         thread.quitSafely();
         release();                         // benzin sayfası kapanınca karolar hemen bırakılsın
     }

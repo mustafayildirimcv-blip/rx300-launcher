@@ -1,5 +1,5 @@
 # RX300 Launcher – Yapılacaklar
-Son güncelleme: 6 Aralık 2026 · Güncel sürüm: v137 · Sonraki sürüm numarası: en az 138
+Son güncelleme: 6 Aralık 2026 · Güncel sürüm: v138 · Sonraki sürüm numarası: en az 139
 
 Ayrıntılı geçmiş `git log`'da. Bu dosya yalnız bugünkü durumu ve açık işleri tutar.
 
