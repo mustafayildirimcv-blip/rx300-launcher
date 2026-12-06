@@ -26,7 +26,7 @@ import java.util.Locale;
 
 /**
  * Park yerleri: bulunduğun yere göre en yakından uzağa (P+R, ücretsiz süreli mağaza otoparkı, ücretli otopark).
- * Bir satıra dokununca Organic Maps oraya rota başlatır (Nereye? ile aynı yol: MainActivity "nav_ll").
+ * Bir satıra dokununca ana ekran navigasyonu oraya rota başlatır (Nereye? ile aynı yol: MainActivity "nav_ll").
  */
 public class ParkActivity extends Activity {
     private static final int BG = 0xFF0A0C10, CARD = 0xFF161B24, LINE = 0xFF2A313D, TXT = 0xFFF2F5FA, DIM = 0xFF8A93A3;
@@ -268,7 +268,7 @@ public class ParkActivity extends Activity {
                 return Double.compare(dist(la, lo, (Double) x[4], (Double) x[5]), dist(la, lo, (Double) y[4], (Double) y[5]));
             }
         });
-        status.setText((gps ? "Bulunduğun yere göre" : "GPS yok — Münih merkezine göre") + " · " + rows.size() + " yer · dokun: Organic Maps rota başlatır");
+        status.setText((gps ? "Bulunduğun yere göre" : "GPS yok — Münih merkezine göre") + " · " + rows.size() + " yer · dokun: rota başlar");
         list.removeAllViews();
         int n = 0;
         for (Object[] r : rows) {
@@ -308,7 +308,8 @@ public class ParkActivity extends Activity {
         t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         tx.addView(t);
         TextView a = new TextView(this);
-        a.setText(r[3] + "  ·  " + r[2]);
+        String adr = (String) r[2];
+        a.setText(adr == null || adr.isEmpty() ? (String) r[3] : r[3] + "  ·  " + adr);
         a.setTextColor(DIM);
         a.setTextSize(16);
         a.setSingleLine(true);
