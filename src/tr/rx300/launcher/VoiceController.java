@@ -145,9 +145,15 @@ final class VoiceController {
         }
     };
 
+    /**
+     * Uyandırma kelimesiyle sürekli dinleme. Kapalı (v133, kullanıcı isteği): mikrofon yalnız
+     * direksiyondaki ses tuşuyla ya da ekrandaki mikrofonla açılır. Kod duruyor; açmak için true.
+     */
+    static final boolean WAKE_ENABLED = false;
+
     /** Arka planda "Kaptan" dinlemeyi başlatır. false: kapalı ya da mümkün değil. */
     boolean startWake() {
-        if (!a.prefs.getBoolean("wake", true)) return false;
+        if (!WAKE_ENABLED || !a.prefs.getBoolean("wake", true)) return false;
         if (a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) return false;
         final OfflineVoice ov = OfflineVoice.get(a);
         if (!ov.available()) return false;

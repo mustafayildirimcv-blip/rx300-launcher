@@ -5,7 +5,7 @@
 ## Özellikler
 - Ana ekran: solda çevrimdışı vektör harita ve ana ekranda navigasyon, sağda Bluetooth müzik ve 6 büyük kısayol, altta ince klima çubuğu
 - Klima sayfası (CAN üzerinden, hava akışı animasyonlu), gösterge sayfası (Optitron kadran, hız limitleri), benzin sayfası, GPS durumu
-- Çevrimdışı Türkçe sesli komut (Vosk) ve "Kaptan" ile uyanma (Lexus küçük Türkçe modelin sözlüğünde yok), "Nereye?" çevrimdışı adres araması
+- Çevrimdışı Türkçe sesli komut (Vosk) (direksiyondaki ses tuşu ya da ekrandaki mikrofonla; sürekli dinleme kapalı), "Nereye?" çevrimdışı adres araması
 - Çizilmiş harita karoları için disk önbelleği, süre ölçümleri (`adb logcat -s RXPERF`)
 
 ## Derleme

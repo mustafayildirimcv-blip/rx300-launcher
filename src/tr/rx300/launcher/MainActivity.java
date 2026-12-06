@@ -77,6 +77,7 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(OemConsole.BG);
         getWindow().setNavigationBarColor(OemConsole.BG);
         prefs = getSharedPreferences("rx", MODE_PRIVATE);
+        if (getExternalFilesDir(null) == null) waitStorage(0);
         try {
             // sistem karanlık modu hiçbir zaman
             UiModeManager um = (UiModeManager) getSystemService(UI_MODE_SERVICE);
@@ -293,6 +294,24 @@ public class MainActivity extends Activity {
         super.onPause();
         Drive.get(this).remove(gps);
         if (music != null) music.stop();
+    }
+
+    /**
+     * Depolama (/sdcard) henüz bağlı değil: ör. fabrika ayarı kaydından ya da yavaş açılıştan hemen
+     * sonra. Veri dosyaları orada; bağlanınca ekranı baştan kur (2 sn arayla, en çok 3 dk).
+     */
+    private void waitStorage(final int tries) {
+        android.util.Log.i("RX", "depolama hazır değil, bekleniyor (" + tries + ")");
+        handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (isFinishing() || isDestroyed()) return;
+                if (getExternalFilesDir(null) != null) {
+                    android.util.Log.i("RX", "depolama bağlandı: ana ekran yeniden kuruluyor");
+                    recreate();
+                } else if (tries < 90) waitStorage(tries + 1);
+            }
+        }, 2000);
     }
 
     @Override
