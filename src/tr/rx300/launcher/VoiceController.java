@@ -137,55 +137,6 @@ final class VoiceController {
         if (ttsOk) tts.speak(text, queue ? android.speech.tts.TextToSpeech.QUEUE_ADD : android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, id);
     }
 
-    // ---------------------------------------------------------------- "Kaptan" ile uyanma
-    private final Runnable resumeWake = new Runnable() {
-        @Override
-        public void run() {
-            OfflineVoice.get(a).resumeWake();
-        }
-    };
-
-    /**
-     * Uyandırma kelimesiyle sürekli dinleme. Kapalı (v133, kullanıcı isteği): mikrofon yalnız
-     * direksiyondaki ses tuşuyla ya da ekrandaki mikrofonla açılır. Kod duruyor; açmak için true.
-     */
-    static final boolean WAKE_ENABLED = false;
-
-    /** Arka planda "Kaptan" dinlemeyi başlatır. false: kapalı ya da mümkün değil. */
-    boolean startWake() {
-        if (!WAKE_ENABLED || !a.prefs.getBoolean("wake", true)) return false;
-        if (a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) return false;
-        final OfflineVoice ov = OfflineVoice.get(a);
-        if (!ov.available()) return false;
-        MicOverlay.wakeOn = true;
-        ov.startWake(new OfflineVoice.WakeCb() {
-            @Override
-            public void onWake() {
-                try {
-                    if (tone == null) tone = new android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 85);
-                    tone.startTone(android.media.ToneGenerator.TONE_PROP_PROMPT, 120);
-                } catch (Throwable t) {
-                    RxLog.w(t);
-                }
-                listen();
-            }
-
-            @Override
-            public void onUnavailable(String why) {
-                MicOverlay.wakeOn = false;
-                android.util.Log.w("RXSES", why);
-                Toast.makeText(a, why + ". Direksiyondaki tuş çalışmaya devam eder.", Toast.LENGTH_LONG).show();
-            }
-        });
-        return true;
-    }
-
-    /** Komut bitince (cevap söylendikten sonra) yeniden "Kaptan" dinle. */
-    private void resumeWakeLater(long ms) {
-        a.handler.removeCallbacks(resumeWake);
-        a.handler.postDelayed(resumeWake, ms);
-    }
-
     /** Direksiyondaki sesli komut tuşu: ünite 89 kodlu tuş yayını gönderiyor. */
     static final int WHEEL_VOICE_KEY = 89;
     private long lastWheel;
@@ -312,7 +263,6 @@ final class VoiceController {
     private void unduckLater() {
         a.handler.removeCallbacks(unduck);
         a.handler.postDelayed(unduck, 5000);
-        resumeWakeLater(3500);
     }
 
     void listen() {
@@ -321,8 +271,6 @@ final class VoiceController {
             return;
         }
         if (mic == null) mic = new MicOverlay(a);
-        a.handler.removeCallbacks(resumeWake);
-        OfflineVoice.get(a).stopWake();   // mikrofonu komut dinlemesine bırak
         radioDuck(true);
         final OfflineVoice ov = OfflineVoice.get(a);
         if (ov.available()) {
@@ -545,11 +493,11 @@ final class VoiceController {
                 return;
             case DEFOG:
                 say("Buğu giderici");
-                a.hvac.runMode(ClimateMacro.DEFOG, a.oem.defogView());
+                a.hvac.runMode(ClimateMacro.DEFOG);
                 return;
             case DEFROST:
                 say("Buz çözücü");
-                a.hvac.runMode(ClimateMacro.DEFROST, a.oem.defrostView());
+                a.hvac.runMode(ClimateMacro.DEFROST);
                 return;
             case CLIMATE_OFF:
                 say("Klima kapanıyor");
@@ -570,14 +518,14 @@ final class VoiceController {
                 a.handler.postDelayed(new Runnable() {
                     @Override
                     public void run() {
-                        if (a.oem != null) a.oem.modeTo(0);
+                        if (a.ctl != null) a.ctl.modeTo(0);
                     }
                 }, pw ? 0 : 1500);
                 // fan: 2. kademe (yön ayarı bittikten sonra, komutlar çakışmasın)
                 a.handler.postDelayed(new Runnable() {
                     @Override
                     public void run() {
-                        if (a.oem != null) a.oem.fanTo(2);
+                        if (a.ctl != null) a.ctl.fanTo(2);
                     }
                 }, pw ? 2500 : 4000);
                 return;
@@ -611,35 +559,35 @@ final class VoiceController {
         switch (c.kind) {
             case TEMP_SET: {
                 float t = Math.max(16, Math.min(32, c.value));
-                a.oem.tempTo(true, t);
-                a.oem.tempTo(false, t);
+                a.ctl.tempTo(true, t);
+                a.ctl.tempTo(false, t);
                 say(deg(t));
                 break;
             }
             case TEMP_UP: {
                 float t = Math.min(32, curL + 2);
-                a.oem.tempTo(true, t);
-                a.oem.tempTo(false, Math.min(32, curR + 2));
+                a.ctl.tempTo(true, t);
+                a.ctl.tempTo(false, Math.min(32, curR + 2));
                 say("Isıtıyorum, " + deg(t));
                 break;
             }
             case TEMP_DOWN: {
                 float t = Math.max(16, curL - 2);
-                a.oem.tempTo(true, t);
-                a.oem.tempTo(false, Math.max(16, curR - 2));
+                a.ctl.tempTo(true, t);
+                a.ctl.tempTo(false, Math.max(16, curR - 2));
                 say("Serinletiyorum, " + deg(t));
                 break;
             }
             case FAN_SET:
-                a.oem.fanTo((int) c.value);
+                a.ctl.fanTo((int) c.value);
                 say("Fan " + (int) c.value);
                 break;
             case FAN_UP:
-                a.oem.fanTo(Math.min(5, st.fan + 1));
+                a.ctl.fanTo(Math.min(5, st.fan + 1));
                 say("Fan " + Math.min(5, st.fan + 1));
                 break;
             case FAN_DOWN:
-                a.oem.fanTo(Math.max(1, st.fan - 1));
+                a.ctl.fanTo(Math.max(1, st.fan - 1));
                 say("Fan " + Math.max(1, st.fan - 1));
                 break;
             case RECIRC_ON:

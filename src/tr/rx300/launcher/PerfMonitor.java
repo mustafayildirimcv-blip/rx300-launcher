@@ -37,6 +37,11 @@ final class PerfMonitor {
     static final class Frames {
         long frames, jank, slow, frozen;   // >16,7 ms, >33 ms, >700 ms
         long totalNs, worstNs;
+        /**
+         * Takılan karelerde zamanın nereye gittiği (toplam ns): 0 bekleme (ana iş parçacığı başka işle meşgul),
+         * 1 dokunma+animasyon, 2 ölçü/yerleşim, 3 çizim kaydı, 4 eşitleme (bitmap yükleme), 5 GPU komutları+takas.
+         */
+        final long[] phaseNs = new long[6];
     }
 
     final java.util.LinkedHashMap<String, Frames> frames = new java.util.LinkedHashMap<>();
@@ -125,7 +130,16 @@ final class PerfMonitor {
                         f.frames += 1 + dropped;
                         f.totalNs += ns;
                         if (ns > f.worstNs) f.worstNs = ns;
-                        if (ns > 16_700_000L) f.jank++;
+                        if (ns > 16_700_000L) {
+                            f.jank++;
+                            long[] ph = f.phaseNs;
+                            ph[0] += m.getMetric(FrameMetrics.UNKNOWN_DELAY_DURATION);
+                            ph[1] += m.getMetric(FrameMetrics.INPUT_HANDLING_DURATION) + m.getMetric(FrameMetrics.ANIMATION_DURATION);
+                            ph[2] += m.getMetric(FrameMetrics.LAYOUT_MEASURE_DURATION);
+                            ph[3] += m.getMetric(FrameMetrics.DRAW_DURATION);
+                            ph[4] += m.getMetric(FrameMetrics.SYNC_DURATION);
+                            ph[5] += m.getMetric(FrameMetrics.COMMAND_ISSUE_DURATION) + m.getMetric(FrameMetrics.SWAP_BUFFERS_DURATION);
+                        }
                         if (ns > 33_400_000L) f.slow++;
                         if (ns > 700_000_000L) f.frozen++;
                     }

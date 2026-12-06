@@ -1,8 +1,5 @@
 package tr.rx300.launcher;
 
-import android.app.AlertDialog;
-import android.content.DialogInterface;
-
 /** MainActivity'den ayrıldı (davranış aynı). */
 final class DriveAlerts {
     final MainActivity a;
@@ -11,19 +8,15 @@ final class DriveAlerts {
         this.a = a;
     }
 
-    // ---------------------------------------------------------------- yol, hız sınırı, radar
+    // ---------------------------------------------------------------- radar
     private double lastCamWarned = -1;
     private int camStage;
     android.media.ToneGenerator tone;
 
-    private boolean radarOn() {
-        return a.prefs.getBoolean("radar", false);
-    }
-
     final Drive.Listener driveL = new Drive.Listener() {
         @Override
         public void onDrive(Drive d) {
-            showRoad(d.road, (int) Math.round(d.kmh));
+            radar(d.road);
             tunnelMode(d);
         }
     };
@@ -62,19 +55,10 @@ final class DriveAlerts {
         }
     }
 
-    private void showRoad(RoadIndex.Result r, int kmh) {
-        if (a.oem == null || a.oem.badge == null) return;
-        if (r == null) {
-            a.oem.badge.set(-1, false, false, kmh);
-            a.oem.roadInfo.set("", "", OemConsole.DIM);
-            return;
-        }
-        a.oem.badge.set(r.limit, r.estimated, r.conditional, kmh);
-        String info = "";
-        int col = OemConsole.DIM;
+    /** Radar uyarısı (yalnız sesli; Drive radar verisini sadece uyarı açıkken doldurur). */
+    private void radar(RoadIndex.Result r) {
+        if (r == null) return;
         if (r.camDist >= 0) {
-            info = "RADAR " + (int) (Math.round(r.camDist / 10.0) * 10) + " m" + (r.camLimit > 0 && r.camLimit < 255 ? " · " + r.camLimit : "");
-            col = RoadViews.AMBER;
             if (lastCamWarned < 0 || r.camDist > lastCamWarned + 200) {
                 // yeni radar: hemen bip + sesli uyarı
                 beep();
@@ -91,19 +75,7 @@ final class DriveAlerts {
                 camStage = 2;
             }
             lastCamWarned = r.camDist;
-        } else {
-            lastCamWarned = -1;
-            if (r.nextLimit > 0) {
-                info = (int) (Math.round(r.nextDist / 50.0) * 50) + " m → " + (r.nextLimit == 255 ? "sınırsız" : String.valueOf(r.nextLimit));
-                col = r.nextLimit < r.limit || r.limit == 255 ? RoadViews.AMBER : OemConsole.ACC;
-            } else if (r.tunnel) {
-                info = "TÜNEL";
-            } else if (r.conditional) {
-                info = "saatli sınır";
-                col = RoadViews.AMBER;
-            }
-        }
-        a.oem.roadInfo.set(r.label(), info, col);
+        } else lastCamWarned = -1;
     }
 
     private void beep() {
@@ -115,29 +87,6 @@ final class DriveAlerts {
         }
     }
 
-    final Runnable blinkTick = new Runnable() {
-        @Override
-        public void run() {
-            if (a.oem != null && a.oem.badge != null) a.oem.badge.tick();
-            a.handler.postDelayed(this, 500);
-        }
-    };
 
-    void radarDialog() {
-        final boolean on = radarOn();
-        new AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Radar uyarısı")
-                .setMessage("Sabit radarlar OpenStreetMap verisinden gelir ve eksik olabilir.\n\n"
-                        + "Almanya'da sürüş sırasında radar uyarısı veren bir uygulamayı çalıştırmak StVO §23 (1c) ile yasaktır; "
-                        + "para cezası ve ceza puanı riski sana aittir.\n\nŞu an: " + (on ? "AÇIK" : "KAPALI"))
-                .setPositiveButton(on ? "Kapat" : "Aç", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface d, int w) {
-                        a.prefs.edit().putBoolean("radar", !on).apply();
-                    }
-                })
-                .setNegativeButton("Vazgeç", null)
-                .show();
-    }
 
 }

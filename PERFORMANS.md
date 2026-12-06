@@ -31,7 +31,7 @@ Anlık ölçüm: **Uygulamalar → Performans**. "Raporu kaydet" ile `/sdcard/An
 | Lifecycle sonunda bırakma | ✓ | Benzin haritası, kadran, müzik sayfası Bluetooth bağı, GPS dinleyicisi |
 | Low-memory callback | ✓ | Harita karoları, adres dizini, (uyanma kapalıysa) ses modeli |
 | Object pooling yalnız kanıtla | ◐ | Karo bitmap havuzu (8); ölçülmedi |
-| Diğer uygulamalara pay | ◐ | Ses modeli "Kaptan" uyanması için sürekli bellekte (en büyük kalem) |
+| Diğer uygulamalara pay | ✓ | Sürekli dinleme yok (v133); ses modeli bellek azalınca bırakılır |
 
 ## 3. Açılış
 | Madde | Durum | Not |
@@ -86,7 +86,7 @@ Anlık ölçüm: **Uygulamalar → Performans**. "Raporu kaydet" ile `/sdcard/An
 | Madde | Durum | Not |
 |---|---|---|
 | GPS sıklığı | ✓ | Tek GPS dinleyicisi (1 sn), GPS sayfası yalnız açıkken |
-| Periyodik işler seyrek | ◐ | Ölçüm 10 sn (düşük öncelik); "Kaptan" dinlemesi sürekli (sessizliği atlama yok) |
+| Periyodik işler seyrek | ✓ | Ölçüm 10 sn (düşük öncelik); sürekli dinleme ve görünmez hız rozetinin 0,5 sn zamanlayıcısı kaldırıldı (v134) |
 | Görünmezken animasyon durmalı | ✓ | Bkz. 5 |
 | Kontak/güç olayları | ✗ | Uyku/kontak kapanınca kaynak azaltma yok |
 
@@ -103,7 +103,7 @@ Anlık ölçüm: **Uygulamalar → Performans**. "Raporu kaydet" ile `/sdcard/An
 ## 11. Kod kalitesi
 | Madde | Durum | Not |
 |---|---|---|
-| Modüler, test edilebilir | ◐ | MainActivity bölündü; OemConsole ve MapView büyük |
+| Modüler, test edilebilir | ◐ | MainActivity bölündü; görünmez eski klima paneli silindi, klima mantığı ClimateCtl (v134); MapView büyük |
 | Reflection/DI yok | ✓ | |
 | Exception akış kontrolü değil | ✓ | |
 | Production logları sınırlı | ◐ | ~106 log satırı (çoğu olay başına bir kez) |

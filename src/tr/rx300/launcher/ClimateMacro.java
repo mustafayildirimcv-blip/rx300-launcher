@@ -58,7 +58,7 @@ final class ClimateMacro {
         progress = p;
         steps = 0;
         h.removeCallbacks(tick);
-        p.onStatus(t.name + " ayarlanıyor…", false);
+        if (p != null) p.onStatus(t.name + " ayarlanıyor…", false);
         h.post(tick);
     }
 

@@ -129,6 +129,12 @@ final class PerfReport {
                     row(String.format(Locale.US, "%s: %d kare · ort %.1f ms · takılan %%%.1f · yavaş %d · donan %d · en kötü %d ms",
                             e.getKey(), f.frames, f.totalNs / 1e6f / f.frames, jank, f.slow, f.frozen, f.worstNs / 1_000_000L),
                             f.frozen == 0 && jank < 5 ? OK : f.frozen == 0 && jank < 15 ? WARN : BAD);
+                    if (f.jank > 0) {
+                        long[] ph = f.phaseNs;
+                        float k = 1e6f * f.jank;
+                        row(String.format(Locale.US, "    takılan karede ort: bekleme %.1f · dokunma/anim %.1f · yerleşim %.1f · çizim %.1f · yükleme %.1f · GPU %.1f ms",
+                                ph[0] / k, ph[1] / k, ph[2] / k, ph[3] / k, ph[4] / k, ph[5] / k), DIM);
+                    }
                 }
             }
         }

@@ -48,7 +48,7 @@ final class HomeOverlays {
         t.setGravity(Gravity.CENTER_VERTICAL);
         t.setPadding(a.dp(18), 0, a.dp(18), 0);
         t.setCompoundDrawablePadding(a.dp(12));
-        Drawable d = OemConsole.icon(a, "ic_search");
+        Drawable d = Ui.icon(a, "ic_search");
         if (d != null) {
             d.setColorFilter(new android.graphics.PorterDuffColorFilter(0xFF8FE9FF, android.graphics.PorterDuff.Mode.SRC_IN));
             d.setBounds(0, 0, a.dp(24), a.dp(24));

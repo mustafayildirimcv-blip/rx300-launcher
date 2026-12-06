@@ -13,6 +13,32 @@ final class Ui {
     private Ui() {
     }
 
+    // ---- ortak renkler (koyu tema)
+    static final int BG = 0xFF0A0C10;
+    static final int TXT = 0xFFE8ECF2;
+    static final int DIM = 0xFF808896;
+    static final int ACC = 0xFF78AAFF;
+    static final int AMBER = 0xFFFFB020;
+    static final int RED = 0xFFE53935;
+
+    static int dp(Context c, float v) {
+        return Math.round(v * c.getResources().getDisplayMetrics().density);
+    }
+
+    static float sp(Context c, float v) {
+        return android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, v, c.getResources().getDisplayMetrics());
+    }
+
+    /** res/drawable içindeki simge (yoksa null); renklendirme için kopyası döner. */
+    static android.graphics.drawable.Drawable icon(Context c, String name) {
+        int id = c.getResources().getIdentifier(name, "drawable", c.getPackageName());
+        return id == 0 ? null : c.getResources().getDrawable(id, null).mutate();
+    }
+
+    static android.graphics.Typeface medium() {
+        return android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL);
+    }
+
     static void apply(Context c) {
         try {
             DisplayMetrics real = new DisplayMetrics();

@@ -113,7 +113,7 @@ public class SpeedActivity extends Activity implements Drive.Listener {
         int limit = -1;
         boolean est, cond;
         String road = "", top = "";
-        int topColor = OemConsole.DIM;
+        int topColor = Ui.DIM;
         String avg = "--", max = "--", dur = "--", dist = "--";
         boolean blink;
         private float downX, downY;
@@ -144,7 +144,7 @@ public class SpeedActivity extends Activity implements Drive.Listener {
             hasFix = d.loc != null;
             if (d.noPermission) {
                 top = "Konum izni yok";
-                topColor = RoadViews.AMBER;
+                topColor = Ui.AMBER;
                 invalidate();
                 return;
             }
@@ -161,19 +161,19 @@ public class SpeedActivity extends Activity implements Drive.Listener {
 
             String dir = Drive.compass(d.heading);
             String info = "";
-            topColor = OemConsole.DIM;
+            topColor = Ui.DIM;
             if (r != null) {
                 if (r.camDist >= 0) {
                     info = "RADAR " + (int) (Math.round(r.camDist / 10.0) * 10) + " m" + (r.camLimit > 0 && r.camLimit < 255 ? " · " + r.camLimit : "");
-                    topColor = RoadViews.AMBER;
+                    topColor = Ui.AMBER;
                 } else if (r.nextLimit > 0) {
                     info = (int) (Math.round(r.nextDist / 50.0) * 50) + " m → " + (r.nextLimit == 255 ? "sınırsız" : String.valueOf(r.nextLimit));
-                    if (r.nextLimit < r.limit || r.limit == 255) topColor = RoadViews.AMBER;
+                    if (r.nextLimit < r.limit || r.limit == 255) topColor = Ui.AMBER;
                 } else if (r.tunnel) {
                     info = "TÜNEL";
                 } else if (r.conditional) {
                     info = "saatli sınır";
-                    topColor = RoadViews.AMBER;
+                    topColor = Ui.AMBER;
                 }
             }
             top = dir.isEmpty() ? info : (info.isEmpty() ? dir : dir + "  ·  " + info);
@@ -199,12 +199,12 @@ public class SpeedActivity extends Activity implements Drive.Listener {
                     pickRoads();
                     return true;
                 }
-                if (dx > OemConsole.dp(getContext(), 140) && Math.abs(dy) < Math.abs(dx) * 0.6f) {
+                if (dx > Ui.dp(getContext(), 140) && Math.abs(dy) < Math.abs(dx) * 0.6f) {
                     cancelLongPress();
                     finish();
                     return true;
                 }
-                if (dx < -OemConsole.dp(getContext(), 140) && Math.abs(dy) < Math.abs(-dx) * 0.6f) {
+                if (dx < -Ui.dp(getContext(), 140) && Math.abs(dy) < Math.abs(-dx) * 0.6f) {
                     // üçüncü sayfa: benzin istasyonları
                     cancelLongPress();
                     startActivity(new android.content.Intent(SpeedActivity.this, FuelActivity.class));
@@ -341,10 +341,10 @@ public class SpeedActivity extends Activity implements Drive.Listener {
             p.setTextAlign(Paint.Align.CENTER);
             p.setTypeface(med);
             p.setTextSize(26);
-            p.setColor(r0(road) ? RoadViews.AMBER : 0xFFC8D7EB);
+            p.setColor(r0(road) ? Ui.AMBER : 0xFFC8D7EB);
             if (!road.isEmpty()) c.drawText(fitText(road, colW), lx, sy + sr + 46, p);
             p.setTextSize(20);
-            p.setColor(topColor == OemConsole.DIM ? 0xFF6E82A0 : topColor);
+            p.setColor(topColor == Ui.DIM ? 0xFF6E82A0 : topColor);
             if (!top.isEmpty()) c.drawText(fitText(top, colW), lx, sy + sr + 80, p);
 
             // --- sağ sütun: yolculuk
@@ -359,7 +359,7 @@ public class SpeedActivity extends Activity implements Drive.Listener {
             p.setTextAlign(Paint.Align.CENTER);
             p.setColor(0xFF3A414C);
             c.drawCircle(cx - 10, H - 18, 4, p);
-            p.setColor(OemConsole.ACC);
+            p.setColor(Ui.ACC);
             c.drawCircle(cx + 10, H - 18, 4, p);
         }
 
@@ -401,11 +401,11 @@ public class SpeedActivity extends Activity implements Drive.Listener {
                     c.drawLine(sx - sr * 0.6f + o, cy + sr * 0.6f + o, sx + sr * 0.6f + o, cy - sr * 0.6f + o, p);
                 }
             } else {
-                p.setColor(flash ? RoadViews.RED : 0xFFF7F7F7);
+                p.setColor(flash ? Ui.RED : 0xFFF7F7F7);
                 c.drawCircle(sx, cy, sr, p);
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(4.5f * k);
-                p.setColor(RoadViews.RED);
+                p.setColor(Ui.RED);
                 c.drawCircle(sx, cy, sr - 2.5f * k, p);
                 p.setStyle(Paint.Style.FILL);
                 p.setColor(flash ? 0xFFFFFFFF : 0xFF111111);
@@ -417,7 +417,7 @@ public class SpeedActivity extends Activity implements Drive.Listener {
             if (est || cond) {
                 p.setTypeface(med);
                 p.setTextSize(12 * k);
-                p.setColor(RoadViews.AMBER);
+                p.setColor(Ui.AMBER);
                 c.drawText(cond ? "⏱" : "~", sx + sr + 4 * k, cy - sr + 8 * k, p);
             }
         }

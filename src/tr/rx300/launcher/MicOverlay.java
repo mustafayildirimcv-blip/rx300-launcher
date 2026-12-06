@@ -29,8 +29,6 @@ final class MicOverlay {
     private String heard;
     /** 0 dinliyor, 1 anlaşıldı, 2 anlaşılmadı, 3 hazırlanıyor. */
     private int mode;
-    /** Uyandırma kelimesiyle dinleme açık mı (ipucu yazısı için). */
-    static volatile boolean wakeOn;
 
     MicOverlay(Context c) {
         ctx = c.getApplicationContext();
@@ -83,7 +81,7 @@ final class MicOverlay {
             hint = text == null || text.equalsIgnoreCase(heard) ? "" : text;
         } else {
             label = text == null ? "" : text;
-            hint = ok ? "" : (wakeOn ? "tekrar “" + OfflineVoice.get(ctx).wakeLabel() + "” de" : "tekrar dene");
+            hint = ok ? "" : "tekrar dene";
         }
         open(ok ? 1800 : 2000);
     }

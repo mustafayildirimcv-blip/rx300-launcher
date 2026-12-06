@@ -17,7 +17,7 @@ import android.widget.FrameLayout;
 public class ClimateActivity extends Activity {
     static ClimateActivity current;
     private Scene scene;
-    private OemConsole oem;
+    private ClimateCtl ctl;
     private ClimateArt.Air air = new ClimateArt.Air();
 
     int dp(float v) {
@@ -37,7 +37,7 @@ public class ClimateActivity extends Activity {
         a.up = s.modeUp;
         a.defog = s.frontDefog;
         a.rear = s.rearDefog;
-        a.fan = Math.max(0, Math.min(OemConsole.FAN_MAX, s.fan));
+        a.fan = Math.max(0, Math.min(Climate.FAN_MAX, s.fan));
         a.tL = ClimateArt.tempOf(s.tempL);
         a.tR = ClimateArt.tempOf(s.tempR);
         return a;
@@ -58,8 +58,8 @@ public class ClimateActivity extends Activity {
         dl.topMargin = dp(6);
         root.addView(dots, dl);
         // ekranda görünmeyen klima paneli: hava yönü ve fan adımlarını (modeTo / fanTo) o yürütür
-        oem = new OemConsole(this);
-        oem.setClimate(MainActivity.sharedClimate);
+        ctl = new ClimateCtl(this);
+        ctl.setClimate(MainActivity.sharedClimate);
         setContentView(root);
     }
 
@@ -81,7 +81,7 @@ public class ClimateActivity extends Activity {
     void onClimate(Climate.State s) {
         st = s;
         air = from(s);
-        oem.update(s);
+        ctl.update(s);
         scene.invalidate();
     }
 
@@ -98,14 +98,14 @@ public class ClimateActivity extends Activity {
         switch (id) {
             case ClimateArt.B_POWER:
                 if (st != null && st.power) send(Climate.POWER);
-                else oem.powerOnFan2();          // AÇ: fan 2 ile başlar
+                else ctl.powerOnFan2();          // AÇ: fan 2 ile başlar
                 break;
             case ClimateArt.B_LDN: send(Climate.L_DOWN); break;
             case ClimateArt.B_LUP: send(Climate.L_UP); break;
             case ClimateArt.B_RDN: send(Climate.R_DOWN); break;
             case ClimateArt.B_RUP: send(Climate.R_UP); break;
             case ClimateArt.B_M0: case ClimateArt.B_M1: case ClimateArt.B_M2: case ClimateArt.B_M3:
-                oem.modeTo(id - ClimateArt.B_M0); break;
+                ctl.modeTo(id - ClimateArt.B_M0); break;
             case ClimateArt.B_DEFOG: send(Climate.FRONT_DEFOG); break;
             case ClimateArt.B_REAR: send(Climate.REAR_DEFOG); break;
             case ClimateArt.B_FDN: send(Climate.FAN_DOWN); break;

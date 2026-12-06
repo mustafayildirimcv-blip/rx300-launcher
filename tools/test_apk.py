@@ -23,7 +23,7 @@ ok('hedef SDK 29 (Android 10 ünite, v1 imza yeter)', str(a.get_target_sdk_versi
 for abi in (['armeabi-v7a', 'arm64-v8a'] if phone else ['armeabi-v7a']):
     for lib in ['libvosk.so', 'libjnidispatch.so']:
         ok(f'kütüphane {abi}/{lib}', f'lib/{abi}/{lib}' in names)
-for d in ['ic_search', 'ic_speed', 'ic_park']:
+for d in ['ic_search']:
     ok('ikon ' + d, any(n.endswith(d + '.png') for n in names))
 ok('classes.dex', 'classes.dex' in names)
 ok('v1 imza (META-INF)', any(n.startswith('META-INF/') and n.endswith(('.RSA', '.EC', '.DSA')) for n in names))

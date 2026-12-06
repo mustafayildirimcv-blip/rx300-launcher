@@ -78,7 +78,7 @@ final class MapView extends View {
     private double[] rX = new double[0], rY = new double[0];
     private NavSession ns;
     private float rot, rot0, rot1;            // yön-yukarı dönüşü (derece)
-    private final Path routePath = new Path();
+    private final Path routePath = new Path(), tmpPath = new Path(), headPath = new Path();
     private final RectF btnStop = new RectF();
 
     private android.location.Location loc;
@@ -107,6 +107,14 @@ final class MapView extends View {
         super(c);
         ls = l;
         d = c.getResources().getDisplayMetrics().density;
+        // yuvarlak köşe: görünüm dış çizgisiyle kırpılır (GPU'da neredeyse bedava; her karede clipPath pahalıydı)
+        setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View v, android.graphics.Outline o) {
+                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), 14f * d);
+            }
+        });
+        setClipToOutline(true);
         thread.start();
         bg = new Handler(thread.getLooper());
         bg.post(new Runnable() {
@@ -337,8 +345,6 @@ final class MapView extends View {
     }
 
     private int cover;
-    private final Path clip = new Path();
-    private int clipW, clipH;
 
     private void zoomAt(float dz, float fx, float fy) {
         float nz = Math.max(MIN_Z, Math.min(MAX_Z, zoom + dz));
@@ -447,14 +453,7 @@ final class MapView extends View {
         }
         if (!animating) rot = rot1 = headingUp() ? rot1 : 0;
         cover = ls.coverBottom(this);
-        if (clipW != w || clipH != h) {
-            clipW = w;
-            clipH = h;
-            clip.rewind();
-            clip.addRoundRect(new RectF(0, 0, w, h), 14f * d, 14f * d, Path.Direction.CW);
-        }
         c.save();
-        c.clipPath(clip);
         c.drawColor(style.land);
         if (data == null) {
             drawNoData(c, w, h);
@@ -659,7 +658,8 @@ final class MapView extends View {
             c.drawCircle(x, y - 16, 10.5f, p);
             p.setColor(0xFFE53935);
             c.drawCircle(x, y - 16, 9f, p);
-            Path t = new Path();
+            Path t = tmpPath;
+            t.rewind();
             t.moveTo(x - 6, y - 10);
             t.lineTo(x + 6, y - 10);
             t.lineTo(x, y);
@@ -687,10 +687,22 @@ final class MapView extends View {
         }
         routePath.moveTo(lx, ly);
         float minStep = 2 * d;
+        // yalnız ekrana (dönme payıyla) değen parçalar yola eklenir: yakın zumda uzun rotanın binlerce
+        // noktası her karede çizgiye çevrilmez
+        float m = (float) Math.hypot(getWidth(), getHeight());
+        float vx0 = getWidth() / 2f - m, vx1 = getWidth() / 2f + m, vy0 = anchorY() - m, vy1 = anchorY() + m;
+        boolean pen = true;
         for (int i = i0 + 1; i < rX.length; i++) {
             float x = (float) (ox + rX[i] * ws), y = (float) (oy + rY[i] * ws);
-            if (i < rX.length - 1 && Math.abs(x - lx) < minStep && Math.abs(y - ly) < minStep) continue;
-            routePath.lineTo(x, y);
+            boolean out = (x < vx0 && lx < vx0) || (x > vx1 && lx > vx1) || (y < vy0 && ly < vy0) || (y > vy1 && ly > vy1);
+            if (out) {
+                pen = false;
+            } else {
+                if (i < rX.length - 1 && pen && Math.abs(x - lx) < minStep && Math.abs(y - ly) < minStep) continue;
+                if (!pen) routePath.moveTo(lx, ly);
+                routePath.lineTo(x, y);
+                pen = true;
+            }
             lx = x;
             ly = y;
         }
@@ -774,6 +786,13 @@ final class MapView extends View {
         return s + "…";
     }
 
+    // manevra simgesi çizgileri (birim kare, sağa dönüş; sola dönüşte x aynalanır)
+    private static final float[][] M_SLIGHT = {{0, .45f}, {0, .08f}, {.3f, -.3f}};
+    private static final float[][] M_KEEP = {{0, .45f}, {0, .12f}, {.16f, -.38f}};
+    private static final float[][] M_SHARP = {{-.12f, .45f}, {-.12f, -.32f}, {.28f, .22f}};
+    private static final float[][] M_UTURN = {{.2f, .45f}, {.2f, -.15f}, {.1f, -.33f}, {-.1f, -.33f}, {-.2f, -.15f}, {-.2f, .22f}};
+    private static final float[][] M_TURN = {{0, .45f}, {0, -.05f}, {.36f, -.05f}};
+
     /** Manevra simgesi (beyaz), merkez (x,y), boyut sz. */
     private void drawManIcon(Canvas c, RoutePlan.Man m, float x, float y, float sz) {
         float k = m.right ? 1 : -1;
@@ -781,29 +800,30 @@ final class MapView extends View {
         switch (m.type) {
             case RoutePlan.SLIGHT:
             case RoutePlan.EXIT:
-                pts = new float[][]{{0, .45f}, {0, .08f}, {.3f, -.3f}};
+                pts = M_SLIGHT;
                 break;
             case RoutePlan.KEEP:
-                pts = new float[][]{{0, .45f}, {0, .12f}, {.16f, -.38f}};
+                pts = M_KEEP;
                 break;
             case RoutePlan.SHARP:
-                pts = new float[][]{{-.12f, .45f}, {-.12f, -.32f}, {.28f, .22f}};
+                pts = M_SHARP;
                 break;
             case RoutePlan.UTURN:
                 k = -k;
-                pts = new float[][]{{.2f, .45f}, {.2f, -.15f}, {.1f, -.33f}, {-.1f, -.33f}, {-.2f, -.15f}, {-.2f, .22f}};
+                pts = M_UTURN;
                 break;
             case RoutePlan.ROUND:
             case RoutePlan.ARRIVE:
                 pts = null;
                 break;
             default:
-                pts = new float[][]{{0, .45f}, {0, -.05f}, {.36f, -.05f}};
+                pts = M_TURN;
         }
         p.setColor(0xFFFFFFFF);
         if (m.type == RoutePlan.ARRIVE) {
             c.drawCircle(x, y - sz * .14f, sz * .2f, p);
-            Path t = new Path();
+            Path t = tmpPath;
+            t.rewind();
             t.moveTo(x - sz * .17f, y - sz * .04f);
             t.lineTo(x + sz * .17f, y - sz * .04f);
             t.lineTo(x, y + sz * .38f);
@@ -827,23 +847,22 @@ final class MapView extends View {
             c.drawText(String.valueOf(m.exit), x, y - sz * .08f + sz * .1f, p);
             return;
         }
-        Path a = new Path();
-        a.moveTo(x + k * pts[0][0] * sz, y + pts[0][1] * sz);
-        for (int i = 1; i < pts.length; i++) a.lineTo(x + k * pts[i][0] * sz, y + pts[i][1] * sz);
         float[] e = pts[pts.length - 1], b = pts[pts.length - 2];
         double ang = Math.atan2(e[1] - b[1], k * (e[0] - b[0]));
         float hx = x + k * e[0] * sz, hy = y + e[1] * sz;
         // ok ucunu çizginin içine al
         float back = sz * .12f;
         float bx = (float) (hx - Math.cos(ang) * back), by = (float) (hy - Math.sin(ang) * back);
-        Path line = new Path();
+        Path line = tmpPath;
+        line.rewind();
         line.moveTo(x + k * pts[0][0] * sz, y + pts[0][1] * sz);
         for (int i = 1; i < pts.length - 1; i++) line.lineTo(x + k * pts[i][0] * sz, y + pts[i][1] * sz);
         line.lineTo(bx, by);
         c.drawPath(line, p);
         p.setStyle(Paint.Style.FILL);
         float hl = sz * .24f, hw = sz * .2f;
-        Path head = new Path();
+        Path head = headPath;
+        head.rewind();
         head.moveTo(hx + (float) Math.cos(ang) * hl * .3f, hy + (float) Math.sin(ang) * hl * .3f);
         head.lineTo((float) (hx - Math.cos(ang) * hl * .7f - Math.sin(ang) * hw), (float) (hy - Math.sin(ang) * hl * .7f + Math.cos(ang) * hw));
         head.lineTo((float) (hx - Math.cos(ang) * hl * .7f + Math.sin(ang) * hw), (float) (hy - Math.sin(ang) * hl * .7f - Math.cos(ang) * hw));

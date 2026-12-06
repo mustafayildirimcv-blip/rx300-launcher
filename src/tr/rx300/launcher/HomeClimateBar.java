@@ -155,7 +155,7 @@ final class HomeClimateBar extends View {
     }
 
     private int fanLevel() {
-        return st == null ? 0 : Math.max(0, Math.min(OemConsole.FAN_MAX, st.fan));
+        return st == null ? 0 : Math.max(0, Math.min(Climate.FAN_MAX, st.fan));
     }
 
     private static String temp(int raw) {

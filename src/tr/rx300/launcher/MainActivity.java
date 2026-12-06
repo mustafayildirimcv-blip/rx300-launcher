@@ -40,7 +40,7 @@ public class MainActivity extends Activity {
     static final Locale TR = new Locale("tr", "TR");
 
     SharedPreferences prefs;
-    OemConsole oem;
+    ClimateCtl ctl;
     MapView map;
     MusicCard music;
     HomeClimateBar homeBar;
@@ -74,8 +74,8 @@ public class MainActivity extends Activity {
         PerfMonitor.get(this).watch(this);
         super.onCreate(b);
         Ui.apply(this);   // ekran boyutuna göre ölçek (tasarım 1280×720)
-        getWindow().setStatusBarColor(OemConsole.BG);
-        getWindow().setNavigationBarColor(OemConsole.BG);
+        getWindow().setStatusBarColor(Ui.BG);
+        getWindow().setNavigationBarColor(Ui.BG);
         prefs = getSharedPreferences("rx", MODE_PRIVATE);
         if (getExternalFilesDir(null) == null) waitStorage(0);
         try {
@@ -88,7 +88,7 @@ public class MainActivity extends Activity {
 
         LinearLayout outer = new LinearLayout(this);
         outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setBackgroundColor(OemConsole.BG);
+        outer.setBackgroundColor(Ui.BG);
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
 
@@ -205,8 +205,7 @@ public class MainActivity extends Activity {
             handler.postDelayed(new Runnable() {
                 @Override
                 public void run() {
-                    // "Kaptan" ile uyanma (kapalıysa sadece modeli önceden aç)
-                    if (!voice.startWake()) OfflineVoice.get(MainActivity.this).preload();
+                    OfflineVoice.get(MainActivity.this).preload();
                 }
             }, 4000);
         }
@@ -230,20 +229,6 @@ public class MainActivity extends Activity {
         places.handleExtras(i);
     }
 
-    @Override
-    protected void onStart() {
-        super.onStart();
-        // ana ekran görünürken çalışan zamanlayıcılar (arka planda boşuna uyanmasın)
-        handler.removeCallbacks(alerts.blinkTick);
-        handler.post(alerts.blinkTick);
-    }
-
-    @Override
-    protected void onStop() {
-        super.onStop();
-        handler.removeCallbacks(alerts.blinkTick);
-    }
-
     /** Haritanın alt kısmında başka bir pencerenin kapattığı yükseklik (klima çubuğu düzenin içinde: yok). */
     int mapCover(View v) {
         return 0;
@@ -261,8 +246,8 @@ public class MainActivity extends Activity {
         if (level >= TRIM_MEMORY_BACKGROUND && map != null) map.release();
         // ~5 MB: "Nereye?" açılınca yeniden okunur (1 sn)
         if (level >= TRIM_MEMORY_RUNNING_LOW) NereyeActivity.dropIndex();
-        // ses modeli (onlarca MB): "Kaptan" dinlemesi açıksa tutulur, değilse bırakılır (sonraki komutta yüklenir)
-        if (level >= TRIM_MEMORY_RUNNING_CRITICAL && !OfflineVoice.get(this).wakeActive()) OfflineVoice.get(this).release();
+        // ses modeli (onlarca MB): bırakılır, sonraki komutta yeniden yüklenir
+        if (level >= TRIM_MEMORY_RUNNING_CRITICAL) OfflineVoice.get(this).release();
     }
 
 
@@ -329,7 +314,6 @@ public class MainActivity extends Activity {
         if (voice.mic != null) voice.mic.hide();
         voice.radioDuck(false);
         OfflineVoice.get(this).stop();
-        OfflineVoice.get(this).disableWake();
         if (voice.tts != null) voice.tts.shutdown();
         if (alerts.tone != null) alerts.tone.release();
     }
@@ -397,7 +381,6 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(code, perms, res);
         Drive.get(this).start();
         if (code == 78 && res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            voice.startWake();
             voice.listen();
         }
     }

@@ -78,14 +78,12 @@ final class BtSource {
 
     /** Telefon çalmaya başladı (yayın ya da açılış): bağlantı başına bir kez. */
     static void onPlaying(Context c) {
-        BtMusic.claimAudio(c);
         if (doneThisConnection) return;
         if (flash(c)) doneThisConnection = true;
     }
 
     /** Kullanıcı bizim ekranda oynat/ileri/geri'ye bastı: en çok dakikada bir. */
     static void onUserPlay(Context c) {
-        BtMusic.claimAudio(c);
         if (SystemClock.elapsedRealtime() - lastFlash < USER_GAP_MS) return;
         if (flash(c)) doneThisConnection = true;
     }

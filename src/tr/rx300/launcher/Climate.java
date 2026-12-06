@@ -32,6 +32,9 @@ final class Climate {
     private static final String MODEL_CB = "com.nwd.can.sdk.outer.adil.ICanRemoteModelCallback";
     private static final int ADD_AIR = 9, REMOVE_AIR = 10, WRITE_UART = 5;
 
+    /** Fan kademe sayısı (bu araçta 5). */
+    static final int FAN_MAX = 5;
+
     // Ünitenin klima komut kimlikleri (CAN servisinin dış arayüzü, paket tipi 0x27)
     static final int POWER = 1, AC = 2, AUTO = 4, FRONT_DEFOG = 5, REAR_DEFOG = 6, RECIRC = 7,
             DUAL = 9, MODE = 12, FAN_UP = 21,
