@@ -35,7 +35,7 @@ final class Drive {
     private final ArrayList<Listener> listeners = new ArrayList<>();
     private HandlerThread thread;
     private Handler bg;
-    private RoadIndex roads;
+    private volatile RoadIndex roads;
     private long roadsTry;
     String roadStatus = "";
     private boolean started;

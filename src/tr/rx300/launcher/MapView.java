@@ -61,6 +61,11 @@ final class MapView extends View {
     private final HandlerThread thread = new HandlerThread("harita");
     private final Handler bg;
     private final Handler ui = new Handler(Looper.getMainLooper());
+    private final RouteRadar routeRadar = new RouteRadar(ui, new Runnable() {
+        @Override public void run() {
+            invalidate();
+        }
+    });
 
     // görünüm durumu (dünya koordinatı 0..1)
     private double cx = MapData.mx(11.575), cy = MapData.my(48.137);
@@ -266,6 +271,7 @@ final class MapView extends View {
     /** Rota çiz (null: kapat). Navigasyonda harita yön-yukarı ve konum ekranın altına yakın. */
     void setRoute(RoutePlan p) {
         route = p;
+        routeRadar.routeChanged(p);
         ns = null;
         sel = null;
         if (p != null) {
@@ -321,6 +327,7 @@ final class MapView extends View {
 
     void setSession(NavSession s) {
         ns = s;
+        routeRadar.update(s, Drive.get(getContext()).roads());
         invalidate();
     }
 
@@ -560,6 +567,7 @@ final class MapView extends View {
         drawButtons(c, vw, h / d);
         drawBubble(c, w / d);
         if (route != null) drawNavCards(c, vw, h / d);
+        routeRadar.draw(c, vw, h / d - cover / d);
         drawSpeed(c, vw, h / d);
         c.restore();
         p.setTypeface(Typeface.DEFAULT);
