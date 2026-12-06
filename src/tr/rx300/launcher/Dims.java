@@ -9,7 +9,9 @@ final class Dims {
     }
 
     /** Ana ekranın altındaki ince klima çubuğu. */
-    static final int HOME_BAR_H = 104;
+    static final int HOME_BAR_H = 96;
+    /** Tasarım 2: ana ekranda sağda yüzen sütunun genişliği. */
+    static final int RIGHT_COL_W = 456;
     /** Haritanın üstündeki düğmelerin kenardan uzaklığı. */
 
 

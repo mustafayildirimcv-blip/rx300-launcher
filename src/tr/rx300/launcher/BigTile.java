@@ -48,29 +48,30 @@ final class BigTile extends View {
         float d = getResources().getDisplayMetrics().density;
         int w = getWidth(), h = getHeight();
         RectF r = new RectF(0, 0, w, h);
+        r.bottom -= 4 * d;                       // alt gölge payı
+        Theme.glass(c, p, r, Theme.R_CARD * d, d, pressed);
         p.setStyle(Paint.Style.FILL);
-        p.setColor(pressed ? 0xFF243042 : 0xFF161B24);
-        c.drawRoundRect(r, 20 * d, 20 * d, p);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(d);
-        p.setColor(0xFF2A313D);
-        c.drawRoundRect(new RectF(0.5f, 0.5f, w - 0.5f, h - 0.5f), 20 * d, 20 * d, p);
-        p.setStyle(Paint.Style.FILL);
+        h -= (int) (4 * d);
         float ir = Math.min(22 * d, h * 0.18f), ix = 18 * d + ir, iy = 18 * d + ir;
         p.setColor(color);
         c.drawCircle(ix, iy, ir, p);
         icon(c, ix, iy, ir, d);
-        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTypeface(Theme.medium());
         p.setTextAlign(Paint.Align.LEFT);
-        float ts = Math.min(22 * d, h * 0.17f);
+        float ts = Math.min(20 * d, h * 0.16f);
         p.setTextSize(ts);
-        p.setColor(0xFFF0F3F8);
+        float maxW = w - 30 * d;                 // dar kartta uzun ad sığsın diye küçült
+        if (p.measureText(name) > maxW) {
+            ts *= maxW / p.measureText(name);
+            p.setTextSize(ts);
+        }
+        p.setColor(Theme.TXT1);
         float ny = sub.isEmpty() ? h - 22 * d : h - 22 * d - ts * 0.8f;
         c.drawText(name, 18 * d, ny, p);
         if (!sub.isEmpty()) {
-            p.setTypeface(Typeface.DEFAULT);
-            p.setTextSize(ts * 0.66f);
-            p.setColor(0xFF8C96A5);
+            p.setTypeface(Theme.regular());
+            p.setTextSize(ts * 0.7f);
+            p.setColor(Theme.TXT3);
             c.drawText(sub, 18 * d, h - 18 * d, p);
         }
     }

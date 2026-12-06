@@ -32,8 +32,6 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
     private final RectF bPrev = new RectF(), bPlay = new RectF(), bNext = new RectF(), info = new RectF();
     private final RectF tmp = new RectF(), cov = new RectF();
     private final Path tmpPath = new Path();
-    private Shader cardSh;
-    private int cardH = -1;
     private int down = -1;
     private MediaSessionManager msm;
     private MediaController ctl;
@@ -228,13 +226,9 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
     protected void onDraw(Canvas c) {
         d = getResources().getDisplayMetrics().density;
         int w = getWidth(), h = getHeight();
-        if (cardSh == null || cardH != h) {          // boyut değişmedikçe aynı gölgelendirici (her saniyelik çizimde yeni nesne yok)
-            cardH = h;
-            cardSh = new LinearGradient(0, 0, 0, h, 0xFF26204A, 0xFF121722, Shader.TileMode.CLAMP);
-        }
+        h -= (int) (4 * d);                          // alt gölge payı
         tmp.set(0, 0, w, h);
-        p.setShader(cardSh);
-        c.drawRoundRect(tmp, 22 * d, 22 * d, p);
+        Theme.glass(c, p, tmp, Theme.R_CARD * d, d, false);
         p.setShader(null);
         float pad = 22 * d, cs = Math.min(h * 0.46f, 130 * d);
         RectF cov = this.cov;
