@@ -78,6 +78,12 @@ public class ClimateActivity extends Activity {
         if (current == this) current = null;
     }
 
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (scene != null) scene.art.release();
+    }
+
     void onClimate(Climate.State s) {
         st = s;
         air = from(s);

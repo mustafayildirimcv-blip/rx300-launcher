@@ -49,7 +49,7 @@ Anlık ölçüm: **Uygulamalar → Performans**. "Raporu kaydet" ile `/sdcard/An
 | Kare süresi ve takılma ölçümü | ✓ | v128: her ekran için kare sayısı, ortalama, takılan %, yavaş/donan kare (FrameMetrics) |
 | UI thread'de I/O yok | ◐ | Bkz. 1 |
 | Görünüm hiyerarşisi sığ | ✓ | Ekranların çoğu tek özel çizim görünümü |
-| Overdraw/tekrar çizim | ◐ | Müzik kartı arkadayken çizilmiyor (v128); KLİMA fanı sabit (v117); müzik sayfasında zemin ve yazılar hazır katmandan, her karede yalnız dalga ve eşitleyici (v135, masaüstünde kare 9,9 → 3,0 ms, görüntü birebir aynı) |
+| Overdraw/tekrar çizim | ◐ | Müzik kartı arkadayken çizilmiyor (v128); KLİMA fanı sabit (v117); müzik sayfasında zemin ve yazılar hazır katmandan, her karede yalnız dalga ve eşitleyici (v135, masaüstünde kare 9,9 → 3,0 ms, görüntü birebir aynı); klima sayfası aynı yöntemle (v137, 10,9 → 2,9 ms) |
 | RecyclerView/Compose | — | Kullanılmıyor (Uygulamalar ekranı GridView, görünüm yeniden kullanır; uygulama adları bir kez okunur, sıralama ve çizimde PackageManager çağrılmaz — v135) |
 | Görseller hedef boyutta | ✓ | Bkz. 2 |
 | Canvas çizimi cihazda profillenmeli | ⏱ | Kare ölçümü bunu sağlar |

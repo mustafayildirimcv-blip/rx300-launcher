@@ -1,5 +1,5 @@
 # RX300 Launcher – Yapılacaklar
-Son güncelleme: 6 Aralık 2026 · Güncel sürüm: v136 · Sonraki sürüm numarası: en az 137
+Son güncelleme: 6 Aralık 2026 · Güncel sürüm: v137 · Sonraki sürüm numarası: en az 138
 
 Ayrıntılı geçmiş `git log`'da. Bu dosya yalnız bugünkü durumu ve açık işleri tutar.
 
@@ -16,18 +16,19 @@ Ayrıntılı geçmiş `git log`'da. Bu dosya yalnız bugünkü durumu ve açık 
   Yeniden başlattıktan sonra `pm list packages | grep tts` ile kontrol et; kaybolduysa aynı kurulum komutu.
 - Fabrika ayarlarında değişiklikten önce her sayfanın fotoğrafı çekildi. Dokunulmaması gerekenler: Reset Factory, CAN Type Set, Panel Button, Steerwheel.
 
-## Arabada denenecek (v134–v136)
+## Arabada denenecek (v134–v137)
 - [ ] v136: telefon bağlanıp müzik başlayınca ünitenin BT Müzik ekranı açılmadan ses geliyor mu?
   Gelmezse: `logcat -d -s RX | grep "ses kaynağı"` → önce/sonra kaynak numaraları.
 - [ ] Müzik çalarken sesli komut: konuşma müziğin üstünde duyuluyor mu, sonra müzik devam ediyor mu?
 - [ ] Performans sayfası: 15–20 dk kullanımdan sonra "Ekran akıcılığı" ve yeni "takılan karede ort." satırları (müzik sayfası ve rotalı harita dahil)
 - [ ] Klima: AÇ (fan 2), hava yönleri, sıcaklık/fan sesli komutları (klima mantığı v134'te ayrı dosyaya taşındı)
 - [ ] Radar sesli uyarısı (rozet kaldırıldı, uyarı aynı kalmalı)
+- [ ] Klima sayfası (v137 hazır katman): görüntü aynı olmalı; koltuk ışığı artık nabız gibi atmıyor, sabit
 
 ## Açık işler
 - [ ] Haritanın tam ekran düğmesi hâlâ Organic Maps'i açıyor; bizim haritayı tam ekrana büyütecek şekilde değiştirilecek (onay bekliyor)
 - [ ] Ana ekran takılmaları: yeni rapordaki dağılıma göre hedefli düzeltme
-- [ ] Konuşma motoru yoksa başka motora geç / ekranda uyarı göster
+- [ ] Konuşma motoru yoksa ekranda uyarı göster (yedek motor yok: eSpeak bu ünitede boş ses üretiyor)
 - [ ] Bluetooth kapak resmi: `logcat -d -s RX | grep kapak` (satır yoksa modül göndermiyor)
 - [ ] Bavyera haritası: `bayern-latest.osm.pbf` ile dört dosyayı yeniden üret (tahmini ~0,5 GB; önce `df -h /sdcard`)
 - [ ] Almanya: katmanlı rota + dosyadan okuyan adres dizini gerekir (ayrı proje); o zamana kadar bölge dışı için Organic Maps

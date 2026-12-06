@@ -171,13 +171,40 @@ final class ClimateArt {
 
     // ------------------------------------------------------------ çizim
 
+    /** Değişmeyen katman (zemin, araba, koltuklar, sıcaklıklar, alt çubuk): yalnız klima durumu ya da basılı düğme değişince çizilir. */
+    private android.graphics.Bitmap layer;
+    private String layerKey;
+
     /** t: milisaniye (animasyon zamanı). */
     void draw(Canvas c, int w, int h, Air a, long t) {
+        if (w <= 0 || h <= 0) return;
         if (w != cw || h != ch || body == null) layout(w, h);
+        if (layer == null || layer.getWidth() != w || layer.getHeight() != h) {
+            release();
+            layer = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+        }
+        String key = a.valid + "," + a.on + "," + a.auto + "," + a.ac + "," + a.recirc + "," + a.face + "," + a.feet + ","
+                + a.up + "," + a.rear + "," + a.defog + "," + a.fan + "," + a.tL + "," + a.tR + "," + down;
+        if (!key.equals(layerKey)) {
+            layerKey = key;
+            paintStatic(new Canvas(layer), w, h, a);
+        }
+        // her karede: hazır katman + yalnız hareketli parçalar (cam parıltısı, arka cam telleri, hava akışı)
+        c.drawBitmap(layer, 0, 0, null);
+        paintMoving(c, a, t);
+    }
+
+    /** Sayfa kapanınca katmanı bırak. */
+    void release() {
+        if (layer != null) layer.recycle();
+        layer = null;
+        layerKey = null;
+    }
+
+    private void paintStatic(Canvas c, int w, int h, Air a) {
         boolean run = a.valid && (a.on || a.defog);   // buğu çözme klimayı da çalıştırır
         int cl = color(a.tL), cr = color(a.tR);
-        float secs = t / 1000f;
-        float pulse = 0.5f + 0.5f * (float) Math.sin(secs * 1.6f);
+        final float pulse = 0.5f;                       // koltuk ışığı sabit (katmanda)
 
         p.setStyle(Paint.Style.FILL);
         p.setShader(bg);
@@ -248,6 +275,28 @@ final class ClimateArt {
             c.drawRoundRect(new RectF(x - 11 * k, vy - 2.5f * k, x + 11 * k, vy + 2.5f * k), 3 * k, 3 * k, p);
         }
 
+        // yanlarda büyük sıcaklıklar
+        float lx = Math.min(cx - half - 60 * k, w * 0.30f), rx = Math.max(cx + half + 60 * k, w * 0.70f);
+        side(c, lx, a.tL, "SÜRÜCÜ", run ? cl : 0xFF4A5564, run, Paint.Align.RIGHT);
+        side(c, rx, a.tR, "YOLCU", run ? cr : 0xFF4A5564, run, Paint.Align.LEFT);
+
+        bar(c, w, a, run, cl, cr);
+
+        if (!run) {
+            p.setTypeface(Typeface.DEFAULT);
+            p.setTextSize(17 * k);
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setColor(0xFF8A93A3);
+            c.drawText(a.valid ? "Klima kapalı" : "Klima bilgisi bekleniyor", cx, (top + bot) / 2 + 6 * k, p);
+        }
+    }
+
+    private void paintMoving(Canvas c, Air a, long t) {
+        boolean run = a.valid && (a.on || a.defog);
+        int cl = color(a.tL), cr = color(a.tR);
+        float secs = t / 1000f;
+        float pulse = 0.5f + 0.5f * (float) Math.sin(secs * 1.6f);
+        float L = bot - top;
         // ön cam ısıtma parıltısı, arka cam ısıtma telleri
         boolean wind = a.valid && (a.defog || (run && a.up));
         if (wind) {
@@ -293,20 +342,6 @@ final class ClimateArt {
             if (a.face && !a.defog) particles(c, faceS, faceSide, cl, cr, secs, speed, per, 29);
         }
 
-        // yanlarda büyük sıcaklıklar
-        float lx = Math.min(cx - half - 60 * k, w * 0.30f), rx = Math.max(cx + half + 60 * k, w * 0.70f);
-        side(c, lx, a.tL, "SÜRÜCÜ", run ? cl : 0xFF4A5564, run, Paint.Align.RIGHT);
-        side(c, rx, a.tR, "YOLCU", run ? cr : 0xFF4A5564, run, Paint.Align.LEFT);
-
-        bar(c, w, a, run, cl, cr);
-
-        if (!run) {
-            p.setTypeface(Typeface.DEFAULT);
-            p.setTextSize(17 * k);
-            p.setTextAlign(Paint.Align.CENTER);
-            p.setColor(0xFF8A93A3);
-            c.drawText(a.valid ? "Klima kapalı" : "Klima bilgisi bekleniyor", cx, (top + bot) / 2 + 6 * k, p);
-        }
     }
 
     /** Yumuşak ışık lekesi (radyal gradyan). */
