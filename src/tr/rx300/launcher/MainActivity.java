@@ -230,6 +230,7 @@ public class MainActivity extends Activity {
     private final Drive.Listener gps = new Drive.Listener() {
         @Override
         public void onDrive(Drive d) {
+            gpsBadge.update();
             android.location.Location l = d.loc;
             if (l == null) return;
             lastLoc = l;
@@ -280,9 +281,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        gpsBadge.start();
         Ui.apply(this);
         Drive.get(this).add(gps);
+        gpsBadge.start();
         Drive.askLocation(this);
         Drive dr = Drive.get(this);
         if (dr.loc != null && map != null) map.setLocation(dr.loc);

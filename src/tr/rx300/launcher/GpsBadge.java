@@ -43,7 +43,7 @@ final class GpsBadge extends View {
         removeCallbacks(tick);
     }
 
-    private void update() {
+    void update() {
         boolean live = drive.hasLiveGps();
         if (connected == live) return;
         connected = live;

@@ -71,10 +71,11 @@ final class Drive {
     boolean noPermission;
     private long lastGpsFix;
     private long liveGpsFixNs;
+    private static final long GPS_FIX_MAX_AGE_NS = 10_000_000_000L;
 
     boolean hasLiveGps() {
         long age = SystemClock.elapsedRealtimeNanos() - liveGpsFixNs;
-        return liveGpsFixNs > 0 && age >= 0 && age < 5_000_000_000L
+        return liveGpsFixNs > 0 && age >= 0 && age < GPS_FIX_MAX_AGE_NS
                 && ctx.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
                 == android.content.pm.PackageManager.PERMISSION_GRANTED;
     }
@@ -85,12 +86,15 @@ final class Drive {
         if (noPermission) return;
         try {
             LocationManager lm = (LocationManager) ctx.getSystemService(Context.LOCATION_SERVICE);
+            Location last = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+            if (last != null && lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                noteGpsFix(last);
+            }
             lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, gps, Looper.getMainLooper());
             started = true;
             // içeride GPS yokken kaba konum (hız yok, sadece yol adı/sınır) — ünitede ağ sağlayıcısı yok, varsa kullan
             boolean net = lm.getAllProviders().contains(LocationManager.NETWORK_PROVIDER);
             if (net) lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 5000, 0, gps, Looper.getMainLooper());
-            Location last = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
             if (last == null && net) last = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
             if (last != null && System.currentTimeMillis() - last.getTime() < 10 * 60000L) feed(last);
         } catch (Throwable t) {
@@ -130,9 +134,7 @@ final class Drive {
     private final LocationListener gps = new LocationListener() {
         @Override
         public void onLocationChanged(Location l) {
-            if (LocationManager.GPS_PROVIDER.equals(l.getProvider())) {
-                liveGpsFixNs = l.getElapsedRealtimeNanos();
-            }
+            noteGpsFix(l);
             feed(l);
         }
 
@@ -149,6 +151,13 @@ final class Drive {
             if (LocationManager.GPS_PROVIDER.equals(p)) liveGpsFixNs = 0;
         }
     };
+
+    private void noteGpsFix(Location location) {
+        if (LocationManager.GPS_PROVIDER.equals(location.getProvider())) {
+            long fix = location.getElapsedRealtimeNanos();
+            if (fix <= SystemClock.elapsedRealtimeNanos()) liveGpsFixNs = Math.max(liveGpsFixNs, fix);
+        }
+    }
 
     private void feed(final Location l) {
         long now = System.currentTimeMillis();
