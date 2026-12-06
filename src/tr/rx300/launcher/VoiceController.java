@@ -19,56 +19,29 @@ final class VoiceController {
     }
 
     // ---------------------------------------------------------------- sesli komut
-    android.speech.SpeechRecognizer recog;
-
-    /** Komut çalışırken true: say() yazıyı ortadaki mikrofonda ✓ ile gösterir (Toast yerine). */
-    private boolean confirming;
-    private boolean confirmed;
-    private android.media.ToneGenerator tone;
-
-    /** Kısa onay sesi (ses motoru olmasa da duyulur). */
-    private void beep(boolean ok) {
-        try {
-            if (tone == null) tone = new android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 85);
-            tone.startTone(ok ? android.media.ToneGenerator.TONE_PROP_ACK : android.media.ToneGenerator.TONE_PROP_NACK, ok ? 180 : 300);
-        } catch (Throwable t) {
-            RxLog.w(t);
-        }
-    }
+    private android.speech.SpeechRecognizer recog;
+    private boolean listening, confirming, confirmed;
+    private long captureId;
+    private Runnable captureTimeout;
 
     void say(String text) {
-        boolean queue = false;
         if (confirming && mic != null) {
             mic.result(text, true);
             confirmed = true;
-            queue = true;              // önce söylediğin tekrar edilir, cevap arkasından
         } else if (mic != null && mic.isShown()) {
             mic.result(text, false);
         } else {
             Toast.makeText(a, text, Toast.LENGTH_SHORT).show();
         }
-        if (queue && text.equalsIgnoreCase(echoed)) return;
-        speak(text, queue);
+        speak(text);
     }
 
-    /** Son tekrar edilen söz (cevap aynıysa iki kez söylenmesin). */
-    private String echoed = "";
-
-    /** Sadece sesli söyle (ekranda yazı yok). */
     void speak(String text) {
-        speak(text, false);
+        Speech.get(a).say(text, false, null);
     }
 
-    /**
-     * Navigasyon anonsu: sıraya eklenir (cevapları kesmez), BT müzik duraklatılmaz.
-     * Ses çıkışı ve kayıt: Speech.
-     */
     void speakNav(String text) {
-        Speech.get(a).say(text, true, true, null);
-    }
-
-    private void speak(String text, boolean queue) {
-        Speech.get(a).say(text, queue, false, null);
+        Speech.get(a).say(text, true, null);
     }
 
     /** Direksiyondaki sesli komut tuşu: ünite 89 kodlu tuş yayını gönderiyor. */
@@ -123,16 +96,9 @@ final class VoiceController {
     /** Direksiyon tuşuyla klimayı kapat: dinlemeyi iptal et, kısa onay sesi, klimayı kapat. */
     void climateOffByKey(String how) {
         android.util.Log.i("RXSES", "klima kapat: " + how);
-        OfflineVoice.get(a).stop();
-        if (recog != null) {
-            try {
-                recog.cancel();
-            } catch (Throwable ignored) {
-                RxLog.w(ignored);
-            }
-        }
+        cancelListening();
         if (mic != null) mic.result("Klima kapanıyor", true);
-        beep(true);
+        speak("Klima kapanıyor");
         unduckLater();
         a.macro.run(ClimateMacro.ALL_OFF, new ClimateMacro.Progress() {
             @Override
@@ -200,95 +166,135 @@ final class VoiceController {
     }
 
     void listen() {
+        if (listening) return;
         if (a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             a.requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 78);
             return;
         }
         if (mic == null) mic = new MicOverlay(a);
+        final long id = ++captureId;
+        listening = true;
+        Speech.get(a).startListening();
         radioDuck(true);
-        final OfflineVoice ov = OfflineVoice.get(a);
-        if (ov.available()) {
-            mic.show(ov.ready() ? "Dinliyorum…" : "Hazırlanıyor…");
-            Speech.get(a).stopAll();
-            ov.listen(new OfflineVoice.Callback() {
-                @Override
-                public void onStatus(String m) {
-                    mic.show(m.startsWith("Dinliyorum") ? "Dinliyorum…" : "Hazırlanıyor…");
-                }
-
-                @Override
-                public void onText(String t) {
-                    android.util.Log.i("RXSES", "vosk: " + t);
-                    handleTexts(java.util.Collections.singletonList(t));
-                }
-
-                @Override
-                public void onFail(String why) {
-                    unduckLater();
-                    beep(false);
-                    say(why);
-                }
-            });
-            return;
-        }
-        if (!android.speech.SpeechRecognizer.isRecognitionAvailable(a)) {
-            Toast.makeText(a, "Ses tanıma servisi yok", Toast.LENGTH_LONG).show();
-            return;
-        }
-        Speech.get(a).stopAll();
-        if (recog == null) {
-            recog = android.speech.SpeechRecognizer.createSpeechRecognizer(a);
-            recog.setRecognitionListener(new android.speech.RecognitionListener() {
-                public void onReadyForSpeech(Bundle b) {
-                    mic.show("Dinliyorum…");
-                }
-
-                public void onBeginningOfSpeech() {
-                }
-
-                public void onRmsChanged(float v) {
-                    MicOverlay.level = Math.max(0f, Math.min(1f, v / 10f));
-                }
-
-                public void onBufferReceived(byte[] b) {
-                }
-
-                public void onEndOfSpeech() {
-                }
-
-                public void onError(int e) {
-                    unduckLater();
-                    beep(false);
-                    String m = e == android.speech.SpeechRecognizer.ERROR_NO_MATCH || e == android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT ? "Anlayamadım"
-                            : e == android.speech.SpeechRecognizer.ERROR_NETWORK || e == android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT ? "İnternet yok"
-                            : "Ses tanıma hatası " + e;
-                    say(m);
-                    android.util.Log.w("RXSES", "hata " + e);
-                }
-
-                public void onResults(Bundle b) {
-                    java.util.ArrayList<String> r = b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
-                    android.util.Log.i("RXSES", "sonuç " + r);
-                    handleTexts(r);
-                }
-
-                public void onPartialResults(Bundle b) {
-                }
-
-                public void onEvent(int t, Bundle b) {
-                }
-            });
-        }
-        Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-        i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "tr-TR");
-        i.putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 5);
-        i.putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, a.getPackageName());
+        final OfflineVoice offline = OfflineVoice.get(a);
+        captureTimeout = new Runnable() {
+            @Override public void run() {
+                complete(id, null, "Dinleme zaman aşımı");
+            }
+        };
+        a.handler.postDelayed(captureTimeout, 14000);
         try {
-            recog.startListening(i);
-        } catch (Throwable t) {
-            mic.hide();
-            Toast.makeText(a, "Dinleme başlamadı: " + t, Toast.LENGTH_LONG).show();
+            if (offline.available()) {
+                mic.show(offline.ready() ? "Dinliyorum…" : "Hazırlanıyor…");
+                offline.listen(new OfflineVoice.Callback() {
+                    @Override public void onStatus(String message) {
+                        if (isCapture(id)) mic.show(message);
+                    }
+
+                    @Override public void onText(String text) {
+                        complete(id, java.util.Collections.singletonList(text), null);
+                    }
+
+                    @Override public void onFail(String why) {
+                        complete(id, null, why);
+                    }
+                });
+            } else {
+                listenAndroid(id);
+            }
+        } catch (RuntimeException e) {
+            complete(id, null, "Mikrofon açılamadı: " + e.getClass().getSimpleName());
+        }
+    }
+
+    private boolean isCapture(long id) {
+        return listening && captureId == id;
+    }
+
+    private void listenAndroid(final long id) {
+        if (!android.speech.SpeechRecognizer.isRecognitionAvailable(a)) {
+            complete(id, null, "Ses tanıma servisi yok");
+            return;
+        }
+        recog = android.speech.SpeechRecognizer.createSpeechRecognizer(a);
+        recog.setRecognitionListener(new android.speech.RecognitionListener() {
+            @Override public void onReadyForSpeech(Bundle b) {
+                if (isCapture(id)) mic.show("Dinliyorum…");
+            }
+
+            @Override public void onBeginningOfSpeech() { }
+            @Override public void onBufferReceived(byte[] b) { }
+            @Override public void onEndOfSpeech() { }
+            @Override public void onPartialResults(Bundle b) { }
+            @Override public void onEvent(int type, Bundle b) { }
+
+            @Override public void onRmsChanged(float value) {
+                if (isCapture(id)) MicOverlay.level = Math.max(0f, Math.min(1f, value / 10f));
+            }
+
+            @Override public void onError(int error) {
+                String message;
+                if (error == android.speech.SpeechRecognizer.ERROR_NO_MATCH
+                        || error == android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT) message = "Anlayamadım";
+                else if (error == android.speech.SpeechRecognizer.ERROR_NETWORK
+                        || error == android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT) message = "İnternet yok";
+                else message = "Ses tanıma hatası " + error;
+                complete(id, null, message);
+            }
+
+            @Override public void onResults(Bundle b) {
+                complete(id, b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION), null);
+            }
+        });
+        Intent intent = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "tr-TR");
+        intent.putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 5);
+        intent.putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, a.getPackageName());
+        mic.show("Hazırlanıyor…");
+        recog.startListening(intent);
+    }
+
+    private void endCapture() {
+        listening = false;
+        a.handler.removeCallbacks(captureTimeout);
+        OfflineVoice.get(a).stop();
+        if (recog != null) {
+            try {
+                recog.destroy();
+            } catch (RuntimeException e) {
+                RxLog.w(e);
+            }
+            recog = null;
+        }
+    }
+
+    private void cancelListening() {
+        if (!listening) return;
+        endCapture();
+        Speech.get(a).endListening();
+    }
+
+    void destroy() {
+        cancelListening();
+        if (mic != null) mic.hide();
+        radioDuck(false);
+    }
+
+    private void complete(long id, java.util.List<String> texts, String error) {
+        if (!isCapture(id)) return;
+        endCapture();
+        try {
+            if (error != null) {
+                BtSource.record(a, "mikrofon #" + id + " · " + error);
+                say(error);
+            } else {
+                BtSource.record(a, "mikrofon #" + id + " · sonuç alındı");
+                handleTexts(texts);
+            }
+        } finally {
+            Speech.get(a).endListening();
+            unduckLater();
         }
     }
 
@@ -315,29 +321,23 @@ final class VoiceController {
         }
     }
 
-    private void handleTexts(java.util.List<String> r) {
-        unduckLater();
-        if (r != null) for (String t : r) {
-            VoiceCmd c = VoiceCmd.parse(t);
-            if (c != null) {
-                beep(true);
-                // söylediğini tekrar et, sonra komutu çalıştır
-                echoed = t.trim();
-                if (mic != null) mic.heard(echoed);
-                speak(echoed, false);
-                confirming = true;
-                confirmed = false;
-                try {
-                    run(c);
-                } finally {
-                    confirming = false;
-                }
-                if (!confirmed && mic != null) mic.result("Tamam", true);
-                return;
+    private void handleTexts(java.util.List<String> results) {
+        if (results != null) for (String text : results) {
+            if (text == null) continue;
+            VoiceCmd command = VoiceCmd.parse(text);
+            if (command == null) continue;
+            if (mic != null) mic.heard(text.trim());
+            confirming = true;
+            confirmed = false;
+            try {
+                run(command);
+            } finally {
+                confirming = false;
             }
+            if (!confirmed && mic != null) mic.result("Tamam", true);
+            return;
         }
-        beep(false);
-        say(r == null || r.isEmpty() || r.get(0).isEmpty() ? "Anlayamadım" : "Anlamadım: " + r.get(0));
+        say("Anlayamadım");
     }
 
     private static String deg(float v) {

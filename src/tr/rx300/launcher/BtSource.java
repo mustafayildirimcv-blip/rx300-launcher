@@ -1,105 +1,201 @@
 package tr.rx300.launcher;
 
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.database.ContentObserver;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.provider.Settings;
+import android.util.Log;
 
-/**
- * Ünitenin ses kaynağını Bluetooth'a geçirir, ekranda hiçbir şey açmadan.
- *
- * NWD ünitede BT müziğin sesi ancak kaynak Bluetooth olunca hoparlöre gider. Ünitenin kendi
- * uygulamaları kaynağı com.nwd.kernel KernelUtils.requestChangeSourceDirect ile değiştirir:
- * ACTION_REQUEST_CHANGE_SOURCE yayını, extra_source_id (byte). Bluetooth'un kaynak numarası -125
- * (nwdconfig/ApplicationList.xml: com.nwd.bt.music ve telefon, Source = "-125").
- * v132'deki "BT Müzik ekranını bir an açıp dön" yöntemi kaldırıldı (görünür ve rahatsız ediciydi).
- */
+import java.lang.ref.WeakReference;
+import java.text.SimpleDateFormat;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+/** NWD kaynak doğrulaması ve ünite üzerindeki ortak ses olay kaydı. */
 final class BtSource {
-    static final byte SRC_BT = (byte) -125;
-    private static final long GAP_MS = 3000;
-    private static long last;
-    private static final Handler H = new Handler(Looper.getMainLooper());
-
-    private BtSource() {
-    }
-
-    /** Telefon çalmaya başladı ya da kullanıcı oynat/ileri/geri'ye bastı. */
-    static void request(Context c) {
-        long now = SystemClock.elapsedRealtime();
-        if (last != 0 && now - last < GAP_MS) return;
-        last = now;
-        final Context app = c.getApplicationContext();
-        final int before = current(app);
-        try {
-            Intent i = new Intent("com.nwd.action.ACTION_REQUEST_CHANGE_SOURCE");
-            i.putExtra("extra_source_id", SRC_BT);
-            app.sendBroadcast(i);
-        } catch (Throwable t) {
-            RxLog.w(t);
-            return;
-        }
-        // sonuç kayda: hangi numaranın Bluetooth olduğunu ve geçişin tuttuğunu görmek için
-        H.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                android.util.Log.i("RX", "ses kaynağı: " + before + " -> " + current(app) + " (Bluetooth istendi)");
-            }
-        }, 1200);
-    }
-
-    // ---- kaynak izleme: her değişim kayda ve Performans sayfasına (BT müzik / konuşma sorunlarını anlamak için)
-    private static final java.util.ArrayDeque<String> history = new java.util.ArrayDeque<>();
-    private static boolean watching;
+    private static final byte SRC_BT = (byte) -125;
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final BtRouteAttempt ATTEMPT = new BtRouteAttempt();
+    private static final ArrayDeque<String> HISTORY = new ArrayDeque<>();
+    private static final SimpleDateFormat CLOCK = new SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT);
+    private static final String SOURCE = "mcu_current_source", ARM = "nwd_arm_volume_type";
+    private static WeakReference<Activity> foreground = new WeakReference<>(null);
+    private static Context app;
     private static int lastSrc = Integer.MIN_VALUE, lastArm = Integer.MIN_VALUE;
+    private static boolean playing;
+    private static long lastRequest = -3000;
+    private static final Runnable VERIFY = new Runnable() {
+        @Override public void run() {
+            verify();
+        }
+    };
 
-    static void watch(final Context c) {
-        if (watching) return;
-        watching = true;
-        final Context app = c.getApplicationContext();
-        android.database.ContentObserver o = new android.database.ContentObserver(H) {
-            @Override
-            public void onChange(boolean self) {
-                note(app);
+    private BtSource() { }
+
+    static void watch(Context context) {
+        if (app != null) return;
+        app = context.getApplicationContext();
+        ContentObserver observer = new ContentObserver(MAIN) {
+            @Override public void onChange(boolean self) {
+                note();
+                if (ATTEMPT.pending() && BtRouteAttempt.isBluetooth(setting(app, SOURCE))) {
+                    ATTEMPT.pause();
+                    MAIN.removeCallbacks(VERIFY);
+                    record(app, "BT kaynak geçişi doğrulandı");
+                }
             }
         };
         try {
-            app.getContentResolver().registerContentObserver(android.provider.Settings.System.getUriFor("mcu_current_source"), false, o);
-            app.getContentResolver().registerContentObserver(android.provider.Settings.System.getUriFor("nwd_arm_volume_type"), false, o);
-        } catch (Throwable t) {
-            RxLog.w(t);
+            app.getContentResolver().registerContentObserver(Settings.System.getUriFor(SOURCE), false, observer);
+            app.getContentResolver().registerContentObserver(Settings.System.getUriFor(ARM), false, observer);
+            IntentFilter filter = new IntentFilter("com.bt.ACTION_BT_MUSIC_PLAY");
+            filter.addAction("com.bt.ACTION_BT_MUSIC_PAUSE");
+            filter.addAction("com.bt.ACTION_A2DP_ESTABLISHED");
+            filter.addAction("com.bt.ACTION_A2DP_RELEASE");
+            app.registerReceiver(new BroadcastReceiver() {
+                @Override public void onReceive(Context c, Intent i) {
+                    String action = i.getAction();
+                    if ("com.bt.ACTION_BT_MUSIC_PLAY".equals(action)) {
+                        if (!playing) record(app, "telefon: oynatıyor");
+                        playing = true;
+                        request(app);
+                    } else if ("com.bt.ACTION_BT_MUSIC_PAUSE".equals(action)) {
+                        paused(app);
+                    } else if ("com.bt.ACTION_A2DP_RELEASE".equals(action)) {
+                        playing = false;
+                        ATTEMPT.disconnect();
+                        MAIN.removeCallbacks(VERIFY);
+                        lastRequest = -3000;
+                        record(app, "A2DP bağlantısı koptu");
+                    } else if ("com.bt.ACTION_A2DP_ESTABLISHED".equals(action)) {
+                        record(app, "A2DP bağlandı");
+                    }
+                }
+            }, filter);
+        } catch (RuntimeException e) {
+            RxLog.w(e);
         }
-        note(app);
+        note();
     }
 
-    private static synchronized void note(Context c) {
-        int s = current(c), a = setting(c, "nwd_arm_volume_type");
-        if (s == lastSrc && a == lastArm) return;
-        String line = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.GERMANY).format(new java.util.Date())
-                + "  kaynak " + (lastSrc == Integer.MIN_VALUE ? "" : lastSrc + " → ") + s + " · arm " + a;
-        lastSrc = s;
-        lastArm = a;
-        history.addLast(line);
-        while (history.size() > 12) history.removeFirst();
-        android.util.Log.i("RX", "ses kaynağı değişti: " + line);
-    }
-
-    static synchronized java.util.List<String> history() {
-        return new java.util.ArrayList<>(history);
-    }
-
-    private static int setting(Context c, String k) {
-        try {
-            return android.provider.Settings.System.getInt(c.getContentResolver(), k, -1);
-        } catch (Throwable t) {
-            return -1;
+    static void foreground(Activity activity, boolean visible) {
+        if (visible) {
+            foreground = new WeakReference<>(activity);
+            if (ATTEMPT.pending()) verify();
+        } else if (foreground.get() == activity) {
+            foreground.clear();
         }
     }
 
-    private static int current(Context c) {
+    /** Doğrudan istek yalnız çalma gözlendiğinde veya kullanıcının komutu kabul edildiğinde gelir. */
+    static void request(Context context) {
+        watch(context);
+        playing = true;
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastRequest < 3000 || !ATTEMPT.request(setting(app, SOURCE), now)) return;
+        lastRequest = now;
         try {
-            return android.provider.Settings.System.getInt(c.getContentResolver(), "mcu_current_source", -1);
-        } catch (Throwable t) {
+            Intent intent = new Intent("com.nwd.action.ACTION_REQUEST_CHANGE_SOURCE");
+            intent.putExtra("extra_source_id", SRC_BT);
+            app.sendBroadcast(intent);
+            record(app, "Bluetooth kaynağı istendi");
+        } catch (RuntimeException e) {
+            record(app, "Bluetooth kaynak isteği hatası: " + e.getClass().getSimpleName());
+        }
+        MAIN.postDelayed(VERIFY, 1400);
+    }
+
+    static void paused(Context context) {
+        boolean wasPlaying = playing;
+        playing = false;
+        ATTEMPT.pause();
+        MAIN.removeCallbacks(VERIFY);
+        if (wasPlaying) record(context, "telefon: durakladı");
+    }
+
+    private static void verify() {
+        MAIN.removeCallbacks(VERIFY);
+        if (!ATTEMPT.pending()) return;
+        int source = setting(app, SOURCE);
+        if (BtRouteAttempt.isBluetooth(source)) {
+            ATTEMPT.pause();
+            record(app, "BT kaynak geçişi doğrulandı");
+            return;
+        }
+        Activity screen = foreground.get();
+        boolean visible = screen != null && screen.hasWindowFocus() && !screen.isFinishing();
+        if (ATTEMPT.fallback(source, SystemClock.elapsedRealtime(), visible, Speech.get(app).busy())) {
+            openVendor(screen);
+        } else if (ATTEMPT.pending()) {
+            MAIN.postDelayed(VERIFY, 500);
+        } else {
+            record(app, "BT kaynak geçişi doğrulanamadı");
+        }
+    }
+
+    private static void openVendor(Activity screen) {
+        Intent vendor = app.getPackageManager().getLaunchIntentForPackage(MusicCard.BT_PKG);
+        if (vendor == null) {
+            record(app, "BT Müzik uygulaması bulunamadı");
+            return;
+        }
+        final int returnTask = screen.getTaskId();
+        try {
+            screen.startActivity(vendor.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+            record(app, "doğrudan geçiş doğrulanmadı, BT Müzik kısa açıldı");
+        } catch (RuntimeException e) {
+            record(app, "BT Müzik açılamadı: " + e.getClass().getSimpleName());
+            return;
+        }
+        MAIN.postDelayed(new Runnable() {
+            @Override public void run() {
+                try {
+                    ActivityManager manager = (ActivityManager) app.getSystemService(Context.ACTIVITY_SERVICE);
+                    manager.moveTaskToFront(returnTask, ActivityManager.MOVE_TASK_NO_USER_ACTION);
+                } catch (RuntimeException e) {
+                    record(app, "ekrana otomatik dönülemedi: " + e.getClass().getSimpleName());
+                }
+                record(app, BtRouteAttempt.isBluetooth(setting(app, SOURCE))
+                        ? "BT Müzik sonrası kaynak doğrulandı" : "BT Müzik sonrası kaynak doğrulanamadı");
+            }
+        }, 1500);
+    }
+
+    private static void note() {
+        int source = setting(app, SOURCE), arm = setting(app, ARM);
+        if (source == lastSrc && arm == lastArm) return;
+        lastSrc = source;
+        lastArm = arm;
+        record(app, "ünite ses durumu değişti");
+    }
+
+    static synchronized void record(Context context, String event) {
+        String line = CLOCK.format(new Date()) + "  " + event
+                + " · kaynak " + setting(context, SOURCE) + " · arm " + setting(context, ARM)
+                + " · BT " + (playing ? "çalıyor" : "sessiz/bilinmiyor");
+        HISTORY.addLast(line);
+        while (HISTORY.size() > 48) HISTORY.removeFirst();
+        Log.i("RXSES", line);
+    }
+
+    static synchronized List<String> history() {
+        return new ArrayList<>(HISTORY);
+    }
+
+    static int setting(Context c, String key) {
+        try {
+            return Settings.System.getInt(c.getContentResolver(), key, -1);
+        } catch (RuntimeException e) {
             return -1;
         }
     }

@@ -9,6 +9,8 @@ import android.os.Bundle;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Toast;
+import android.os.Handler;
+import android.os.Looper;
 import java.util.List;
 
 /** Performans sayfası: kontrol listesine göre anlık ölçümler. Uygulamalar ekranından açılır. */
@@ -18,6 +20,11 @@ public class PerfActivity extends Activity {
     private View view;
     private float scroll, downY, downScroll;
     private boolean dragged;
+    private final Handler audioTestHandler = new Handler(Looper.getMainLooper());
+    private int testRun, testPlayed, testErrors;
+    private boolean testing;
+    private static final int TEST_COUNT = 12;
+    private final RectF bAudioMode = new RectF();
     private final RectF bBack = new RectF(), bSave = new RectF(), bStrict = new RectF(), bClear = new RectF(), bTest = new RectF();
 
     private final Runnable tick = new Runnable() {
@@ -74,7 +81,9 @@ public class PerfActivity extends Activity {
                 boolean strict = getSharedPreferences("rx", 0).getBoolean("strict", false);
                 float bx = getWidth() - 30 * k;
                 bx = button(c, p, k, bx, "Raporu kaydet", bSave);
-                bx = button(c, p, k, bx, "Ses testi", bTest);
+                bx = button(c, p, k, bx, testing ? "Testi durdur" : "Ses testi ×12", bTest);
+                boolean media = getSharedPreferences("rx", 0).getBoolean(Speech.MEDIA_OUTPUT, false);
+                bx = button(c, p, k, bx, media ? "Ses: Medya" : "Ses: Navigasyon", bAudioMode);
                 bx = button(c, p, k, bx, "Ana thread denetimi: " + (strict ? "AÇIK" : "KAPALI"), bStrict);
                 button(c, p, k, bx, "Çökme kaydını sil", bClear);
             }
@@ -120,18 +129,18 @@ public class PerfActivity extends Activity {
         if (bBack.contains(x, y)) finish();
         else if (bSave.contains(x, y)) save();
         else if (bTest.contains(x, y)) {
-            Speech.get(this).say("Ses testi. Bir, iki, üç.", false, true, new Speech.Done() {
-                @Override
-                public void run() {
-                    view.invalidate();
-                }
-            });
-            view.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    view.invalidate();
-                }
-            }, 1500);
+            if (testing) stopAudioTest("elle durduruldu");
+            else {
+                BtSource.watch(this);
+                testing = true;
+                testPlayed = testErrors = 0;
+                BtSource.record(this, "12 adımlı ses testi başladı");
+                testStep(++testRun, 1);
+            }
+        } else if (bAudioMode.contains(x, y) && !testing) {
+            boolean media = !getSharedPreferences("rx", 0).getBoolean(Speech.MEDIA_OUTPUT, false);
+            getSharedPreferences("rx", 0).edit().putBoolean(Speech.MEDIA_OUTPUT, media).apply();
+            BtSource.record(this, "ses yönü seçildi: " + (media ? "medya" : "navigasyon"));
         }
         else if (bStrict.contains(x, y)) {
             boolean on = !getSharedPreferences("rx", 0).getBoolean("strict", false);
@@ -143,6 +152,37 @@ public class PerfActivity extends Activity {
             pm.clearCrashes();
             Toast.makeText(this, "Çökme kaydı silindi", Toast.LENGTH_SHORT).show();
         }
+        view.invalidate();
+    }
+
+    private void testStep(final int run, final int step) {
+        if (!testing || run != testRun) return;
+        boolean nav = step % 2 == 0;
+        String phrase = nav ? "Rota testi " + step + ". İki yüz metre sonra sağa dönün."
+                : "Komut cevabı testi " + step + ". Tamam.";
+        Speech.get(this).say(phrase, nav, new Speech.Done() {
+            @Override public void run(boolean completed) {
+                if (!testing || run != testRun) return;
+                if (completed) ++testPlayed;
+                else ++testErrors;
+                if (step == TEST_COUNT) {
+                    stopAudioTest("tamamlandı");
+                } else {
+                    audioTestHandler.postDelayed(new Runnable() {
+                        @Override public void run() {
+                            testStep(run, step + 1);
+                        }
+                    }, 5000);
+                }
+            }
+        });
+    }
+
+    private void stopAudioTest(String reason) {
+        if (!testing) return;
+        testing = false;
+        audioTestHandler.removeCallbacksAndMessages(null);
+        BtSource.record(this, "ses testi " + reason + " · oynatıcı tamamladı " + testPlayed + " · hata " + testErrors);
         view.invalidate();
     }
 
@@ -182,6 +222,7 @@ public class PerfActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        stopAudioTest("ekrandan çıkıldı");
         view.removeCallbacks(tick);
     }
 }

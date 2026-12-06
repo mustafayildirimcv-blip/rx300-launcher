@@ -166,8 +166,9 @@ final class PerfReport {
         String eng = sp.engineInfo();
         row("konuşma motoru: " + eng, eng.contains("hazır") ? OK : eng.contains("başla") ? DIM : BAD);
         row("son konuşma: " + sp.last, sp.last.startsWith("söylenemedi") ? BAD : DIM);
-        row("şu an: kaynak " + sp.setting("mcu_current_source") + " · arm " + sp.setting("nwd_arm_volume_type")
+        row("şu an: kaynak " + BtSource.setting(c, "mcu_current_source") + " · arm " + BtSource.setting(c, "nwd_arm_volume_type")
                 + " · navigasyon uygulaması " + navPkg(c), DIM);
+        row("Oynatıcı tamamlandı kaydı hoparlör sesini doğrulamaz.", DIM);
         for (String l : BtSource.history()) row("  " + l, DIM);
     }
 

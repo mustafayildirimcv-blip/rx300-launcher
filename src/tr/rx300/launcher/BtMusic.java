@@ -35,6 +35,15 @@ final class BtMusic {
     String title, artist, artUri;
     boolean playing;
     private boolean bound, registered;
+    private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable checkPlayback = new Runnable() {
+        @Override public void run() {
+            if (svc == null) return;
+            playing = isPlaying();
+            if (playing) BtSource.request(ctx);
+            notifyL();
+        }
+    };
 
     BtMusic(Context c, Listener l) {
         ctx = c.getApplicationContext();
@@ -70,8 +79,13 @@ final class BtMusic {
                 if (artUri != null) android.util.Log.i("RX", "bt kapak: " + artUri);
             } else if ("com.bt.ACTION_BT_MUSIC_PLAY".equals(a)) {
                 playing = true;
-                BtSource.request(c);
-            } else if ("com.bt.ACTION_BT_MUSIC_PAUSE".equals(a)) playing = false;
+            } else if ("com.bt.ACTION_BT_MUSIC_PAUSE".equals(a) || "com.bt.ACTION_A2DP_RELEASE".equals(a)) {
+                main.removeCallbacks(checkPlayback);
+                playing = false;
+            } else if ("com.bt.ACTION_A2DP_ESTABLISHED".equals(a)) {
+                main.removeCallbacks(checkPlayback);
+                main.postDelayed(checkPlayback, 800);
+            }
             notifyL();
         }
     };
@@ -87,6 +101,8 @@ final class BtMusic {
             f.addAction("com.bt.ACTION_AVRCP_MUSIC_ID3");
             f.addAction("com.bt.ACTION_BT_MUSIC_PLAY");
             f.addAction("com.bt.ACTION_BT_MUSIC_PAUSE");
+            f.addAction("com.bt.ACTION_A2DP_ESTABLISHED");
+            f.addAction("com.bt.ACTION_A2DP_RELEASE");
             try {
                 ctx.registerReceiver(rx, f);
                 registered = true;
@@ -95,6 +111,7 @@ final class BtMusic {
             }
         }
         if (bound) {
+            if (isPlaying()) BtSource.request(ctx);
             query();
             return svc != null;
         }
@@ -118,6 +135,7 @@ final class BtMusic {
 
     /** Yayınları bırak ve servisten ayrıl (geçici ekranlar için: müzik sayfası). */
     void release() {
+        main.removeCallbacks(checkPlayback);
         if (registered) {
             try {
                 ctx.unregisterReceiver(rx);
@@ -144,12 +162,22 @@ final class BtMusic {
             if (svc == null) return false;
             d.writeInterfaceToken(DESC);
             d.writeInt(c);
-            svc.transact(T_PLAY_CONTROL, d, r, 0);
+            if (!svc.transact(T_PLAY_CONTROL, d, r, 0)) return false;
             r.readException();
-            if (c == PLAY) playing = true;
-            if (c == PAUSE) playing = false;
-            notifyL();
-            return r.readInt() != 0;
+            boolean accepted = r.readInt() != 0;
+            if (accepted) {
+                if (c == PLAY) {
+                    playing = true;
+                    BtSource.request(ctx);
+                } else if (c == PAUSE) {
+                    playing = false;
+                    BtSource.paused(ctx);
+                } else if (isPlaying()) {
+                    BtSource.request(ctx);
+                }
+                notifyL();
+            }
+            return accepted;
         } catch (Throwable t) {
             android.util.Log.w("RX", "bt komut " + c, t);
             return false;

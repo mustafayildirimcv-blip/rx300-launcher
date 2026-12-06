@@ -17,8 +17,7 @@ Ayrıntılı geçmiş `git log`'da. Bu dosya yalnız bugünkü durumu ve açık 
 - Fabrika ayarlarında değişiklikten önce her sayfanın fotoğrafı çekildi. Dokunulmaması gerekenler: Reset Factory, CAN Type Set, Panel Button, Steerwheel.
 
 ## Arabada denenecek (v134–v137)
-- [ ] v136: telefon bağlanıp müzik başlayınca ünitenin BT Müzik ekranı açılmadan ses geliyor mu?
-  Gelmezse: `logcat -d -s RX | grep "ses kaynağı"` → önce/sonra kaynak numaraları.
+- [ ] Telefon bağlanıp müzik başlayınca kaynak otomatik geçiyor mu? Doğrudan geçiş doğrulanmazsa uygulama öndeyken BT Müzik ekranı bağlantı başına bir kez kısa açılıp geri döner. `adb logcat -d -s RXSES` ve Performans → Ses çıkışı geçmişini kontrol et.
 - [ ] Müzik çalarken sesli komut: konuşma müziğin üstünde duyuluyor mu, sonra müzik devam ediyor mu?
 - [ ] Performans sayfası: 15–20 dk kullanımdan sonra "Ekran akıcılığı" ve yeni "takılan karede ort." satırları (müzik sayfası ve rotalı harita dahil)
 - [ ] Klima: AÇ (fan 2), hava yönleri, sıcaklık/fan sesli komutları (klima mantığı v134'te ayrı dosyaya taşındı)
@@ -28,7 +27,6 @@ Ayrıntılı geçmiş `git log`'da. Bu dosya yalnız bugünkü durumu ve açık 
 
 ## Açık işler
 - [ ] Ana ekran takılmaları: yeni rapordaki dağılıma göre hedefli düzeltme
-- [ ] Konuşma motoru yoksa ekranda uyarı göster (yedek motor yok: eSpeak bu ünitede boş ses üretiyor)
 - [ ] Bluetooth kapak resmi: `logcat -d -s RX | grep kapak` (satır yoksa modül göndermiyor)
 - [ ] Bavyera haritası: `bayern-latest.osm.pbf` ile dört dosyayı yeniden üret (tahmini ~0,5 GB; önce `df -h /sdcard`)
 - [ ] Almanya: katmanlı rota ve dosyadan okuyan adres dizini gerekir (ayrı proje)
@@ -51,7 +49,7 @@ Ayrıntılı geçmiş `git log`'da. Bu dosya yalnız bugünkü durumu ve açık 
 - Anonslarda BT müzik artık duraklatılmıyor.
 - Ses kaynağı / nwd_arm_volume_type her değişimde kayda ve Performans → "8 · Ses çıkışı" bölümüne yazılır. Orada "Ses testi" düğmesi var.
 - Tünel: çıkışta iç hava 30 sn sonra kendiliğinden kapanır (TunnelMode, TunnelTest).
-- Açık: BT müzik kaynağı (ünite sadece BT uygulaması öndeyken geçiyor) → Performans sayfasındaki kaynak geçmişi ile çözülecek.
+- Güncel ses hattı odağı almadan oynatır. Müzik çalarken **Ses testi ×12** ile Navigasyon ve Medya çıkışlarını karşılaştır. [Ünite testi](test/README.md)
 
 ## v141 · geçiciden kalıcıya
 - Yerleşik harita için tam ekran modu eklendi.

@@ -2,372 +2,395 @@ package tr.rx300.launcher;
 
 import android.content.Context;
 import android.media.AudioAttributes;
-import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
+import android.widget.Toast;
 
 import java.io.File;
-import java.util.ArrayDeque;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Locale;
+import java.util.Set;
 
-/**
- * Uygulamanın bütün sesli çıktısı (v140, baştan yazıldı).
- *
- * Neden böyle:
- *  - Eskiden konuşmayı Google konuşma motoru kendi sürecinde çalıyordu. Ünite navigasyon sesini müziğin
- *    üstüne karıştırırken sesi çalan uygulamaya bakıyor; ayarlı navigasyon uygulaması bizim paketimiz,
- *    sesi çalan ise motorun paketiydi. Artık motor sesi önce dosyaya yazıyor, dosyayı biz kendi
- *    sürecimizde "navigasyon yönlendirmesi" türünde çalıyoruz.
- *  - BT müziği anons için duraklatmak kaldırıldı: konuşma duyulmadığında müzik boşuna kesiliyordu.
- *    Karıştırma çalışırsa ünite müziği kendisi kısar.
- *  - Sıra tek: anonslar ve cevaplar üst üste binmez, biri bitmeden diğeri başlamaz.
- *  - Her konuşma kayda yazılır (RXSES): o anki ses kaynağı, odak sonucu, başladı/bitti/hata. Bir çalışıp
- *    bir çalışmamanın sebebi buradan görülür.
- */
+import static tr.rx300.launcher.SpeechQueue.Stage;
+
+/** Türkçe TTS dosyası uygulamanın tek oynatıcısında çalınır. */
 final class Speech {
     interface Done {
-        void run();
+        void run(boolean completed);
     }
 
+    private static final Locale TURKISH = new Locale("tr", "TR");
+    private static final long RETRY_MS = 5000;
     private static Speech inst;
 
-    static synchronized Speech get(Context c) {
-        if (inst == null) inst = new Speech(c.getApplicationContext());
+    static synchronized Speech get(Context context) {
+        if (inst == null) inst = new Speech(context.getApplicationContext());
         return inst;
     }
 
-    private final Context ctx;
-    private final Handler h = new Handler(Looper.getMainLooper());
-    private final AudioManager am;
-    private final AudioAttributes attrs = new AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-            .build();
+    private final Context app;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final SpeechQueue queue = new SpeechQueue();
+    private final HashMap<Long, Done> callbacks = new HashMap<>();
+    static final String MEDIA_OUTPUT = "speech_media_output";
 
     private TextToSpeech tts;
-    private int engine = -2;            // -2 başlamadı, -1 başlatılıyor, 0 hazır, >0 hata kodu
-    private String engineInfo = "başlamadı";
-    private final ArrayDeque<Item> queue = new ArrayDeque<>();
-    private Item cur;
+    private boolean initializing, ready, warnOnFailure;
+    private long retryAt;
+    private int engineGeneration;
+    private Runnable initTimeout, timeout;
     private MediaPlayer player;
-    private AudioFocusRequest focus;
-    private int seq;
+    private File wave;
+    private String engineInfo = "başlamadı";
+    String last = "henüz konuşmadı";
 
-    /** Son durum (Performans sayfası / tanılama için). */
-    volatile String last = "henüz konuşmadı";
-
-    private static final class Item {
-        final String text;
-        final boolean nav;
-        final Done done;
-        final int id;
-        File file;
-
-        Item(String text, boolean nav, Done done, int id) {
-            this.text = text;
-            this.nav = nav;
-            this.done = done;
-            this.id = id;
-        }
+    private Speech(Context context) {
+        app = context;
     }
 
-    private Speech(Context c) {
-        ctx = c;
-        am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
-    }
-
-    /** Konuşma motoru ve dil durumu (kısa metin). */
     String engineInfo() {
         return engineInfo;
     }
 
-    /**
-     * Söyle. queue=false: sıradaki her şeyi ve çalanı kes (yeni komut cevabı), true: arkaya ekle.
-     */
-    void say(String text, boolean queueIt, boolean nav, Done done) {
+    boolean busy() {
+        return queue.busy();
+    }
+
+    void warm() {
+        if (!ready) {
+            warnOnFailure = true;
+            ensureEngine();
+        }
+    }
+
+    void say(String text, boolean nav, Done done) {
         if (text == null || text.trim().isEmpty()) {
-            if (done != null) done.run();
+            notifyDone(done, false);
             return;
         }
-        if (!queueIt) stopAll();
-        queue.add(new Item(text, nav, done, ++seq));
-        ensureEngine();
-        if (cur == null) next();
+        SpeechQueue.Job job = queue.submit(text, nav, SystemClock.elapsedRealtime());
+        if (job == null) {
+            BtSource.record(app, "konuşma: tekrar veya dolu sıra, istek atlandı");
+            notifyDone(done, false);
+            return;
+        }
+        if (done != null) callbacks.put(job.id, done);
+        pump();
     }
 
-    /** Motoru önceden aç; açılamazsa bir kez ekranda uyar (eskiden sessizce susuyordu). */
-    void warm(final Context ui) {
-        ensureEngine();
-        h.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                if (engine > 0) android.widget.Toast.makeText(ui, "Sesli cevap yok: " + engineInfo, android.widget.Toast.LENGTH_LONG).show();
-            }
-        }, 6000);
+    void startListening() {
+        queue.setListening(true);
+        SpeechQueue.Job active = queue.active();
+        if (active != null) finish(active.id, "mikrofon açıldı");
     }
 
-    void stopAll() {
-        queue.clear();
-        h.removeCallbacksAndMessages(null);
-        if (cur != null) {
-            Item c = cur;
-            cur = null;
-            if (tts != null && engine == 0) tts.stop();
-            releasePlayer();
-            abandon();
-            deleteFile(c);
+    void endListening() {
+        queue.setListening(false);
+        pump();
+    }
+
+    void clearNavigation() {
+        Iterator<SpeechQueue.Job> pending = queue.pendingNavigation();
+        while (pending.hasNext()) {
+            SpeechQueue.Job job = pending.next();
+            pending.remove();
+            final Done done = callbacks.remove(job.id);
+            if (done != null) main.post(new Runnable() {
+                @Override public void run() {
+                    notifyDone(done, false);
+                }
+            });
+        }
+        SpeechQueue.Job active = queue.active();
+        if (active != null && active.nav) finish(active.id, "rota kapandı");
+    }
+
+    private void pump() {
+        SpeechQueue.Job job = queue.take();
+        if (job == null) return;
+        if (SpeechQueue.expired(job, SystemClock.elapsedRealtime())) {
+            finish(job.id, "sırada zaman aşımı");
+        } else if (ready) {
+            synthesize(job);
+        } else if (!ensureEngine()) {
+            finish(job.id, engineInfo);
         }
     }
 
-    void shutdown() {
-        stopAll();
-        if (tts != null) tts.shutdown();
-        tts = null;
-        engine = -2;
-    }
-
-    // ---------------------------------------------------------------- motor
-
-    private void ensureEngine() {
-        if (engine != -2) return;
-        engine = -1;
+    private boolean ensureEngine() {
+        if (ready || initializing) return true;
+        if (SystemClock.elapsedRealtime() < retryAt) return false;
+        initializing = true;
         engineInfo = "başlatılıyor";
+        final int generation = ++engineGeneration;
+        initTimeout = new Runnable() {
+            @Override
+            public void run() {
+                failEngine(generation, "konuşma motoru açılış zaman aşımı");
+            }
+        };
+        main.postDelayed(initTimeout, 8000);
         try {
-            tts = new TextToSpeech(ctx, new TextToSpeech.OnInitListener() {
+            tts = new TextToSpeech(app, new TextToSpeech.OnInitListener() {
                 @Override
-                public void onInit(int status) {
-                    if (status != TextToSpeech.SUCCESS) {
-                        engine = 1;
-                        engineInfo = "konuşma motoru yok ya da açılmadı (" + status + ")";
-                        android.util.Log.w("RXSES", engineInfo);
-                        h.post(new Runnable() {
-                            @Override
-                            public void run() {
-                                failAll();
-                            }
-                        });
-                        return;
-                    }
-                    int lang = tts.setLanguage(new Locale("tr", "TR"));
-                    String eng = tts.getDefaultEngine();
-                    if (lang < 0) {
-                        engineInfo = eng + ": Türkçe ses yok (" + lang + ")";
-                        android.util.Log.w("RXSES", engineInfo);
-                    } else engineInfo = eng + " · Türkçe hazır";
-                    tts.setOnUtteranceProgressListener(listener);
-                    engine = 0;
-                    android.util.Log.i("RXSES", "konuşma motoru: " + engineInfo);
-                    h.post(new Runnable() {
+                public void onInit(final int status) {
+                    main.post(new Runnable() {
                         @Override
                         public void run() {
-                            if (cur == null) next();
-                            else synth(cur);
+                            onEngineReady(generation, status);
                         }
                     });
                 }
             });
-        } catch (Throwable t) {
-            engine = 2;
-            engineInfo = "konuşma motoru hatası: " + t;
-            RxLog.w(t);
+        } catch (RuntimeException e) {
+            failEngine(generation, "motor başlatılamadı: " + e.getClass().getSimpleName());
+        }
+        return initializing || ready;
+    }
+
+    private void onEngineReady(int generation, int status) {
+        if (generation != engineGeneration || !initializing) return;
+        if (status != TextToSpeech.SUCCESS) {
+            failEngine(generation, "konuşma motoru açılamadı (" + status + ")");
+            return;
+        }
+        try {
+            tts.setLanguage(TURKISH);
+            Voice voice = tts.getVoice();
+            if (!offlineTurkish(voice)) {
+                Set<Voice> voices = tts.getVoices();
+                if (voices != null) for (Voice candidate : voices) {
+                    if (offlineTurkish(candidate) && tts.setVoice(candidate) == TextToSpeech.SUCCESS) {
+                        voice = candidate;
+                        break;
+                    }
+                }
+            }
+            if (!offlineTurkish(voice)) {
+                failEngine(generation, "çevrimdışı Türkçe TTS sesi yüklü değil");
+                return;
+            }
+            if (tts.setOnUtteranceProgressListener(listener) != TextToSpeech.SUCCESS) {
+                failEngine(generation, "motor olayları dinlenemedi");
+                return;
+            }
+            main.removeCallbacks(initTimeout);
+            initializing = false;
+            ready = true;
+            engineInfo = tts.getDefaultEngine() + " · Türkçe hazır";
+            warnOnFailure = false;
+            BtSource.record(app, engineInfo);
+            SpeechQueue.Job job = queue.active();
+            if (job != null && queue.at(job.id, Stage.ENGINE)) synthesize(job);
+        } catch (RuntimeException e) {
+            failEngine(generation, "Türkçe ses başlatılamadı: " + e.getClass().getSimpleName());
+        }
+    }
+
+    private static boolean offlineTurkish(Voice voice) {
+        return voice != null && "tr".equals(voice.getLocale().getLanguage())
+                && !voice.isNetworkConnectionRequired()
+                && (voice.getFeatures() == null || !voice.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED));
+    }
+
+    private void failEngine(int generation, String detail) {
+        if (generation != engineGeneration) return;
+        ++engineGeneration;
+        main.removeCallbacks(initTimeout);
+        initializing = ready = false;
+        retryAt = SystemClock.elapsedRealtime() + RETRY_MS;
+        closeEngine();
+        engineInfo = detail;
+        BtSource.record(app, detail);
+        if (warnOnFailure) {
+            warnOnFailure = false;
+            Toast.makeText(app, "Sesli cevap yok: " + detail, Toast.LENGTH_LONG).show();
+        }
+        SpeechQueue.Job job = queue.active();
+        if (job != null && queue.at(job.id, Stage.ENGINE)) finish(job.id, detail);
+    }
+
+    private void closeEngine() {
+        TextToSpeech old = tts;
+        tts = null;
+        ready = false;
+        if (old == null) return;
+        try {
+            old.shutdown();
+        } catch (RuntimeException e) {
+            RxLog.w(e);
         }
     }
 
     private final UtteranceProgressListener listener = new UtteranceProgressListener() {
+        @Override public void onStart(String id) { }
+
         @Override
-        public void onStart(String u) {
+        public void onDone(String id) {
+            synthesisResult(id, null);
         }
 
         @Override
-        public void onDone(final String u) {
-            h.post(new Runnable() {
-                @Override
-                public void run() {
-                    if (cur != null && u.equals("rx" + cur.id)) play(cur);
-                }
-            });
+        public void onError(String id) {
+            synthesisResult(id, "TTS dosyası üretilemedi");
         }
 
         @Override
-        public void onError(final String u) {
-            h.post(new Runnable() {
-                @Override
-                public void run() {
-                    if (cur != null && u.equals("rx" + cur.id)) finish(cur, "dosyaya yazılamadı");
-                }
-            });
+        public void onError(String id, int code) {
+            synthesisResult(id, "TTS hatası " + code);
         }
     };
 
-    // ---------------------------------------------------------------- sıra
-
-    private void next() {
-        if (cur != null) return;
-        cur = queue.poll();
-        if (cur == null) return;
-        if (engine == 0) synth(cur);
-        else if (engine > 0) finish(cur, engineInfo);
-        // engine == -1: hazır olunca synth
+    private void synthesisResult(final String id, final String error) {
+        main.post(new Runnable() {
+            @Override
+            public void run() {
+                SpeechQueue.Job job = queue.active();
+                if (job == null || !Long.toString(job.id).equals(id) || !queue.at(job.id, Stage.SYNTHESIS)) return;
+                if (error == null) prepare(job);
+                else finish(job.id, error);
+            }
+        });
     }
 
-    private void synth(final Item it) {
+    private void synthesize(SpeechQueue.Job job) {
+        if (!queue.advance(job.id, Stage.ENGINE, Stage.SYNTHESIS)) return;
         try {
-            File dir = new File(ctx.getCacheDir(), "ses");
-            //noinspection ResultOfMethodCallIgnored
-            dir.mkdirs();
-            it.file = new File(dir, "s" + it.id + ".wav");
-            int r = tts.synthesizeToFile(it.text, new Bundle(), it.file, "rx" + it.id);
-            if (r != TextToSpeech.SUCCESS) {
-                finish(it, "motor dosya istemini reddetti (" + r + ")");
+            wave = File.createTempFile("rx-speech-", ".wav", app.getCacheDir());
+            if (tts.synthesizeToFile(job.text, new Bundle(), wave, Long.toString(job.id)) != TextToSpeech.SUCCESS) {
+                finish(job.id, "TTS dosya isteği reddedildi");
                 return;
             }
-            // emniyet: motor hiç "bitti" demezse
-            h.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    if (cur == it && player == null) finish(it, "motor zaman aşımı");
-                }
-            }, 8000 + it.text.length() * 60L);
-        } catch (Throwable t) {
-            RxLog.w(t);
-            finish(it, "dosyaya yazma hatası");
+            deadline(job.id, Stage.SYNTHESIS, 8000, "TTS zaman aşımı");
+        } catch (IOException | RuntimeException e) {
+            finish(job.id, "TTS dosya hatası: " + e.getClass().getSimpleName());
         }
     }
 
-    private void play(final Item it) {
-        int src = setting("mcu_current_source");
-        int arm = setting("nwd_arm_volume_type");
-        int f = requestFocus();
+    private void prepare(final SpeechQueue.Job job) {
+        if (!queue.advance(job.id, Stage.SYNTHESIS, Stage.PREPARING)) return;
         try {
-            releasePlayer();
-            MediaPlayer mp = new MediaPlayer();
-            player = mp;
-            mp.setAudioAttributes(attrs);
-            mp.setDataSource(it.file.getAbsolutePath());
-            mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
-                @Override
-                public void onCompletion(MediaPlayer m) {
-                    if (cur == it) finish(it, null);
+            if (wave == null || wave.length() <= 44) {
+                finish(job.id, "TTS boş ses dosyası üretti");
+                return;
+            }
+            player = new MediaPlayer();
+            int usage = app.getSharedPreferences("rx", 0).getBoolean(MEDIA_OUTPUT, false)
+                    ? AudioAttributes.USAGE_MEDIA : AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE;
+            player.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(usage).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+            BtSource.record(app, "ses yönü #" + job.id + " · " + (usage == AudioAttributes.USAGE_MEDIA ? "medya" : "navigasyon"));
+            player.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
+                @Override public void onPrepared(MediaPlayer mp) {
+                    play(job, mp);
                 }
             });
-            mp.setOnErrorListener(new MediaPlayer.OnErrorListener() {
-                @Override
-                public boolean onError(MediaPlayer m, int what, int extra) {
-                    if (cur == it) finish(it, "oynatıcı hatası " + what + "/" + extra);
+            player.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
+                @Override public void onCompletion(MediaPlayer mp) {
+                    if (queue.at(job.id, Stage.PLAYING)) finish(job.id, null);
+                }
+            });
+            player.setOnErrorListener(new MediaPlayer.OnErrorListener() {
+                @Override public boolean onError(MediaPlayer mp, int what, int extra) {
+                    finish(job.id, "oynatıcı hatası " + what + "/" + extra);
                     return true;
                 }
             });
-            mp.prepare();
-            final int ms = mp.getDuration();
+            player.setDataSource(wave.getAbsolutePath());
+            deadline(job.id, Stage.PREPARING, 4000, "oynatıcı hazırlanamadı");
+            player.prepareAsync();
+        } catch (IOException | RuntimeException e) {
+            finish(job.id, "oynatıcı hazırlanamadı: " + e.getClass().getSimpleName());
+        }
+    }
+
+    private void play(SpeechQueue.Job job, MediaPlayer mp) {
+        if (!queue.advance(job.id, Stage.PREPARING, Stage.PLAYING)) return;
+        try {
+            int duration = mp.getDuration();
+            if (duration <= 0) {
+                finish(job.id, "TTS ses süresi sıfır");
+                return;
+            }
+            // NWD odağı MAY_DUCK için de müziği durdurabiliyor. Anons odağı ve kaynak değiştirmez.
             mp.start();
-            last = "konuşuyor: “" + it.text + "” · kaynak " + src + " · odak " + focusName(f);
-            android.util.Log.i("RXSES", "konuş" + (it.nav ? " (yön)" : "") + ": “" + it.text + "” süre " + ms
-                    + " ms · kaynak " + src + " · arm " + arm + " · odak " + focusName(f));
-            // emniyet: oynatıcı bitti demezse
-            h.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    if (cur == it) finish(it, "oynatıcı zaman aşımı");
+            AudioManager audio = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
+            int volume = -1;
+            if (audio != null) {
+                try {
+                    volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+                } catch (RuntimeException e) {
+                    RxLog.w(e);
                 }
-            }, Math.max(ms, 500) + 3000);
-        } catch (Throwable t) {
-            RxLog.w(t);
-            finish(it, "oynatılamadı: " + t.getClass().getSimpleName());
+            }
+            last = "çalıyor #" + job.id + " · " + kind(job);
+            BtSource.record(app, last + " · " + duration + " ms · medya seviyesi " + volume);
+            deadline(job.id, Stage.PLAYING, duration + 3000L, "oynatma zaman aşımı");
+        } catch (RuntimeException e) {
+            finish(job.id, "oynatma hatası: " + e.getClass().getSimpleName());
         }
     }
 
-    private void finish(Item it, String err) {
-        if (cur != it) return;
-        cur = null;
-        releasePlayer();
-        abandon();
-        deleteFile(it);
-        if (err != null) {
-            last = "söylenemedi: “" + it.text + "” · " + err;
-            android.util.Log.w("RXSES", last);
-        } else android.util.Log.i("RXSES", "bitti: “" + it.text + "”");
-        if (it.done != null) {
+    private void deadline(final long id, final Stage stage, long delay, final String reason) {
+        if (timeout != null) main.removeCallbacks(timeout);
+        timeout = new Runnable() {
+            @Override public void run() {
+                if (queue.at(id, stage)) finish(id, reason);
+            }
+        };
+        main.postDelayed(timeout, delay);
+    }
+
+    private static String kind(SpeechQueue.Job job) {
+        return job.nav ? "rota" : "geri bildirim";
+    }
+
+    private void finish(long id, String error) {
+        SpeechQueue.Job job = queue.active();
+        if (!queue.finish(id)) return;
+        if (timeout != null) main.removeCallbacks(timeout);
+        timeout = null;
+        if (job.stage == Stage.SYNTHESIS && tts != null) {
             try {
-                it.done.run();
-            } catch (Throwable t) {
-                RxLog.w(t);
+                tts.stop();
+            } catch (RuntimeException e) {
+                RxLog.w(e);
             }
         }
-        next();
-    }
-
-    private void failAll() {
-        if (cur != null) finish(cur, engineInfo);
-        while (!queue.isEmpty()) {
-            cur = queue.poll();
-            finish(cur, engineInfo);
+        if (job.stage == Stage.SYNTHESIS && error != null && !"mikrofon açıldı".equals(error) && !"rota kapandı".equals(error)) {
+            closeEngine();
+            engineInfo = "motor yeniden açılacak · " + error;
         }
-    }
-
-    private void releasePlayer() {
-        MediaPlayer p = player;
-        player = null;
-        if (p != null) {
-            try {
-                p.release();
-            } catch (Throwable ignored) {
-                RxLog.w(ignored);
-            }
+        if (player != null) {
+            player.release();
+            player = null;
         }
-    }
-
-    private static void deleteFile(Item it) {
-        if (it != null && it.file != null) {
-            //noinspection ResultOfMethodCallIgnored
-            it.file.delete();
+        if (wave != null) {
+            wave.delete();
+            wave = null;
         }
+        last = (error == null ? "oynatıcı tamamladı" : "söylenemedi") + " #" + id + " · " + kind(job)
+                + (error == null ? "" : " · " + job.stage + ": " + error);
+        BtSource.record(app, last);
+        notifyDone(callbacks.remove(id), error == null);
+        pump();
     }
 
-    // ---------------------------------------------------------------- ses odağı
-
-    private int requestFocus() {
+    private static void notifyDone(Done done, boolean completed) {
+        if (done == null) return;
         try {
-            if (android.os.Build.VERSION.SDK_INT >= 26) {
-                focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-                        .setAudioAttributes(attrs)
-                        .setOnAudioFocusChangeListener(new AudioManager.OnAudioFocusChangeListener() {
-                            @Override
-                            public void onAudioFocusChange(int c) {
-                            }
-                        })
-                        .build();
-                return am.requestAudioFocus(focus);
-            }
-        } catch (Throwable t) {
-            RxLog.w(t);
-        }
-        return -1;
-    }
-
-    private void abandon() {
-        try {
-            if (focus != null && android.os.Build.VERSION.SDK_INT >= 26) am.abandonAudioFocusRequest(focus);
-        } catch (Throwable t) {
-            RxLog.w(t);
-        }
-        focus = null;
-    }
-
-    private static String focusName(int f) {
-        return f == AudioManager.AUDIOFOCUS_REQUEST_GRANTED ? "verildi" : f == AudioManager.AUDIOFOCUS_REQUEST_FAILED ? "reddedildi"
-                : f == 2 ? "ertelendi" : "?";
-    }
-
-    int setting(String key) {
-        try {
-            return android.provider.Settings.System.getInt(ctx.getContentResolver(), key, -1);
-        } catch (Throwable t) {
-            return -1;
+            done.run(completed);
+        } catch (RuntimeException e) {
+            RxLog.w(e);
         }
     }
 }

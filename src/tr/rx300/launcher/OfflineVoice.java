@@ -104,6 +104,7 @@ final class OfflineVoice {
 
     /** Dinleme isteği model yüklenirken gelirse yükleme bitince başlar. */
     private Callback pending;
+    private long captureGeneration;
 
     /** Modeli arka planda açar (açılışta çağrılır; ilk sesli komut beklemesin). */
     void preload() {
@@ -161,20 +162,25 @@ final class OfflineVoice {
 
     /** Mikrofonu kendimiz okuyoruz (Vosk'un Android yardımcısı lambda kullandığı için bu ünitede çalışmaz). */
     private void begin(final Callback cb) {
-        final org.vosk.Recognizer rec;
-        final android.media.AudioRecord ar;
+        final long generation = captureGeneration;
+        org.vosk.Recognizer recognizer = null;
+        android.media.AudioRecord recorder = null;
         try {
-            rec = new org.vosk.Recognizer(model, 16000f, grammar());
+            recognizer = new org.vosk.Recognizer(model, 16000f, grammar());
             int min = android.media.AudioRecord.getMinBufferSize(16000, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT);
-            ar = new android.media.AudioRecord(android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION, 16000,
+            recorder = new android.media.AudioRecord(android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION, 16000,
                     android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT, Math.max(min, 16000));
-            if (ar.getState() != android.media.AudioRecord.STATE_INITIALIZED) throw new java.io.IOException("mikrofon başlatılamadı");
-            ar.startRecording();
+            if (recorder.getState() != android.media.AudioRecord.STATE_INITIALIZED) throw new java.io.IOException("mikrofon başlatılamadı");
+            recorder.startRecording();
         } catch (Throwable t) {
+            if (recorder != null) recorder.release();
+            if (recognizer != null) recognizer.close();
             android.util.Log.e("RXSES", "vosk start", t);
             cb.onFail("Mikrofon açılamadı: " + t.getMessage());
             return;
         }
+        final org.vosk.Recognizer rec = recognizer;
+        final android.media.AudioRecord ar = recorder;
         cb.onStatus("Dinliyorum…");
         Thread th = new Thread("vosk") {
             @Override
@@ -185,7 +191,8 @@ final class OfflineVoice {
                 try {
                     while (worker == this && System.currentTimeMillis() < end) {
                         int n = ar.read(buf, 0, buf.length);
-                        if (n <= 0) continue;
+                        if (n < 0) break;
+                        if (n == 0) continue;
                         long sum = 0;
                         for (int k = 0; k < n; k += 4) sum += Math.abs(buf[k]);
                         MicOverlay.level = Math.min(1f, (sum / (n / 4f)) / 3500f);
@@ -210,11 +217,12 @@ final class OfflineVoice {
                     rec.close();
                 }
                 if (worker != this) return; // iptal edildi
-                worker = null;
                 final String r = out;
                 main.post(new Runnable() {
                     @Override
                     public void run() {
+                        if (generation != captureGeneration) return;
+                        worker = null;
                         cb.onText(r);
                     }
                 });
@@ -225,6 +233,8 @@ final class OfflineVoice {
     }
 
     void stop() {
+        ++captureGeneration;
+        pending = null;
         worker = null;
     }
 
