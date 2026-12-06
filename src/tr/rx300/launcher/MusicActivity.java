@@ -127,10 +127,10 @@ public class MusicActivity extends Activity {
 
     private void press(int id) {
         switch (id) {
-            case MusicArt.B_PREV: BtSource.onUserPlay(this); bt.cmd(BtMusic.PREV); break;
-            case MusicArt.B_NEXT: BtSource.onUserPlay(this); bt.cmd(BtMusic.NEXT); break;
+            case MusicArt.B_PREV: BtSource.request(this); bt.cmd(BtMusic.PREV); break;
+            case MusicArt.B_NEXT: BtSource.request(this); bt.cmd(BtMusic.NEXT); break;
             case MusicArt.B_PLAY:
-                if (!playing) BtSource.onUserPlay(this);
+                if (!playing) BtSource.request(this);
                 bt.cmd(playing ? BtMusic.PAUSE : BtMusic.PLAY);
                 playing = !playing;      // yayın gelene kadar hemen göster
                 break;

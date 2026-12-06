@@ -47,7 +47,7 @@ final class BtMusic {
             svc = b;
             android.util.Log.i("RX", "bt servisi bağlandı: " + n);
             playing = isPlaying();
-            if (playing) BtSource.onPlaying(ctx);
+            if (playing) BtSource.request(ctx);
             query();
             notifyL();
         }
@@ -70,12 +70,8 @@ final class BtMusic {
                 if (artUri != null) android.util.Log.i("RX", "bt kapak: " + artUri);
             } else if ("com.bt.ACTION_BT_MUSIC_PLAY".equals(a)) {
                 playing = true;
-                BtSource.onPlaying(c);
-            } else if ("com.bt.ACTION_A2DP_RELEASE".equals(a)) {
-                BtSource.connectionReset();
-                return;
-            }
-            else if ("com.bt.ACTION_BT_MUSIC_PAUSE".equals(a)) playing = false;
+                BtSource.request(c);
+            } else if ("com.bt.ACTION_BT_MUSIC_PAUSE".equals(a)) playing = false;
             notifyL();
         }
     };
@@ -91,7 +87,6 @@ final class BtMusic {
             f.addAction("com.bt.ACTION_AVRCP_MUSIC_ID3");
             f.addAction("com.bt.ACTION_BT_MUSIC_PLAY");
             f.addAction("com.bt.ACTION_BT_MUSIC_PAUSE");
-            f.addAction("com.bt.ACTION_A2DP_RELEASE");
             try {
                 ctx.registerReceiver(rx, f);
                 registered = true;

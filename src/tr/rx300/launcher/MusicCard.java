@@ -207,7 +207,7 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         touchedAt = System.currentTimeMillis();
         pausedForVoice = false;
         if (bt.available()) {
-            if (code == KeyEvent.KEYCODE_MEDIA_NEXT || code == KeyEvent.KEYCODE_MEDIA_PREVIOUS || !bt.isPlaying()) BtSource.onUserPlay(a);
+            if (code == KeyEvent.KEYCODE_MEDIA_NEXT || code == KeyEvent.KEYCODE_MEDIA_PREVIOUS || !bt.isPlaying()) BtSource.request(a);
             if (code == KeyEvent.KEYCODE_MEDIA_NEXT) bt.cmd(BtMusic.NEXT);
             else if (code == KeyEvent.KEYCODE_MEDIA_PREVIOUS) bt.cmd(BtMusic.PREV);
             else bt.toggle();
