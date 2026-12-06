@@ -70,6 +70,7 @@ public class MainActivity extends Activity {
         final long tCreate = Perf.now();
         // ölçüm altyapısı (Performans sayfası): kare süreleri, CPU/bellek örnekleri, çökme kaydı
         PerfMonitor.get(this).start(getApplication());
+        BtSource.install(getApplication());
         PerfMonitor.get(this).watch(this);
         super.onCreate(b);
         Ui.apply(this);   // ekran boyutuna göre ölçek (tasarım 1280×720)

@@ -330,6 +330,36 @@ final class OfflineVoice {
         java.util.HashSet<String> want = new java.util.HashSet<>(java.util.Arrays.asList(WAKE_ONE));
         for (String[] p : WAKE_TWO) want.addAll(java.util.Arrays.asList(p));
         want.addAll(java.util.Arrays.asList(WAKE_DECOY));
+        // 1) en güvenilir yol: modele sor (libvosk'taki vosk_model_find_word; Java sarmalayıcısında yok)
+        int asked = findWords(want, have);
+        if (asked < 0) scanVocabulary(want, have);
+        android.util.Log.i("RXSES", "sözlük denetimi: " + (asked >= 0 ? "modelden" : "dosya taramasıyla"));
+        return choose(have);
+    }
+
+    /** vosk_model_find_word ile sözlükte olanları bul; sonuç: bulunan sayısı, çağrı yapılamazsa -1. */
+    private int findWords(java.util.Set<String> want, java.util.Set<String> have) {
+        org.vosk.Model m = model;
+        if (m == null) return -1;
+        try {
+            com.sun.jna.Function f = com.sun.jna.NativeLibrary.getInstance("vosk").getFunction("vosk_model_find_word");
+            int n = 0;
+            for (String w : want) {
+                int id = f.invokeInt(new Object[]{m.getPointer(), w});
+                if (id >= 0) {
+                    have.add(w);
+                    n++;
+                }
+            }
+            return n;
+        } catch (Throwable t) {
+            android.util.Log.w("RXSES", "vosk_model_find_word çağrılamadı", t);
+            return -1;
+        }
+    }
+
+    /** Yedek: words.txt ya da FST sembol tablosu taraması. */
+    private void scanVocabulary(java.util.Set<String> want, java.util.Set<String> have) {
         File dir = modelDir();
         File wordsTxt = null;
         for (File f : new File[]{new File(dir, "graph/words.txt"), new File(dir, "words.txt")}) if (f.isFile()) wordsTxt = f;
@@ -364,6 +394,9 @@ final class OfflineVoice {
                 sp.edit().putString(key, sb.toString()).apply();
             }
         }
+    }
+
+    private boolean choose(java.util.Set<String> have) {
         java.util.ArrayList<String> phrases = new java.util.ArrayList<>();
         java.util.LinkedHashSet<String> words = new java.util.LinkedHashSet<>();
         for (String w : WAKE_ONE) if (have.contains(w)) {
