@@ -25,6 +25,7 @@ final class RouteRadar {
     private NavSession session;
     private double scannedThrough;
     private boolean scanning;
+    boolean visible;
     private Tunnel[] tunnels = new Tunnel[0];
     private final Event near = new Event(), far = new Event();
     private double gpsProgress;
@@ -250,6 +251,7 @@ final class RouteRadar {
     }
 
     boolean draw(Canvas canvas, float visibleWidth, float visibleHeight) {
+        visible = false;
         if (plan == null || session == null || session.plan != plan || session.arrived) return false;
         float right = visibleWidth - 14;
         float top = 84;
@@ -264,6 +266,7 @@ final class RouteRadar {
             if (left < 12 || bottom > visibleHeight - 92) return false;
         }
         card.set(left, top, right, bottom);
+        visible = true;
         Theme.glass(canvas, paint, card, Theme.R_CARD, 1, false);
         if (inTunnel()) {
             drawTunnel(canvas);

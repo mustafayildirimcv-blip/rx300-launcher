@@ -93,6 +93,21 @@ final class MapView extends View {
     private float rot, rot0, rot1;            // yön-yukarı dönüşü (derece)
     private final Path routePath = new Path(), tmpPath = new Path(), headPath = new Path();
     private final RectF btnStop = new RectF();
+    private final CanvasButtons mapButtons = new CanvasButtons(this, 1) {
+        @Override String label(int id) { return "Rotayı durdur"; }
+
+        @Override Rect bounds(int id) {
+            if (route == null) return new Rect();
+            return new Rect((int) (btnStop.left * d), (int) (btnStop.top * d),
+                    (int) (btnStop.right * d), (int) (btnStop.bottom * d));
+        }
+
+        @Override void click(int id) { ls.onStopNav(); }
+    };
+
+    @Override public android.view.accessibility.AccessibilityNodeProvider getAccessibilityNodeProvider() {
+        return mapButtons;
+    }
 
     private android.location.Location loc;
     private float heading;
@@ -278,6 +293,7 @@ final class MapView extends View {
     /** Rota çiz (null: kapat). Navigasyonda harita yön-yukarı ve konum ekranın altına yakın. */
     void setRoute(RoutePlan p) {
         route = p;
+        setContentDescription(p == null ? "Harita" : "Harita · Rota açık");
         routeRadar.routeChanged(p);
         ns = null;
         sel = null;
@@ -582,6 +598,11 @@ final class MapView extends View {
         if (routeRadar.draw(c, vw, h / d - cover / d) && hasWindowFocus() && !tunnelTickQueued) {
             tunnelTickQueued = true;
             postDelayed(tunnelTick, 1000);
+        }
+        String mapDescription = route == null ? "Harita" : routeRadar.visible
+                ? "Harita · Rota açık · Sürüş Radarı görünür" : "Harita · Rota açık";
+        if (!mapDescription.contentEquals(getContentDescription() == null ? "" : getContentDescription())) {
+            setContentDescription(mapDescription);
         }
         drawSpeed(c, vw, h / d);
         c.restore();

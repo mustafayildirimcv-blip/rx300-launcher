@@ -44,6 +44,28 @@ public class PerfActivity extends Activity {
         getWindow().setNavigationBarColor(0xFF0E1116);
         pm = PerfMonitor.get(this);
         view = new View(this) {
+            final CanvasButtons buttons = new CanvasButtons(this, 2) {
+                @Override String label(int id) {
+                    if (id == 1) return "Raporu kaydet";
+                    return testing ? "Testi durdur" : "Ses testi ×12";
+                }
+
+                @Override android.graphics.Rect bounds(int id) {
+                    android.graphics.Rect rect = new android.graphics.Rect();
+                    (id == 1 ? bSave : bTest).roundOut(rect);
+                    return rect;
+                }
+
+                @Override void click(int id) {
+                    RectF target = id == 1 ? bSave : bTest;
+                    tap(target.centerX(), target.centerY());
+                }
+            };
+
+            @Override public android.view.accessibility.AccessibilityNodeProvider getAccessibilityNodeProvider() {
+                return buttons;
+            }
+
             final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
             final Typeface med = Typeface.create("sans-serif-medium", Typeface.NORMAL);
 

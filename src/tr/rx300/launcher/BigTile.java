@@ -23,6 +23,7 @@ final class BigTile extends View {
         this.kind = kind;
         this.name = name;
         this.color = color;
+        setContentDescription(name);
         setClickable(true);
         setLongClickable(true);
     }
