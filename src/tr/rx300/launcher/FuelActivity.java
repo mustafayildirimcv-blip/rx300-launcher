@@ -107,7 +107,11 @@ public class FuelActivity extends Activity implements Drive.Listener {
             public void onStopNav() {
             }
         });
-        map.setFuelPins(FuelData.all(), this::finish);
+        map.setFuelPins(FuelData.all(), new Runnable() {
+            @Override public void run() {
+                finish();
+            }
+        });
         FrameLayout mb = new FrameLayout(this);
         mb.addView(map, new FrameLayout.LayoutParams(-1, -1));
         mapBox = mb;

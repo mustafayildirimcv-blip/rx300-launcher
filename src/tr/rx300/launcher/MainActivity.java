@@ -422,7 +422,11 @@ public class MainActivity extends Activity {
         background.setStroke(Math.max(1, dp(1)), Theme.STROKE);
         mapModeButton.setBackground(new android.graphics.drawable.RippleDrawable(
                 ColorStateList.valueOf(Theme.GLASS_PRESSED), background, null));
-        mapModeButton.setOnClickListener(v -> setFullMap(!fullMap));
+        mapModeButton.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                setFullMap(!fullMap);
+            }
+        });
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(192), dp(Dims.SEARCH_H), Gravity.TOP | Gravity.RIGHT);
         lp.topMargin = gap;
         lp.rightMargin = gap;
