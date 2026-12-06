@@ -104,6 +104,11 @@ public class MainActivity extends Activity {
         rcp.bottomMargin = dockH + g + dp(12);
         outer.addView(rightCol, rcp);
         addMapModeButton(outer, g);
+        gpsBadge = new GpsBadge(this);
+        FrameLayout.LayoutParams gpsLp = new FrameLayout.LayoutParams(dp(96), dp(Dims.SEARCH_H), Gravity.TOP | Gravity.RIGHT);
+        gpsLp.topMargin = g;
+        gpsLp.rightMargin = dp(MAP_MODE_WIDTH) + 2 * g;
+        outer.addView(gpsBadge, gpsLp);
 
         // alt: yüzen klima dock'u
         ov.panelBox = new LinearLayout(this);
@@ -275,6 +280,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        gpsBadge.start();
         Ui.apply(this);
         Drive.get(this).add(gps);
         Drive.askLocation(this);
@@ -288,6 +294,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        gpsBadge.stop();
         BtSource.foreground(this, false);
         Drive.get(this).remove(gps);
         if (music != null) music.stop();
@@ -404,6 +411,8 @@ public class MainActivity extends Activity {
 
     private View rightCol;
     private TextView mapModeButton;
+    private static final int MAP_MODE_WIDTH = 192;
+    private GpsBadge gpsBadge;
     private int dockH;
     private boolean fullMap;
     private android.animation.ValueAnimator fullAnim;
@@ -427,7 +436,7 @@ public class MainActivity extends Activity {
                 setFullMap(!fullMap);
             }
         });
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(192), dp(Dims.SEARCH_H), Gravity.TOP | Gravity.RIGHT);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(MAP_MODE_WIDTH), dp(Dims.SEARCH_H), Gravity.TOP | Gravity.RIGHT);
         lp.topMargin = gap;
         lp.rightMargin = gap;
         parent.addView(mapModeButton, lp);

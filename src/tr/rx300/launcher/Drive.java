@@ -9,6 +9,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
+import android.os.SystemClock;
 import java.io.File;
 import java.util.ArrayList;
 
@@ -69,6 +70,14 @@ final class Drive {
 
     boolean noPermission;
     private long lastGpsFix;
+    private long liveGpsFixNs;
+
+    boolean hasLiveGps() {
+        long age = SystemClock.elapsedRealtimeNanos() - liveGpsFixNs;
+        return liveGpsFixNs > 0 && age >= 0 && age < 5_000_000_000L
+                && ctx.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
 
     void start() {
         if (started) return;
@@ -121,6 +130,9 @@ final class Drive {
     private final LocationListener gps = new LocationListener() {
         @Override
         public void onLocationChanged(Location l) {
+            if (LocationManager.GPS_PROVIDER.equals(l.getProvider())) {
+                liveGpsFixNs = l.getElapsedRealtimeNanos();
+            }
             feed(l);
         }
 
@@ -134,6 +146,7 @@ final class Drive {
 
         @Override
         public void onProviderDisabled(String p) {
+            if (LocationManager.GPS_PROVIDER.equals(p)) liveGpsFixNs = 0;
         }
     };
 
