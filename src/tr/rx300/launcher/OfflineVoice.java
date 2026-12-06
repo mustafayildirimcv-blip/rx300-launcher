@@ -263,24 +263,34 @@ final class OfflineVoice {
         return json.substring(a + 1, b).replace("[unk]", " ").replaceAll("\\s+", " ").trim();
     }
 
-    // ---------------------------------------------------------------- "Lexus" ile uyanma
+    // ---------------------------------------------------------------- "Kaptan" ile uyanma
     interface WakeCb {
         void onWake();
 
         void onUnavailable(String why);
     }
 
-    /** Uyandırma kelimesinin olası yazılışları; modelin sözlüğünde olan ilki kullanılır. */
-    static final String[] WAKE_ONE = {"lexus", "leksus", "leksüs", "lexsus", "lekzus", "leksas", "lexas"};
-    /** Tek kelime yoksa iki parçalı söyleniş. */
-    static final String[][] WAKE_TWO = {{"lek", "sus"}, {"leks", "us"}, {"lek", "süs"}, {"le", "ksus"}};
+    /**
+     * Uyandırma kelimesi. "Lexus" küçük Türkçe modelin sözlüğünde yok (model onu tanıyamıyor, benzer
+     * uzunluktaki başka sözleri yanlışlıkla uyandırma sanıyordu); bu yüzden sözlükte olan bir kelime.
+     */
+    static final String[] WAKE_ONE = {"kaptan"};
+    /** Tek kelime sözlükte yoksa iki kelimelik yedek. */
+    static final String[][] WAKE_TWO = {{"tamam", "araba"}};
+    /**
+     * Sese benzeyen ama uyandırma olmayan kelimeler: dilbilgisinde bunlar da olunca model yakın bir
+     * sözü "kaptan"a zorlamaz, bunlardan birine yazar (yanlış uyanma azalır). Sözlükte olmayan atlanır.
+     */
+    static final String[] WAKE_DECOY = {"kapan", "kaplan", "kapat", "kaptı", "kapı", "kaftan", "kaban", "tavan", "kaşkan", "balina", "bayan", "sapan", "tamam", "araba", "hayır", "evet", "lütfen"};
+    /** Uyandırma kelimesinin her sözcüğü için gereken en düşük güven (0..1). */
+    static final double WAKE_CONF = 0.80;
 
     private WakeCb wakeCb;
     private volatile Thread wakeWorker;
     private String[] wakePhrases;
     private String wakeGrammar;
 
-    /** Arka planda "Lexus" dinlemeye başla (model yoksa önce yükler). */
+    /** Arka planda uyandırma kelimesini dinlemeye başla (model yoksa önce yükler). */
     void startWake(WakeCb cb) {
         wakeCb = cb;
         if (model == null) {
@@ -319,6 +329,7 @@ final class OfflineVoice {
         java.util.HashSet<String> have = new java.util.HashSet<>();
         java.util.HashSet<String> want = new java.util.HashSet<>(java.util.Arrays.asList(WAKE_ONE));
         for (String[] p : WAKE_TWO) want.addAll(java.util.Arrays.asList(p));
+        want.addAll(java.util.Arrays.asList(WAKE_DECOY));
         File dir = modelDir();
         File wordsTxt = null;
         for (File f : new File[]{new File(dir, "graph/words.txt"), new File(dir, "words.txt")}) if (f.isFile()) wordsTxt = f;
@@ -337,7 +348,9 @@ final class OfflineVoice {
             // küçük modellerde words.txt yok: kelime listesi Gr.fst'nin içindeki sembol tablosunda
             File fst = new File(dir, "graph/Gr.fst");
             if (!fst.isFile()) fst = new File(dir, "graph/HCLG.fst");
-            String key = "wakewords_" + fst.length() + "_" + fst.lastModified();
+            // anahtar aranan kelime listesine de bağlı: liste değişince eski önbellek kullanılmaz
+            java.util.TreeSet<String> sorted = new java.util.TreeSet<>(want);
+            String key = "wakewords_" + sorted.toString().hashCode() + "_" + fst.length() + "_" + fst.lastModified();
             android.content.SharedPreferences sp = ctx.getSharedPreferences("rx", Context.MODE_PRIVATE);
             String cached = sp.getString(key, null);
             if (cached != null) {
@@ -362,6 +375,7 @@ final class OfflineVoice {
             words.add(p[0]);
             words.add(p[1]);
         }
+        if (!phrases.isEmpty()) for (String w : WAKE_DECOY) if (have.contains(w)) words.add(w);
         StringBuilder g = new StringBuilder("[");
         for (String w : words) g.append('"').append(w).append("\", ");
         g.append("\"[unk]\"]");
@@ -416,6 +430,35 @@ final class OfflineVoice {
         return found;
     }
 
+    /** Sonuçtaki uyandırma sözcüklerinin en düşük güveni ("result":[{"conf":0.93,"word":"kaptan"},…]). */
+    double wakeConf(String json) {
+        java.util.HashSet<String> ws = new java.util.HashSet<>();
+        for (String p : wakePhrases) ws.addAll(java.util.Arrays.asList(p.split(" ")));
+        double min = 1;
+        boolean any = false;
+        java.util.regex.Matcher m = WORD_CONF.matcher(json);
+        while (m.find()) {
+            String w = m.group(2);
+            if (!ws.contains(w)) continue;
+            any = true;
+            try {
+                min = Math.min(min, Double.parseDouble(m.group(1)));
+            } catch (NumberFormatException e) {
+                return 0;
+            }
+        }
+        return any ? min : 0;
+    }
+
+    private static final java.util.regex.Pattern WORD_CONF =
+            java.util.regex.Pattern.compile("\"conf\"\\s*:\\s*([0-9.eE+-]+)[^}]*?\"word\"\\s*:\\s*\"([^\"]*)\"");
+
+    /** Ekranda gösterilecek uyandırma sözü ("Kaptan"). */
+    String wakeLabel() {
+        String w = wakePhrases != null && wakePhrases.length > 0 ? wakePhrases[0] : WAKE_ONE[0];
+        return w.substring(0, 1).toUpperCase(new java.util.Locale("tr", "TR")) + w.substring(1);
+    }
+
     private boolean isWake(String t) {
         if (t == null || t.isEmpty()) return false;
         String s = " " + t + " ";
@@ -463,7 +506,7 @@ final class OfflineVoice {
                     main.post(new Runnable() {
                         @Override
                         public void run() {
-                            if (cb != null) cb.onUnavailable("“Lexus” kelimesi ses modelinin sözlüğünde yok");
+                            if (cb != null) cb.onUnavailable("uyandırma kelimesi ses modelinin sözlüğünde yok");
                         }
                     });
                     return;
@@ -480,6 +523,7 @@ final class OfflineVoice {
                     android.media.AudioRecord ar = null;
                     try {
                         rec = new org.vosk.Recognizer(model, 16000f, wakeGrammar);
+                        rec.setWords(true);   // kelime başına güven değeri
                         int min = android.media.AudioRecord.getMinBufferSize(16000, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT);
                         ar = new android.media.AudioRecord(android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION, 16000,
                                 android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT, Math.max(min, 16000));
@@ -487,19 +531,21 @@ final class OfflineVoice {
                         ar.startRecording();
                         int session = ar.getAudioSessionId();
                         long check = System.currentTimeMillis() + 1500;
-                        int hits = 0;
                         while (wakeWorker == this) {
                             int n = ar.read(buf, 0, buf.length);
                             if (n <= 0) continue;
-                            boolean fin = rec.acceptWaveForm(buf, n);
-                            String t = fin ? text(rec.getResult()) : field(rec.getPartialResult(), "partial");
-                            if (isWake(t)) {
-                                // tam sonuç ya da art arda iki ara sonuç: yanlış alarmı azaltır
-                                if (fin || ++hits >= 2) {
-                                    woke = true;
-                                    break;
+                            // yalnız tam sonuç (ara sonuçta güven değeri yok) ve her sözcük yeterince güvenli
+                            if (rec.acceptWaveForm(buf, n)) {
+                                String res = rec.getResult();
+                                if (isWake(text(res))) {
+                                    double c = wakeConf(res);
+                                    android.util.Log.i("RXSES", "uyandırma adayı, güven " + Math.round(c * 100) + "%");
+                                    if (c >= WAKE_CONF) {
+                                        woke = true;
+                                        break;
+                                    }
                                 }
-                            } else hits = 0;
+                            }
                             long now = System.currentTimeMillis();
                             if (now > check) {
                                 check = now + 1500;

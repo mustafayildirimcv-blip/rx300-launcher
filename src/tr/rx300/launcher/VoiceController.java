@@ -137,7 +137,7 @@ final class VoiceController {
         if (ttsOk) tts.speak(text, queue ? android.speech.tts.TextToSpeech.QUEUE_ADD : android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, id);
     }
 
-    // ---------------------------------------------------------------- "Lexus" ile uyanma
+    // ---------------------------------------------------------------- "Kaptan" ile uyanma
     private final Runnable resumeWake = new Runnable() {
         @Override
         public void run() {
@@ -145,7 +145,7 @@ final class VoiceController {
         }
     };
 
-    /** Arka planda "Lexus" dinlemeyi başlatır. false: kapalı ya da mümkün değil. */
+    /** Arka planda "Kaptan" dinlemeyi başlatır. false: kapalı ya da mümkün değil. */
     boolean startWake() {
         if (!a.prefs.getBoolean("wake", true)) return false;
         if (a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) return false;
@@ -174,7 +174,7 @@ final class VoiceController {
         return true;
     }
 
-    /** Komut bitince (cevap söylendikten sonra) yeniden "Lexus" dinle. */
+    /** Komut bitince (cevap söylendikten sonra) yeniden "Kaptan" dinle. */
     private void resumeWakeLater(long ms) {
         a.handler.removeCallbacks(resumeWake);
         a.handler.postDelayed(resumeWake, ms);
