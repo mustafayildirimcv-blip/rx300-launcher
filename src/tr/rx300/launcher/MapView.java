@@ -61,6 +61,13 @@ final class MapView extends View {
     private final HandlerThread thread = new HandlerThread("harita");
     private final Handler bg;
     private final Handler ui = new Handler(Looper.getMainLooper());
+    private boolean tunnelTickQueued;
+    private final Runnable tunnelTick = new Runnable() {
+        @Override public void run() {
+            tunnelTickQueued = false;
+            if (hasWindowFocus()) invalidate();
+        }
+    };
     private final RouteRadar routeRadar = new RouteRadar(ui, new Runnable() {
         @Override public void run() {
             invalidate();
@@ -237,7 +244,7 @@ final class MapView extends View {
     // ---------------- dışarıdan
 
     void setLocation(android.location.Location l) {
-        if (l == null) return;
+        if (l == null || holdTunnelPosition(l)) return;
         boolean first = loc == null;
         loc = l;
         if (l.hasBearing() && l.hasSpeed() && l.getSpeed() > 1.5f) heading = l.getBearing();
@@ -327,8 +334,13 @@ final class MapView extends View {
 
     void setSession(NavSession s) {
         ns = s;
-        routeRadar.update(s, Drive.get(getContext()).roads());
+        Drive drive = Drive.get(getContext());
+        routeRadar.update(s, drive.roads(), drive.loc, drive.road);
         invalidate();
+    }
+
+    boolean holdTunnelPosition(android.location.Location location) {
+        return routeRadar.holdPosition(location);
     }
 
     private boolean headingUp() {
@@ -567,7 +579,10 @@ final class MapView extends View {
         drawButtons(c, vw, h / d);
         drawBubble(c, w / d);
         if (route != null) drawNavCards(c, vw, h / d);
-        routeRadar.draw(c, vw, h / d - cover / d);
+        if (routeRadar.draw(c, vw, h / d - cover / d) && hasWindowFocus() && !tunnelTickQueued) {
+            tunnelTickQueued = true;
+            postDelayed(tunnelTick, 1000);
+        }
         drawSpeed(c, vw, h / d);
         c.restore();
         p.setTypeface(Typeface.DEFAULT);
@@ -1133,6 +1148,8 @@ final class MapView extends View {
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        removeCallbacks(tunnelTick);
+        tunnelTickQueued = false;
         final MapData md = data;
         if (md != null) bg.post(new Runnable() {     // sıradaki çizimler bittikten sonra dosyayı kapat
             @Override

@@ -316,7 +316,7 @@ final class NavController implements Drive.Listener {
         }
         NavSession s = session;
         Location l = d.loc;
-        if (s == null || l == null) return;
+        if (s == null || l == null || (a.map != null && a.map.holdTunnelPosition(l))) return;
         NavSession.Update u = s.update(l.getLatitude(), l.getLongitude(), l.hasSpeed() ? l.getSpeed() : 0);
         if (u.speak != null) a.voice.speakNav(u.speak);
         view.onProgress(s);

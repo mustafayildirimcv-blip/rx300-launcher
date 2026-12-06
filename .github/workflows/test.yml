@@ -15,6 +15,11 @@ jobs:
         run: bash tools/test.sh
       - name: Ses sırası ve Bluetooth kaynak testleri
         run: bash tools/test_audio.sh
+      - name: Tünel modu tahmin testleri
+        run: |
+          tunnel_classes=$(mktemp -d)
+          javac -encoding UTF-8 -d "$tunnel_classes" src/tr/rx300/launcher/TunnelProgress.java test/tr/rx300/launcher/Check.java test/tunnel/TunnelProgressTest.java
+          java -cp "$tunnel_classes" tr.rx300.launcher.TunnelProgressTest
   android-java:
     runs-on: ubuntu-latest
     steps:
