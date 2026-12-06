@@ -128,6 +128,7 @@ public class MainActivity extends Activity {
         handler.postDelayed(btBoot, 15000);
         handler.postDelayed(btBoot, 40000);
         Drive.get(this).add(alerts.driveL);
+        BtSource.watch(this);
         // radar uyarısı her açılışta kapalı başlar (ekrandaki nokta kırmızı); ekran yeniden açılınca (kontak) da kapanır
         Drive.get(this).setRadar(false);
         try {
@@ -334,7 +335,7 @@ public class MainActivity extends Activity {
         if (voice.mic != null) voice.mic.hide();
         voice.radioDuck(false);
         OfflineVoice.get(this).stop();
-        if (voice.tts != null) voice.tts.shutdown();
+        Speech.get(this).shutdown();
         if (alerts.tone != null) alerts.tone.release();
     }
 

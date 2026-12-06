@@ -1,5 +1,5 @@
 # RX300 Launcher – Yapılacaklar
-Son güncelleme: 6 Aralık 2026 · Güncel sürüm: v139 · Sonraki sürüm numarası: en az 140
+Son güncelleme: 6 Aralık 2026 · Güncel sürüm: v140 · Sonraki sürüm numarası: en az 140
 
 Ayrıntılı geçmiş `git log`'da. Bu dosya yalnız bugünkü durumu ve açık işleri tutar.
 
@@ -45,3 +45,11 @@ Ayrıntılı geçmiş `git log`'da. Bu dosya yalnız bugünkü durumu ve açık 
 - [ ] Araç verileri (tüketim, motor sıcaklığı): CAN kaydı ya da OBD2 adaptörü
 - [ ] Sesli komutla ses seviyesi
 - [ ] Kilometre ve bakım günlüğü
+
+
+## v140 · ses çıkışı baştan
+- Speech.java: konuşma dosyaya yazılır, kendi oynatıcımızla "navigasyon yönlendirmesi" türünde çalınır; tek sıra; her konuşma RXSES kaydında (kaynak, arm, odak, bitti/hata).
+- Anonslarda BT müzik artık duraklatılmıyor.
+- Ses kaynağı / nwd_arm_volume_type her değişimde kayda ve Performans → "8 · Ses çıkışı" bölümüne yazılır. Orada "Ses testi" düğmesi var.
+- Tünel: çıkışta iç hava 30 sn sonra kendiliğinden kapanır (TunnelMode, TunnelTest).
+- Açık: BT müzik kaynağı (ünite sadece BT uygulaması öndeyken geçiyor) → Performans sayfasındaki kaynak geçmişi ile çözülecek.

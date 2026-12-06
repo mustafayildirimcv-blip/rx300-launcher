@@ -18,7 +18,7 @@ public class PerfActivity extends Activity {
     private View view;
     private float scroll, downY, downScroll;
     private boolean dragged;
-    private final RectF bBack = new RectF(), bSave = new RectF(), bStrict = new RectF(), bClear = new RectF();
+    private final RectF bBack = new RectF(), bSave = new RectF(), bStrict = new RectF(), bClear = new RectF(), bTest = new RectF();
 
     private final Runnable tick = new Runnable() {
         @Override
@@ -74,6 +74,7 @@ public class PerfActivity extends Activity {
                 boolean strict = getSharedPreferences("rx", 0).getBoolean("strict", false);
                 float bx = getWidth() - 30 * k;
                 bx = button(c, p, k, bx, "Raporu kaydet", bSave);
+                bx = button(c, p, k, bx, "Ses testi", bTest);
                 bx = button(c, p, k, bx, "Ana thread denetimi: " + (strict ? "AÇIK" : "KAPALI"), bStrict);
                 button(c, p, k, bx, "Çökme kaydını sil", bClear);
             }
@@ -118,6 +119,20 @@ public class PerfActivity extends Activity {
     private void tap(float x, float y) {
         if (bBack.contains(x, y)) finish();
         else if (bSave.contains(x, y)) save();
+        else if (bTest.contains(x, y)) {
+            Speech.get(this).say("Ses testi. Bir, iki, üç.", false, true, new Speech.Done() {
+                @Override
+                public void run() {
+                    view.invalidate();
+                }
+            });
+            view.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    view.invalidate();
+                }
+            }, 1500);
+        }
         else if (bStrict.contains(x, y)) {
             boolean on = !getSharedPreferences("rx", 0).getBoolean("strict", false);
             getSharedPreferences("rx", 0).edit().putBoolean("strict", on).apply();

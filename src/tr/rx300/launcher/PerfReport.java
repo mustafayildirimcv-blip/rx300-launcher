@@ -159,6 +159,16 @@ final class PerfReport {
         // ---- çevrimdışı
         head("7 · Çevrimdışı çalışma");
         row("harita, rota, adres, ses tanıma ve klima ağsız çalışır; açılış ağ beklemez", OK);
+
+        // ---- ses çıkışı (konuşma ve kaynak); "Ses testi" düğmesiyle denenir
+        head("8 · Ses çıkışı");
+        Speech sp = Speech.get(c);
+        String eng = sp.engineInfo();
+        row("konuşma motoru: " + eng, eng.contains("hazır") ? OK : eng.contains("başla") ? DIM : BAD);
+        row("son konuşma: " + sp.last, sp.last.startsWith("söylenemedi") ? BAD : DIM);
+        row("şu an: kaynak " + sp.setting("mcu_current_source") + " · arm " + sp.setting("nwd_arm_volume_type")
+                + " · navigasyon uygulaması " + navPkg(c), DIM);
+        for (String l : BtSource.history()) row("  " + l, DIM);
     }
 
     static String text(List<Line> lines) {
@@ -168,6 +178,15 @@ final class PerfReport {
             b.append(mark).append(l.text).append('\n');
         }
         return b.toString();
+    }
+
+    private static String navPkg(android.content.Context c) {
+        try {
+            String s = android.provider.Settings.System.getString(c.getContentResolver(), "navigation_packagename");
+            return s == null ? "-" : s.equals(c.getPackageName()) ? "bu uygulama" : s;
+        } catch (Throwable t) {
+            return "?";
+        }
     }
 
     private static String version(android.content.Context c) {

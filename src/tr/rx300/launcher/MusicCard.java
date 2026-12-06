@@ -186,26 +186,8 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         return btPresent || bt.available();
     }
 
-    private boolean pausedForVoice;
-
-    /** Navigasyon anonsu öncesi: BT müzik çalıyorsa kısa duraklat. */
-    void pauseForAnnounce() {
-        if (bt.available() && bt.isPlaying()) {
-            bt.cmd(BtMusic.PAUSE);
-            pausedForVoice = true;
-        }
-    }
-
-    /** Anons bitti: biz durdurduysak (ve bu arada elle dokunulmadıysa) devam. */
-    void resumeAfterAnnounce() {
-        if (!pausedForVoice) return;
-        pausedForVoice = false;
-        bt.cmd(BtMusic.PLAY);
-    }
-
     private void key(int code) {
         touchedAt = System.currentTimeMillis();
-        pausedForVoice = false;
         if (bt.available()) {
             if (code == KeyEvent.KEYCODE_MEDIA_NEXT || code == KeyEvent.KEYCODE_MEDIA_PREVIOUS || !bt.isPlaying()) BtSource.request(a);
             if (code == KeyEvent.KEYCODE_MEDIA_NEXT) bt.cmd(BtMusic.NEXT);

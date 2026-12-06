@@ -22,37 +22,17 @@ final class DriveAlerts {
     };
 
     // ---------------------------------------------------------------- tünel modu
-    private boolean tunnelAuto;
-    private long tunnelLastIn, tunnelSentAt;
+    private final TunnelMode tunnel = new TunnelMode();
 
-    /** Tünele girince iç havaya geçer, çıktıktan 30 sn sonra dış havaya döner (sadece kendisi açtıysa). */
+    /** Tünele girince iç hava, çıktıktan 30 sn sonra dış hava (karar: TunnelMode). */
     private void tunnelMode(Drive d) {
         if (a.climate == null || a.macro == null || a.macro.busy()) return;
         Climate.State st = a.climate.last;
-        if (st == null || !st.valid || !st.power) {
-            tunnelAuto = false;
-            return;
-        }
-        long now = System.currentTimeMillis();
+        if (st == null || !st.valid) return;
         boolean in = d.road != null && d.road.tunnel && d.kmh > 15;
-        if (tunnelAuto && !st.recirc && now - tunnelSentAt > 4000) {
-            tunnelAuto = false; // sürücü elle dış havaya aldı
-            return;
-        }
-        if (in) {
-            tunnelLastIn = now;
-            if (!tunnelAuto && !st.recirc && now - tunnelSentAt > 4000) {
-                a.climate.send(Climate.RECIRC, 0);
-                tunnelAuto = true;
-                tunnelSentAt = now;
-                android.util.Log.i("RXYOL", "tünel: iç hava açıldı");
-            }
-        } else if (tunnelAuto && now - tunnelLastIn > 30000) {
-            if (st.recirc) a.climate.send(Climate.RECIRC, 0);
-            tunnelAuto = false;
-            tunnelSentAt = now;
-            android.util.Log.i("RXYOL", "tünel: dış havaya dönüldü");
-        }
+        String before = tunnel.last;
+        if (tunnel.step(System.currentTimeMillis(), in, st.power, st.recirc)) a.climate.send(Climate.RECIRC, 0);
+        if (!tunnel.last.equals(before)) android.util.Log.i("RXYOL", "tünel: " + tunnel.last);
     }
 
     /** Radar uyarısı (yalnız sesli; Drive radar verisini sadece uyarı açıkken doldurur). */

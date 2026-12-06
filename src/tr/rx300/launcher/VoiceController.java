@@ -20,8 +20,6 @@ final class VoiceController {
 
     // ---------------------------------------------------------------- sesli komut
     android.speech.SpeechRecognizer recog;
-    android.speech.tts.TextToSpeech tts;
-    private boolean ttsOk;
 
     /** Komut çalışırken true: say() yazıyı ortadaki mikrofonda ✓ ile gösterir (Toast yerine). */
     private boolean confirming;
@@ -56,85 +54,21 @@ final class VoiceController {
     /** Son tekrar edilen söz (cevap aynıysa iki kez söylenmesin). */
     private String echoed = "";
 
-    /** Sadece sesli söyle (ekranda yazı yok): navigasyon yönergeleri. */
+    /** Sadece sesli söyle (ekranda yazı yok). */
     void speak(String text) {
         speak(text, false);
     }
 
-    /** Navigasyon anonsu: BT müzik anons süresince duraklar, diğer oynatıcılar kısılır. */
+    /**
+     * Navigasyon anonsu: sıraya eklenir (cevapları kesmez), BT müzik duraklatılmaz.
+     * Ses çıkışı ve kayıt: Speech.
+     */
     void speakNav(String text) {
-        if (a.music != null) a.music.pauseForAnnounce();
-        try {
-            android.media.AudioManager am = (android.media.AudioManager) a.getSystemService(Context.AUDIO_SERVICE);
-            am.requestAudioFocus(navFocus, android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK);
-        } catch (Throwable t) {
-            RxLog.w(t);
-        }
-        navSpeaking = true;
-        speak(text, true, "nav" + (++navSeq));
-        // emniyet: konuşma motoru "bitti" demezse
-        a.handler.removeCallbacks(navDone);
-        a.handler.postDelayed(navDone, 1500 + text.length() * 90L);
+        Speech.get(a).say(text, true, true, null);
     }
 
-    private boolean navSpeaking;
-    private volatile int navSeq;
-    private final android.media.AudioManager.OnAudioFocusChangeListener navFocus = new android.media.AudioManager.OnAudioFocusChangeListener() {
-        @Override
-        public void onAudioFocusChange(int f) {
-        }
-    };
-
-    private final Runnable navDone = new Runnable() {
-        @Override
-        public void run() {
-            if (!navSpeaking) return;
-            navSpeaking = false;
-            a.handler.removeCallbacks(this);
-            try {
-                ((android.media.AudioManager) a.getSystemService(Context.AUDIO_SERVICE)).abandonAudioFocus(navFocus);
-            } catch (Throwable t) {
-                RxLog.w(t);
-            }
-            if (a.music != null) a.music.resumeAfterAnnounce();
-        }
-    };
-
-    private void speak(String text, final boolean queue) {
-        speak(text, queue, "rx");
-    }
-
-    private void speak(String text, final boolean queue, final String id) {
-        if (tts == null) {
-            final String first = text;
-            tts = new android.speech.tts.TextToSpeech(a.getApplicationContext(), new android.speech.tts.TextToSpeech.OnInitListener() {
-                @Override
-                public void onInit(int status) {
-                    ttsOk = status == android.speech.tts.TextToSpeech.SUCCESS;
-                    if (ttsOk) {
-                        tts.setLanguage(new java.util.Locale("tr", "TR"));
-                        tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
-                            @Override
-                            public void onStart(String u) {
-                            }
-
-                            @Override
-                            public void onDone(String u) {
-                                if (("nav" + navSeq).equals(u)) a.handler.postDelayed(navDone, 400);   // son anons bitti
-                            }
-
-                            @Override
-                            public void onError(String u) {
-                                if (("nav" + navSeq).equals(u)) a.handler.post(navDone);
-                            }
-                        });
-                        tts.speak(first, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, id);
-                    }
-                }
-            });
-            return;
-        }
-        if (ttsOk) tts.speak(text, queue ? android.speech.tts.TextToSpeech.QUEUE_ADD : android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, id);
+    private void speak(String text, boolean queue) {
+        Speech.get(a).say(text, queue, false, null);
     }
 
     /** Direksiyondaki sesli komut tuşu: ünite 89 kodlu tuş yayını gönderiyor. */
@@ -275,7 +209,7 @@ final class VoiceController {
         final OfflineVoice ov = OfflineVoice.get(a);
         if (ov.available()) {
             mic.show(ov.ready() ? "Dinliyorum…" : "Hazırlanıyor…");
-            if (tts != null && ttsOk) tts.stop();
+            Speech.get(a).stopAll();
             ov.listen(new OfflineVoice.Callback() {
                 @Override
                 public void onStatus(String m) {
@@ -301,7 +235,7 @@ final class VoiceController {
             Toast.makeText(a, "Ses tanıma servisi yok", Toast.LENGTH_LONG).show();
             return;
         }
-        if (tts != null && ttsOk) tts.stop();
+        Speech.get(a).stopAll();
         if (recog == null) {
             recog = android.speech.SpeechRecognizer.createSpeechRecognizer(a);
             recog.setRecognitionListener(new android.speech.RecognitionListener() {

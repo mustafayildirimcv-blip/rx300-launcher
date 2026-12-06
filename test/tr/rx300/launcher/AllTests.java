@@ -6,6 +6,7 @@ public class AllTests {
         long t0 = System.currentTimeMillis();
         VoiceCmdTest.run();
         CanDecoderTest.run();
+        TunnelTest.run();
         AddressIndexTest.run();
         RoadIndexTest.run();
         ParkDataTest.run();
