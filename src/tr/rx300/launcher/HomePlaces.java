@@ -40,7 +40,7 @@ final class HomePlaces {
                 @Override
                 public void run() {
                     if (key != null) a.nav.goTo(key);
-                    else a.nav.navigateTo(ll, nm == null ? "Hedef" : nm, nm == null ? ll : nm);
+                    else a.nav.navigateTo(ll, nm == null ? "Hedef" : nm);
                 }
             }, 400);
         }
@@ -64,7 +64,7 @@ final class HomePlaces {
         }
         String v = parseCoord(cs);
         if (v == null) {
-            Toast.makeText(a, "Panoda koordinat yok. Organic Maps'te " + name + " yer iminin koordinatına dokunup kopyala, sonra bu düğmeyi basılı tut.", Toast.LENGTH_LONG).show();
+            Toast.makeText(a, "Panoya " + name + " konumunun koordinatını enlem,boylam biçiminde kopyala, sonra bu düğmeyi basılı tut.", Toast.LENGTH_LONG).show();
             return;
         }
         a.prefs.edit().putString("place_" + key, v).apply();

@@ -21,15 +21,13 @@ import java.util.HashSet;
 import java.util.Locale;
 
 /**
- * Ana ekrandaki harita: uygulamanın içinde çizilir (Organic Maps penceresi yok).
+ * Ana ekrandaki harita uygulamanın içinde çizilir.
  * Kuzey yukarı; konumu takip eder, hıza göre yakınlaşır; park yerleri ve son hedef işaretli.
  * Veri: /sdcard/Android/data/tr.rx300.launcher/files/harita.bin (tools/mapgen.py).
  */
 final class MapView extends View {
     interface Listener {
         void onNavigate(double lat, double lon, String name);
-
-        void onFullMap();
 
         int coverBottom(View v);
 
@@ -99,7 +97,7 @@ final class MapView extends View {
     private final Rect src = new Rect();
     private final RectF dst = new RectF(), half = new RectF();
     private final Path arrow = new Path();
-    private final RectF btnPlus = new RectF(), btnMinus = new RectF(), btnCenter = new RectF(), btnFull = new RectF(), btnRadar = new RectF();
+    private final RectF btnPlus = new RectF(), btnMinus = new RectF(), btnCenter = new RectF(), btnExitFuel = new RectF(), btnRadar = new RectF();
     private final GestureDetector gd;
     private final ScaleGestureDetector sgd;
 
@@ -290,7 +288,10 @@ final class MapView extends View {
     /** Benzin sayfası: park işaretleri yerine istasyonlar (FuelData satırları). */
     private volatile boolean fuel;
 
-    void setFuelPins(Object[][] rows) {
+    private Runnable exitFuelMap;
+
+    void setFuelPins(Object[][] rows, Runnable onExit) {
+        exitFuelMap = onExit;
         fuel = true;
         double[] x = new double[rows.length], y = new double[rows.length];
         for (int i = 0; i < rows.length; i++) {
@@ -361,12 +362,6 @@ final class MapView extends View {
     /** Sağdaki yüzen kartların kapattığı genişlik (px); harita merkezi açık kalan alanın ortası olur. */
     private int coverR;
 
-    void setCoverRight(int px) {
-        if (px == coverR) return;
-        coverR = px;
-        invalidate();
-    }
-
     private float cxs() {
         return (getWidth() - coverR) / 2f;
     }
@@ -414,7 +409,7 @@ final class MapView extends View {
         float lx = x / d, ly = y / d;          // düğme ve baloncuk dikdörtgenleri tasarım biriminde
         if (btnPlus.contains(lx, ly)) { zoomAt(1f, cxs(), anchorY()); return; }
         if (btnMinus.contains(lx, ly)) { zoomAt(-1f, cxs(), anchorY()); return; }
-        if (btnFull.contains(lx, ly)) { ls.onFullMap(); return; }
+        if (exitFuelMap != null && btnExitFuel.contains(lx, ly)) { exitFuelMap.run(); return; }
         if (btnRadar.contains(lx, ly)) {
             Drive dr = Drive.get(getContext());
             dr.setRadar(!dr.radarOn());
@@ -627,7 +622,7 @@ final class MapView extends View {
         c.drawText(noDataWhy, cxs(), cy0 + 12 * d, p);
         c.save();
         c.scale(d, d);
-        drawButtons(c, w / d, h / d);
+        drawButtons(c, (w - coverR) / d, h / d);
         c.restore();
     }
 
@@ -1013,32 +1008,21 @@ final class MapView extends View {
         return Theme.TXT1;
     }
 
-    /** Tam ekran simgesi: dört köşe. */
-    private boolean full;
-
-    void setFull(boolean on) {
-        full = on;
-        invalidate();
-    }
-
-    private void fullIcon(Canvas c, RectF r) {
-        p.setColor(btnBg(c, r));
+    private void drawFuelExit(Canvas c) {
+        float left = 16 + Dims.SEARCH_W + 12;
+        btnExitFuel.set(left, 16, left + Dims.SEARCH_H, 16 + Dims.SEARCH_H);
+        p.setColor(btnBg(c, btnExitFuel));
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(2.6f);
         p.setStrokeCap(Paint.Cap.ROUND);
-        float cx0 = r.centerX(), cy0 = r.centerY(), a = 11, b = 5;
-        for (int sx0 = -1; sx0 <= 1; sx0 += 2)
-            for (int sy0 = -1; sy0 <= 1; sy0 += 2) {
-                if (full) {        // tam ekrandan çık: köşeler içe
-                    float x = cx0 + sx0 * (a - b), y = cy0 + sy0 * (a - b);
-                    c.drawLine(x, y, x + sx0 * b, y, p);
-                    c.drawLine(x, y, x, y + sy0 * b, p);
-                } else {
-                    float x = cx0 + sx0 * a, y = cy0 + sy0 * a;
-                    c.drawLine(x, y, x - sx0 * b, y, p);
-                    c.drawLine(x, y, x, y - sy0 * b, p);
-                }
+        for (int x = -1; x <= 1; x += 2) {
+            for (int y = -1; y <= 1; y += 2) {
+                float cx = btnExitFuel.centerX() + x * 11;
+                float cy = btnExitFuel.centerY() + y * 11;
+                c.drawLine(cx, cy, cx - x * 5, cy, p);
+                c.drawLine(cx, cy, cx, cy - y * 5, p);
             }
+        }
         p.setStyle(Paint.Style.FILL);
     }
 
@@ -1069,11 +1053,7 @@ final class MapView extends View {
     private void drawButtons(Canvas c, float w, float h) {
         float vis = h - cover / d;
         float bs = 52, m = 14;
-        // tam ekran düğmesi sürücü tarafında: "Nereye?" kutusunun (navigasyonda dönüş kartının) hemen sağında
-        float fl = route != null ? 16 + Math.min(420, w * 0.5f) + 12 : 16 + Dims.SEARCH_W + 12;
-        float ft = route != null ? 16 + (112 - Dims.SEARCH_H) / 2f : 16;
-        btnFull.set(fl, ft, fl + Dims.SEARCH_H, ft + Dims.SEARCH_H);
-        fullIcon(c, btnFull);
+        if (exitFuelMap != null) drawFuelExit(c);
         float mid = vis / 2f;
         btnPlus.set(w - m - bs, mid - bs - 4, w - m, mid - 4);
         btnMinus.set(w - m - bs, mid + 4, w - m, mid + bs + 4);
@@ -1085,7 +1065,9 @@ final class MapView extends View {
         } else btnCenter.setEmpty();
         if (!fuel) {
             // durum noktası (yazısız): yeşil açık, kırmızı kapalı; dokununca değişir
-            float r = 9, cxr = btnFull.right + 14 + r, cyr = btnFull.centerY();
+            float cardWidth = route != null ? Math.min(420, w * 0.5f) : Dims.SEARCH_W;
+            float r = 9, cxr = 16 + cardWidth + 18 + r;
+            float cyr = 16 + (route != null ? 112 : Dims.SEARCH_H) / 2f;
             btnRadar.set(cxr - 20, cyr - 20, cxr + 20, cyr + 20);
             boolean on = Drive.get(getContext()).radarOn();
             p.setStyle(Paint.Style.FILL);

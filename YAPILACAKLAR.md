@@ -26,11 +26,10 @@ Ayrıntılı geçmiş `git log`'da. Bu dosya yalnız bugünkü durumu ve açık 
 - [ ] Klima sayfası (v137 hazır katman): görüntü aynı olmalı; koltuk ışığı artık nabız gibi atmıyor, sabit
 
 ## Açık işler
-- [ ] Haritanın tam ekran düğmesi hâlâ Organic Maps'i açıyor; bizim haritayı tam ekrana büyütecek şekilde değiştirilecek (onay bekliyor)
 - [ ] Ana ekran takılmaları: yeni rapordaki dağılıma göre hedefli düzeltme
 - [ ] Bluetooth kapak resmi: `logcat -d -s RX | grep kapak` (satır yoksa modül göndermiyor)
 - [ ] Bavyera haritası: `bayern-latest.osm.pbf` ile dört dosyayı yeniden üret (tahmini ~0,5 GB; önce `df -h /sdcard`)
-- [ ] Almanya: katmanlı rota + dosyadan okuyan adres dizini gerekir (ayrı proje); o zamana kadar bölge dışı için Organic Maps
+- [ ] Almanya: katmanlı rota ve dosyadan okuyan adres dizini gerekir (ayrı proje)
 - [ ] Sesle adrese gitme ("Bayerstraße 9"): Almanca küçük Vosk modeli + söylenişe göre eşleştirme; önce kayıtlarla masaüstünde doğruluk ölçümü
 - [ ] Mikrofon: fabrika ayarlarında mic gain / bt mic gain denemesi (görüşmede karşı taraf zor duyuyor)
 
@@ -53,5 +52,8 @@ Ayrıntılı geçmiş `git log`'da. Bu dosya yalnız bugünkü durumu ve açık 
 - Güncel ses hattı odağı almadan oynatır. Müzik çalarken **Ses testi ×12** ile Navigasyon ve Medya çıkışlarını karşılaştır. [Ünite testi](test/README.md)
 
 ## v141 · geçiciden kalıcıya
-- Haritadaki tam ekran düğmesi artık Organic Maps açmıyor: kendi haritamız tam ekran olur (sağ sütun gizlenir), aynı düğme ya da geri tuşu ile döner. NavLauncher.openNav silindi.
+- Yerleşik harita için tam ekran modu eklendi.
 - Konuşma motoru açılamazsa açılışta bir kez ekranda uyarı.
+
+## Harita ve sağ panel
+- Sağ üstteki **Tam ekran** düğmesi müzik ve kısayol sütununu gizler. **Paneli göster** veya geri tuşu sütunu geri getirir.
