@@ -1,8 +1,5 @@
 package tr.rx300.launcher;
 
-import android.content.Intent;
-import android.widget.Toast;
-
 /** MainActivity'den ayrıldı (davranış aynı). */
 final class NavLauncher {
     final MainActivity a;
@@ -10,9 +7,6 @@ final class NavLauncher {
     NavLauncher(MainActivity a) {
         this.a = a;
     }
-
-    private static final String HOME_ADDR = Places.HOME_ADDR;
-    private static final String WORK_ADDR = Places.WORK_ADDR;
 
     // koordinatlar Places.java dosyasından
     private static final String HOME_LL = Places.HOME_LL;
@@ -32,11 +26,11 @@ final class NavLauncher {
         }
         String name = key.equals("ev") ? "Ev" : "İş";
         String dest = a.prefs.getString("place_" + key, key.equals("ev") ? HOME_LL : WORK_LL);
-        navigateTo(dest, name, key.equals("ev") ? HOME_ADDR : WORK_ADDR);
+        navigateTo(dest, name);
     }
 
-    /** Hedefe git: her zaman ana ekran navigasyonu (route.bin); Organic Maps'e kendiliğinden geçilmez. */
-    void navigateTo(final String dest, final String name, final String addr) {
+    /** Koordinattan yerleşik çevrimdışı rotayı başlatır. */
+    void navigateTo(final String dest, final String name) {
         if (dest != null && a.navCtl != null) {
             try {
                 String[] ll = dest.split(",");

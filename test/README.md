@@ -15,4 +15,4 @@ python3 tools/test_apk.py build/rx300_vNN_telefon.apk --telefon
 
 Büyük veri dosyaları repoda yok: `RX_DATA` klasörüne (varsayılan `~/rx-data`) `roads.bin` ve
 `adres_oberbayern_v2.bin` koyulursa ilgili testler çalışır, yoksa atlanır.
-Arabaya bağlı kısımlar (klima servisi, pencereler, ses, Navit) burada test edilemez; YAPILACAKLAR.md'deki araç testleri onlar için.
+Arabaya bağlı kısımlar (klima servisi ve ses çıkışı) burada test edilemez; YAPILACAKLAR.md'deki araç testleri onlar için.

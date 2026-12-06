@@ -94,11 +94,6 @@ public class FuelActivity extends Activity implements Drive.Listener {
             }
 
             @Override
-            public void onFullMap() {
-                finish();
-            }
-
-            @Override
             public int coverBottom(View v) {
                 return 0;
             }
@@ -112,7 +107,7 @@ public class FuelActivity extends Activity implements Drive.Listener {
             public void onStopNav() {
             }
         });
-        map.setFuelPins(FuelData.all());
+        map.setFuelPins(FuelData.all(), this::finish);
         FrameLayout mb = new FrameLayout(this);
         mb.addView(map, new FrameLayout.LayoutParams(-1, -1));
         mapBox = mb;

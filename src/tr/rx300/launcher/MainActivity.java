@@ -14,6 +14,9 @@ import android.os.Handler;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.graphics.drawable.GradientDrawable;
+import android.content.res.ColorStateList;
 import java.util.Locale;
 
 /**
@@ -92,15 +95,15 @@ public class MainActivity extends Activity {
         dockH = dp(Dims.HOME_BAR_H);
         int g = dp(Theme.GAP);
 
-        mapLp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
-        outer.addView(buildMap(), mapLp);
+        outer.addView(buildMap(), new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
         rightCol = tiles.build();
         FrameLayout.LayoutParams rcp = new FrameLayout.LayoutParams(dp(Dims.RIGHT_COL_W), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.RIGHT | Gravity.TOP);
-        rcp.topMargin = g;
+        rcp.topMargin = 2 * g + dp(Dims.SEARCH_H);
         rcp.rightMargin = g;
         rcp.bottomMargin = dockH + g + dp(12);
         outer.addView(rightCol, rcp);
+        addMapModeButton(outer, g);
 
         // alt: yüzen klima dock'u
         ov.panelBox = new LinearLayout(this);
@@ -112,7 +115,6 @@ public class MainActivity extends Activity {
         dlp.rightMargin = g;
         dlp.bottomMargin = dp(12);
         outer.addView(ov.panelBox, dlp);
-        setCoverRight(1f);
 
         handler.postDelayed(ov.autoPlay, 10000);   // araç açılınca müzik kaldığı yerden çalar
         hvac.start();
@@ -152,12 +154,7 @@ public class MainActivity extends Activity {
         map = new MapView(this, new MapView.Listener() {
             @Override
             public void onNavigate(double lat, double lon, String name) {
-                nav.navigateTo(String.format(Locale.US, "%.6f,%.6f", lat, lon), name, name);
-            }
-
-            @Override
-            public void onFullMap() {
-                setFullMap(!fullMap);
+                nav.navigateTo(String.format(Locale.US, "%.6f,%.6f", lat, lon), name);
             }
 
             @Override
@@ -322,6 +319,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (fullAnim != null) fullAnim.cancel();
         handler.removeCallbacksAndMessages(null);   // bekleyen gecikmeli işler eski ekranı tutmasın
         hvac.stop();
         btSay.stop();
@@ -404,14 +402,30 @@ public class MainActivity extends Activity {
     }
 
     private View rightCol;
-    private FrameLayout.LayoutParams mapLp;
+    private TextView mapModeButton;
     private int dockH;
-    boolean fullMap;
+    private boolean fullMap;
     private android.animation.ValueAnimator fullAnim;
 
-    /** Haritanın sağ sütun ve dock altında kalan kısmı: kamera merkezi ve düğmeler açık alana göre yerleşir. */
-    private void setCoverRight(float k) {
-        if (map != null) map.invalidate();       // değer her çizimde mapCoverRight'tan okunur
+    private void addMapModeButton(FrameLayout parent, int gap) {
+        mapModeButton = new TextView(this);
+        mapModeButton.setText("Tam ekran");
+        mapModeButton.setTextColor(Theme.TXT1);
+        mapModeButton.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dp(22));
+        mapModeButton.setTypeface(Theme.medium());
+        mapModeButton.setGravity(Gravity.CENTER);
+        mapModeButton.setFocusable(true);
+        GradientDrawable background = new GradientDrawable();
+        background.setCornerRadius(dp(Theme.R_BTN));
+        background.setColor(Theme.GLASS);
+        background.setStroke(Math.max(1, dp(1)), Theme.STROKE);
+        mapModeButton.setBackground(new android.graphics.drawable.RippleDrawable(
+                ColorStateList.valueOf(Theme.GLASS_PRESSED), background, null));
+        mapModeButton.setOnClickListener(v -> setFullMap(!fullMap));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(192), dp(Dims.SEARCH_H), Gravity.TOP | Gravity.RIGHT);
+        lp.topMargin = gap;
+        lp.rightMargin = gap;
+        parent.addView(mapModeButton, lp);
     }
 
     /**
@@ -426,11 +440,11 @@ public class MainActivity extends Activity {
         return Math.max(0, Math.round(v.getWidth() - left + gap));
     }
 
-    /** Tam ekran harita: sağ sütun sağa kayarak gizlenir, harita bütün genişliği alır (Organic Maps'e geçilmez). */
-    void setFullMap(boolean on) {
+    /** Sağ sütun gizlenince harita bütün genişliği kullanır. */
+    private void setFullMap(boolean on) {
         if (rightCol == null || map == null) return;
         fullMap = on;
-        map.setFull(on);
+        mapModeButton.setText(on ? "Paneli göster" : "Tam ekran");
         if (fullAnim != null) fullAnim.cancel();
         final float from = rightCol.getVisibility() == View.VISIBLE ? 1f - rightCol.getTranslationX() / Math.max(1, rightCol.getWidth() + dp(Theme.GAP)) : 0f;
         final float to = on ? 0f : 1f;
@@ -444,8 +458,8 @@ public class MainActivity extends Activity {
                 float k = (float) va.getAnimatedValue();
                 rightCol.setTranslationX((1f - k) * (rightCol.getWidth() + dp(Theme.GAP)));
                 rightCol.setAlpha(0.3f + 0.7f * k);
-                setCoverRight(k);
                 if (k == 0f && to == 0f) rightCol.setVisibility(View.GONE);
+                map.invalidate();
             }
         });
         fullAnim.start();
