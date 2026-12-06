@@ -128,6 +128,13 @@ public class MainActivity extends Activity {
         handler.postDelayed(btBoot, 15000);
         handler.postDelayed(btBoot, 40000);
         Drive.get(this).add(alerts.driveL);
+        // radar uyarısı her açılışta kapalı başlar (ekrandaki nokta kırmızı); ekran yeniden açılınca (kontak) da kapanır
+        Drive.get(this).setRadar(false);
+        try {
+            getApplicationContext().registerReceiver(screenOn, new android.content.IntentFilter(Intent.ACTION_SCREEN_ON));
+        } catch (Throwable t) {
+            RxLog.w(t);
+        }
         try {
             getApplicationContext().registerReceiver(voice.wheelKey, new android.content.IntentFilter("com.nwd.action.ACTION_KEY_VALUE"));
         } catch (Throwable t) {
@@ -280,6 +287,14 @@ public class MainActivity extends Activity {
         if (music != null) music.stop();
     }
 
+    private final android.content.BroadcastReceiver screenOn = new android.content.BroadcastReceiver() {
+        @Override
+        public void onReceive(android.content.Context c, Intent i) {
+            Drive.get(MainActivity.this).setRadar(false);
+            if (map != null) map.invalidate();
+        }
+    };
+
     /**
      * Depolama (/sdcard) henüz bağlı değil: ör. fabrika ayarı kaydından ya da yavaş açılıştan hemen
      * sonra. Veri dosyaları orada; bağlanınca ekranı baştan kur (2 sn arayla, en çok 3 dk).
@@ -305,6 +320,11 @@ public class MainActivity extends Activity {
         hvac.stop();
         btSay.stop();
         Drive.get(this).remove(alerts.driveL);
+        try {
+            getApplicationContext().unregisterReceiver(screenOn);
+        } catch (Throwable ignored) {
+            RxLog.w(ignored);
+        }
         try {
             getApplicationContext().unregisterReceiver(voice.wheelKey);
         } catch (Throwable ignored) {

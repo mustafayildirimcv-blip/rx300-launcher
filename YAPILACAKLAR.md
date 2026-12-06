@@ -1,5 +1,5 @@
 # RX300 Launcher – Yapılacaklar
-Son güncelleme: 6 Aralık 2026 · Güncel sürüm: v138 · Sonraki sürüm numarası: en az 139
+Son güncelleme: 6 Aralık 2026 · Güncel sürüm: v139 · Sonraki sürüm numarası: en az 140
 
 Ayrıntılı geçmiş `git log`'da. Bu dosya yalnız bugünkü durumu ve açık işleri tutar.
 
@@ -23,6 +23,7 @@ Ayrıntılı geçmiş `git log`'da. Bu dosya yalnız bugünkü durumu ve açık 
 - [ ] Performans sayfası: 15–20 dk kullanımdan sonra "Ekran akıcılığı" ve yeni "takılan karede ort." satırları (müzik sayfası ve rotalı harita dahil)
 - [ ] Klima: AÇ (fan 2), hava yönleri, sıcaklık/fan sesli komutları (klima mantığı v134'te ayrı dosyaya taşındı)
 - [ ] Radar sesli uyarısı (rozet kaldırıldı, uyarı aynı kalmalı)
+- [ ] v139: haritanın sağ üstünde tam ekran düğmesinin solunda yazısız nokta: kırmızı kapalı, yeşil açık, dokununca değişir; her açılışta ve ekran yeniden açılınca kırmızı
 - [ ] Klima sayfası (v137 hazır katman): görüntü aynı olmalı; koltuk ışığı artık nabız gibi atmıyor, sabit
 
 ## Açık işler

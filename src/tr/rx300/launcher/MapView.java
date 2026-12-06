@@ -96,7 +96,7 @@ final class MapView extends View {
     private final Rect src = new Rect();
     private final RectF dst = new RectF(), half = new RectF();
     private final Path arrow = new Path();
-    private final RectF btnPlus = new RectF(), btnMinus = new RectF(), btnCenter = new RectF(), btnFull = new RectF();
+    private final RectF btnPlus = new RectF(), btnMinus = new RectF(), btnCenter = new RectF(), btnFull = new RectF(), btnRadar = new RectF();
     private final GestureDetector gd;
     private final ScaleGestureDetector sgd;
 
@@ -399,6 +399,12 @@ final class MapView extends View {
         if (btnPlus.contains(lx, ly)) { zoomAt(1f, getWidth() / 2f, anchorY()); return; }
         if (btnMinus.contains(lx, ly)) { zoomAt(-1f, getWidth() / 2f, anchorY()); return; }
         if (btnFull.contains(lx, ly)) { ls.onFullMap(); return; }
+        if (btnRadar.contains(lx, ly)) {
+            Drive dr = Drive.get(getContext());
+            dr.setRadar(!dr.radarOn());
+            invalidate();
+            return;
+        }
         if (route != null && btnStop.contains(lx, ly)) { ls.onStopNav(); return; }
         if (rot != 0) {                       // harita dönükken dokunulan noktayı düz haritaya çevir
             float ay = anchorY(), ox = x - getWidth() / 2f, oy = y - ay;
@@ -995,6 +1001,19 @@ final class MapView extends View {
             btnCenter.set(w - m - bs, vis - m - bs, w - m, vis - m);
             centerIcon(c, btnCenter);
         } else btnCenter.setEmpty();
+        if (!fuel) {
+            // durum noktası (yazısız): yeşil açık, kırmızı kapalı; dokununca değişir
+            float r = 9, cxr = btnFull.left - 14 - r, cyr = btnFull.centerY();
+            btnRadar.set(cxr - 20, cyr - 20, cxr + 20, cyr + 20);
+            boolean on = Drive.get(getContext()).radarOn();
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0x66000000);
+            c.drawCircle(cxr, cyr + 1.5f, r + 2.5f, p);
+            p.setColor(0xFFFFFFFF);
+            c.drawCircle(cxr, cyr, r + 2f, p);
+            p.setColor(on ? 0xFF22C55E : 0xFFEF4444);
+            c.drawCircle(cxr, cyr, r, p);
+        } else btnRadar.setEmpty();
     }
 
     private void drawBubble(Canvas c, float w) {

@@ -445,10 +445,12 @@ final class VoiceController {
                 return;
             case RADAR_ON:
                 Drive.get(a).setRadar(true);
+                if (a.map != null) a.map.invalidate();
                 say("Radar uyarısı açık");
                 return;
             case RADAR_OFF:
                 Drive.get(a).setRadar(false);
+                if (a.map != null) a.map.invalidate();
                 say("Radar uyarısı kapalı");
                 return;
             case RADAR_NEAR: {
