@@ -166,6 +166,11 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public int coverRight(View v) {
+                return mapCoverRight(v);
+            }
+
+            @Override
             public void onStopNav() {
                 if (navCtl != null) navCtl.stop();
             }
@@ -406,8 +411,19 @@ public class MainActivity extends Activity {
 
     /** Haritanın sağ sütun ve dock altında kalan kısmı: kamera merkezi ve düğmeler açık alana göre yerleşir. */
     private void setCoverRight(float k) {
-        if (map == null || rightCol == null) return;
-        map.setCoverRight(Math.round(k * (dp(Dims.RIGHT_COL_W) + 2 * dp(Theme.GAP))));
+        if (map != null) map.invalidate();       // değer her çizimde mapCoverRight'tan okunur
+    }
+
+    /**
+     * Sağ sütunun haritayı kapattığı genişlik, sütunun ekrandaki gerçek yerinden ölçülür
+     * (kayma animasyonu sırasında da doğru). Sütun henüz yerleşmediyse tasarım genişliği.
+     */
+    int mapCoverRight(View v) {
+        if (rightCol == null || rightCol.getVisibility() != View.VISIBLE) return 0;
+        int gap = dp(Theme.GAP);
+        if (rightCol.getWidth() == 0) return dp(Dims.RIGHT_COL_W) + 2 * gap;
+        float left = rightCol.getLeft() + rightCol.getTranslationX() - v.getLeft();
+        return Math.max(0, Math.round(v.getWidth() - left + gap));
     }
 
     /** Tam ekran harita: sağ sütun sağa kayarak gizlenir, harita bütün genişliği alır (Organic Maps'e geçilmez). */

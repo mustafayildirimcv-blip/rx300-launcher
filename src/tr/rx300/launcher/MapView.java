@@ -33,6 +33,9 @@ final class MapView extends View {
 
         int coverBottom(View v);
 
+        /** Haritanın sağında üstüne binen kartların genişliği (px); 0 = yok. Her çizimde sorulur. */
+        int coverRight(View v);
+
         void onStopNav();
     }
 
@@ -487,6 +490,7 @@ final class MapView extends View {
         }
         if (!animating) rot = rot1 = headingUp() ? rot1 : 0;
         cover = ls.coverBottom(this);
+        coverR = Math.max(0, Math.min(w / 2, ls.coverRight(this)));
         c.save();
         c.drawColor(style.land);
         if (data == null) {
@@ -1065,7 +1069,10 @@ final class MapView extends View {
     private void drawButtons(Canvas c, float w, float h) {
         float vis = h - cover / d;
         float bs = 52, m = 14;
-        btnFull.set(w - m - bs, m, w - m, m + bs);
+        // tam ekran düğmesi sürücü tarafında: "Nereye?" kutusunun (navigasyonda dönüş kartının) hemen sağında
+        float fl = route != null ? 16 + Math.min(420, w * 0.5f) + 12 : 16 + Dims.SEARCH_W + 12;
+        float ft = route != null ? 16 + (112 - Dims.SEARCH_H) / 2f : 16;
+        btnFull.set(fl, ft, fl + Dims.SEARCH_H, ft + Dims.SEARCH_H);
         fullIcon(c, btnFull);
         float mid = vis / 2f;
         btnPlus.set(w - m - bs, mid - bs - 4, w - m, mid - 4);
@@ -1078,7 +1085,7 @@ final class MapView extends View {
         } else btnCenter.setEmpty();
         if (!fuel) {
             // durum noktası (yazısız): yeşil açık, kırmızı kapalı; dokununca değişir
-            float r = 9, cxr = btnFull.left - 14 - r, cyr = btnFull.centerY();
+            float r = 9, cxr = btnFull.right + 14 + r, cyr = btnFull.centerY();
             btnRadar.set(cxr - 20, cyr - 20, cxr + 20, cyr + 20);
             boolean on = Drive.get(getContext()).radarOn();
             p.setStyle(Paint.Style.FILL);
