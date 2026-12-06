@@ -1,9 +1,7 @@
 package tr.rx300.launcher;
 
-/** Kişisel adresler: bu dosyayı Places.java olarak kopyala ve doldur. Places.java git'e girmez. */
+/** Kişisel konumlar: bu dosyayı Places.java olarak kopyala ve doldur. Places.java git'e girmez. */
 final class Places {
-    static final String HOME_ADDR = "Musterstraße 1, 80331 München";
-    static final String WORK_ADDR = "Beispielweg 2, 80331 München";
     static final String HOME_LL = "48.137,11.575";
     static final String WORK_LL = "48.140,11.560";
 }
