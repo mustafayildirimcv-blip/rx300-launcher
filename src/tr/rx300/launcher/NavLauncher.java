@@ -18,9 +18,6 @@ final class NavLauncher {
     private static final String HOME_LL = Places.HOME_LL;
     private static final String WORK_LL = Places.WORK_LL;
 
-    /** Organic Maps paketleri (tercih sırasıyla). */
-    static final String[] OM = {"app.organicmaps.web", "app.organicmaps", "com.mapswithme.maps.pro"};
-
     void goTo(final String key) {
         if (SpeedActivity.current != null) {
             // hız sayfası açıksa önce kapat, yoksa harita penceresi onun üstüne biner
@@ -52,22 +49,5 @@ final class NavLauncher {
             }
         }
         android.widget.Toast.makeText(a, "Hedef konumu okunamadı", android.widget.Toast.LENGTH_SHORT).show();
-    }
-
-    /** Organic Maps'i tam ekran açar (haritadaki köşe düğmesi). */
-    void openNav() {
-        for (String k : OM) {
-            Intent li = a.getPackageManager().getLaunchIntentForPackage(k);
-            if (li != null) {
-                li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                try {
-                    a.startActivity(li, Apps.fullscreen());
-                    return;
-                } catch (Exception ignored) {
-                    RxLog.w(ignored);
-                }
-            }
-        }
-        Toast.makeText(a, "Organic Maps bulunamadı.", Toast.LENGTH_LONG).show();
     }
 }

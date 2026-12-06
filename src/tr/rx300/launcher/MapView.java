@@ -943,6 +943,13 @@ final class MapView extends View {
     }
 
     /** Tam ekran simgesi: dört köşe. */
+    private boolean full;
+
+    void setFull(boolean on) {
+        full = on;
+        invalidate();
+    }
+
     private void fullIcon(Canvas c, RectF r) {
         p.setColor(btnBg(c, r));
         p.setStyle(Paint.Style.STROKE);
@@ -951,9 +958,15 @@ final class MapView extends View {
         float cx0 = r.centerX(), cy0 = r.centerY(), a = 11, b = 5;
         for (int sx0 = -1; sx0 <= 1; sx0 += 2)
             for (int sy0 = -1; sy0 <= 1; sy0 += 2) {
-                float x = cx0 + sx0 * a, y = cy0 + sy0 * a;
-                c.drawLine(x, y, x - sx0 * b, y, p);
-                c.drawLine(x, y, x, y - sy0 * b, p);
+                if (full) {        // tam ekrandan çık: köşeler içe
+                    float x = cx0 + sx0 * (a - b), y = cy0 + sy0 * (a - b);
+                    c.drawLine(x, y, x + sx0 * b, y, p);
+                    c.drawLine(x, y, x, y + sy0 * b, p);
+                } else {
+                    float x = cx0 + sx0 * a, y = cy0 + sy0 * a;
+                    c.drawLine(x, y, x - sx0 * b, y, p);
+                    c.drawLine(x, y, x, y - sy0 * b, p);
+                }
             }
         p.setStyle(Paint.Style.FILL);
     }

@@ -100,6 +100,17 @@ final class Speech {
         if (cur == null) next();
     }
 
+    /** Motoru önceden aç; açılamazsa bir kez ekranda uyar (eskiden sessizce susuyordu). */
+    void warm(final Context ui) {
+        ensureEngine();
+        h.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (engine > 0) android.widget.Toast.makeText(ui, "Sesli cevap yok: " + engineInfo, android.widget.Toast.LENGTH_LONG).show();
+            }
+        }, 6000);
+    }
+
     void stopAll() {
         queue.clear();
         h.removeCallbacksAndMessages(null);

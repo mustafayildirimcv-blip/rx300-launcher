@@ -97,6 +97,7 @@ public class MainActivity extends Activity {
         np.bottomMargin = dp(8);
         np.rightMargin = dp(8);
         np.leftMargin = dp(16);
+        mapLp = np;
         top.addView(buildMap(), np);
 
         // sağ yarı: müzik + kısayollar
@@ -105,7 +106,8 @@ public class MainActivity extends Activity {
         rcp.bottomMargin = dp(8);
         rcp.leftMargin = dp(8);
         rcp.rightMargin = dp(16);
-        top.addView(tiles.build(), rcp);
+        rightCol = tiles.build();
+        top.addView(rightCol, rcp);
         outer.addView(top, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         // alt: ince klima çubuğu
@@ -129,6 +131,7 @@ public class MainActivity extends Activity {
         handler.postDelayed(btBoot, 40000);
         Drive.get(this).add(alerts.driveL);
         BtSource.watch(this);
+        Speech.get(this).warm(this);
         // radar uyarısı her açılışta kapalı başlar (ekrandaki nokta kırmızı); ekran yeniden açılınca (kontak) da kapanır
         Drive.get(this).setRadar(false);
         try {
@@ -157,7 +160,7 @@ public class MainActivity extends Activity {
 
             @Override
             public void onFullMap() {
-                nav.openNav();
+                setFullMap(!fullMap);
             }
 
             @Override
@@ -394,7 +397,22 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        // Ana ekranda geri tuşu bir şey yapmaz.
+        // Ana ekranda geri tuşu sadece tam ekran haritadan çıkar.
+        if (fullMap) setFullMap(false);
+    }
+
+    private View rightCol;
+    private LinearLayout.LayoutParams mapLp;
+    boolean fullMap;
+
+    /** Tam ekran harita: sağ sütun gizlenir, harita bütün genişliği alır (Organic Maps'e geçilmez). */
+    void setFullMap(boolean on) {
+        if (rightCol == null || mapLp == null || map == null) return;
+        fullMap = on;
+        rightCol.setVisibility(on ? View.GONE : View.VISIBLE);
+        mapLp.rightMargin = on ? dp(16) : dp(8);
+        map.setLayoutParams(mapLp);
+        map.setFull(on);
     }
 
     @Override

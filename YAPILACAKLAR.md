@@ -1,5 +1,5 @@
 # RX300 Launcher – Yapılacaklar
-Son güncelleme: 6 Aralık 2026 · Güncel sürüm: v140 · Sonraki sürüm numarası: en az 140
+Son güncelleme: 6 Aralık 2026 · Güncel sürüm: v141 · Sonraki sürüm numarası: en az 140
 
 Ayrıntılı geçmiş `git log`'da. Bu dosya yalnız bugünkü durumu ve açık işleri tutar.
 
@@ -53,3 +53,7 @@ Ayrıntılı geçmiş `git log`'da. Bu dosya yalnız bugünkü durumu ve açık 
 - Ses kaynağı / nwd_arm_volume_type her değişimde kayda ve Performans → "8 · Ses çıkışı" bölümüne yazılır. Orada "Ses testi" düğmesi var.
 - Tünel: çıkışta iç hava 30 sn sonra kendiliğinden kapanır (TunnelMode, TunnelTest).
 - Açık: BT müzik kaynağı (ünite sadece BT uygulaması öndeyken geçiyor) → Performans sayfasındaki kaynak geçmişi ile çözülecek.
+
+## v141 · geçiciden kalıcıya
+- Haritadaki tam ekran düğmesi artık Organic Maps açmıyor: kendi haritamız tam ekran olur (sağ sütun gizlenir), aynı düğme ya da geri tuşu ile döner. NavLauncher.openNav silindi.
+- Konuşma motoru açılamazsa açılışta bir kez ekranda uyarı.
