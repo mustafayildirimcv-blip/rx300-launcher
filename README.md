@@ -4,9 +4,9 @@
 
 ## Özellikler
 - Ana ekran: solda çevrimdışı vektör harita ve ana ekranda navigasyon, sağda Bluetooth müzik ve 6 büyük kısayol, altta ince klima çubuğu
-- Klima sayfası (CAN üzerinden, hava akışı animasyonlu), gösterge sayfası (Optitron kadran, hız limitleri), benzin sayfası, GPS durumu
+- Klima sayfası (CAN üzerinden, hava akışı animasyonlu), gösterge sayfası (Optitron kadran, hız limitleri), müzik sayfası, benzin ve park sayfaları, GPS durumu
 - Çevrimdışı Türkçe sesli komut (Vosk) (direksiyondaki ses tuşu ya da ekrandaki mikrofonla; sürekli dinleme kapalı), "Nereye?" çevrimdışı adres araması
-- Çizilmiş harita karoları için disk önbelleği, süre ölçümleri (`adb logcat -s RXPERF`)
+- Çizilmiş harita karoları için disk önbelleği; uygulama içi Performans sayfası (CPU, bellek, kare süreleri, açılış, çökme kaydı; ayrıntı `PERFORMANS.md`)
 
 ## Derleme
 ```
