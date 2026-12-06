@@ -85,6 +85,6 @@ rota ve adres aramasının gerçek veriyle hız ölçümü (masaüstü JVM). Ün
 | Pasing → Perlach | 19,8 km | 46.166 düğüm | 19 ms |
 | Garching → Marienplatz | 17,9 km | 29.100 düğüm | 13 ms |
 | Perlach → Havalimanı | 42,5 km | 48.403 düğüm | 18 ms |
-| Olimpiyat Parkı → Garching | — | başlamadı | Test noktası parkın içinde, 250 m içinde araç yolu yok (beklenen davranış; uygulama "yola yakın değilsin" der) |
+| Olimpiyat Parkı → Garching | — | başlamadı | Test noktası parkın içinde, 250 m içinde araç yolu yok (beklenen davranış; uygulama "Bölge dışında" der) |
 
 Adres araması: ortalama 2,7 ms. Ünite (Cortex-A53) masaüstünden kabaca 5–10 kat yavaş varsayılırsa rota 70–200 ms, adres 15–30 ms: hedeflerin içinde. Gerçek değer ünitede RXPERF "rota hesabı" satırında.
