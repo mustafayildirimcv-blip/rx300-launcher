@@ -1,0 +1,1156 @@
+package tr.rx300.launcher;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.Looper;
+import android.util.LruCache;
+import android.view.GestureDetector;
+import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
+import android.view.View;
+import java.io.File;
+import java.util.HashSet;
+import java.util.Locale;
+
+/**
+ * Ana ekrandaki harita: uygulamanın içinde çizilir (Organic Maps penceresi yok).
+ * Kuzey yukarı; konumu takip eder, hıza göre yakınlaşır; park yerleri ve son hedef işaretli.
+ * Veri: /sdcard/Android/data/tr.rx300.launcher/files/harita.bin (tools/mapgen.py).
+ */
+final class MapView extends View {
+    interface Listener {
+        void onNavigate(double lat, double lon, String name);
+
+        void onFullMap();
+
+        int coverBottom(View v);
+
+        /** Haritanın sağında üstüne binen kartların genişliği (px); 0 = yok. Her çizimde sorulur. */
+        int coverRight(View v);
+
+        void onStopNav();
+    }
+
+    static final float MIN_Z = 11f, MAX_Z = 18f;
+
+    private final Listener ls;
+    private MapData data;
+    private final MapRender render = new MapRender();
+    private MapRender.Style style = Theme.DARK_MAP ? MapRender.NIGHT : MapRender.DAY;
+    /** Atılan karo bitmap'leri yeniden kullanılır (her karo için yeni bellek ayrılmaz). */
+    /** Çizilmiş karoların disk önbelleği (harita açılınca kurulur). */
+    private volatile TileDisk disk;
+    private final java.util.ArrayDeque<Bitmap> pool = new java.util.ArrayDeque<>();
+    private volatile String noDataWhy = "harita.bin → /sdcard/Android/data/tr.rx300.launcher/files/";
+    private final LruCache<Long, Bitmap> tiles = new LruCache<Long, Bitmap>(40) {   // ekranda en çok ~25 karo; gerisi disk önbelleğinden hızlı gelir
+        @Override
+        protected void entryRemoved(boolean evicted, Long k, Bitmap old, Bitmap nw) {
+            synchronized (pool) {
+                if (old != null && old != nw && pool.size() < 8) pool.add(old);
+            }
+        }
+    };
+    private final HashSet<Long> pending = new HashSet<>();
+    private volatile java.util.Set<Long> wanted = java.util.Collections.emptySet();
+    private final HandlerThread thread = new HandlerThread("harita");
+    private final Handler bg;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+
+    // görünüm durumu (dünya koordinatı 0..1)
+    private double cx = MapData.mx(11.575), cy = MapData.my(48.137);
+    private float zoom = 15f;
+    private boolean follow = true;
+    private long manualZoomUntil;
+    // takip animasyonu
+    private double ax0, ay0, ax1, ay1;
+    private float az0, az1;
+    private long animStart;
+    private static final long ANIM = 900;
+    private boolean animating;
+
+    // navigasyon
+    private RoutePlan route;
+    private double[] rX = new double[0], rY = new double[0];
+    private NavSession ns;
+    private float rot, rot0, rot1;            // yön-yukarı dönüşü (derece)
+    private final Path routePath = new Path(), tmpPath = new Path(), headPath = new Path();
+    private final RectF btnStop = new RectF();
+
+    private android.location.Location loc;
+    private float heading;
+    private double destLat = Double.NaN, destLon;
+    private String destName;
+    private Object[] sel;     // seçili park yeri (ParkData satırı)
+    private Object[][] pinRows = new Object[0][];
+    private double[] pinX = new double[0], pinY = new double[0];   // park yerlerinin dünya koordinatı (bir kez hesaplanır)
+    private final RectF bubble = new RectF();
+    private long sunCheck;
+
+    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint bmp = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final Rect src = new Rect();
+    private final RectF dst = new RectF(), half = new RectF();
+    private final Path arrow = new Path();
+    private final RectF btnPlus = new RectF(), btnMinus = new RectF(), btnCenter = new RectF(), btnFull = new RectF(), btnRadar = new RectF();
+    private final GestureDetector gd;
+    private final ScaleGestureDetector sgd;
+
+    /** Ekran ölçeği (1280×720 ünitede 1): bütün piksel ölçüleri bununla çarpılır. */
+    private final float d;
+
+    MapView(Context c, Listener l) {
+        super(c);
+        ls = l;
+        d = c.getResources().getDisplayMetrics().density;
+        // yuvarlak köşe: görünüm dış çizgisiyle kırpılır (GPU'da neredeyse bedava; her karede clipPath pahalıydı)
+        setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View v, android.graphics.Outline o) {
+                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), 14f * d);
+            }
+        });
+        setClipToOutline(true);
+        thread.start();
+        bg = new Handler(thread.getLooper());
+        bg.post(new Runnable() {
+            @Override
+            public void run() {
+                long t0 = Perf.now();
+                final File df = dataFile(getContext());
+                final MapData d = MapData.open(df);
+                Perf.mark("harita verisi", t0);
+                if (d != null) {
+                    try {
+                        disk = new TileDisk(getContext(), df, Math.max(64, Math.round(MapRender.TS * MapView.this.d)));
+                    } catch (Throwable t) {
+                        RxLog.w(t);
+                    }
+                }
+                if (d == null) {
+                    noDataWhy = df.isFile() ? "açılamadı: " + MapData.lastError + " · " + df.getPath() : DataFiles.why(getContext(), "harita.bin");
+                    android.util.Log.e("RX", "harita: " + noDataWhy);
+                } else android.util.Log.i("RX", "harita açıldı: " + df + " " + d.tileCount() + " karo");
+                ui.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        data = d;
+                        tiles.evictAll();
+                        invalidate();
+                    }
+                });
+                if (fuel) return;
+                // park yerleri: ortak arka plan havuzunda (karo çizen iş parçacığını bekletmesin; harita hemen gelir)
+                Bg.run(new Runnable() {
+                    @Override
+                    public void run() {
+                        long t1 = Perf.now();
+                        Object[][] all0 = new Object[0][];
+                        try {
+                            ParkActivity.ensureData(getContext());
+                            all0 = ParkData.all();
+                        } catch (Throwable t) {
+                            android.util.Log.e("RX", "park verisi", t);
+                        }
+                        final Object[][] all = all0;
+                        final double[] px = new double[all.length], py = new double[all.length];
+                        for (int i = 0; i < all.length; i++) {
+                            try {
+                                px[i] = MapData.mx((Double) all[i][5]);
+                                py[i] = MapData.my((Double) all[i][4]);
+                            } catch (Throwable ignored) {
+                                RxLog.w(ignored);
+                            }
+                        }
+                        Perf.mark("park verisi", t1);
+                        ui.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (fuel) return;          // benzin haritası: kendi iğneleri var
+                                pinRows = all;
+                                pinX = px;
+                                pinY = py;
+                                invalidate();
+                            }
+                        });
+                    }
+                });
+            }
+        });
+        gd = new GestureDetector(c, new GestureDetector.SimpleOnGestureListener() {
+            @Override
+            public boolean onDown(MotionEvent e) {
+                return true;
+            }
+
+            @Override
+            public boolean onScroll(MotionEvent e1, MotionEvent e2, float dx, float dy) {
+                double ws = worldPx();
+                if (rot != 0) {
+                    rot = rot0 = rot1 = 0;           // elle kaydırınca harita kuzey-yukarı
+                }
+                cx += dx / ws;
+                cy += dy / ws;
+                follow = false;
+                animating = false;
+                invalidate();
+                return true;
+            }
+
+            @Override
+            public boolean onDoubleTap(MotionEvent e) {
+                zoomAt(1f, e.getX(), e.getY());
+                return true;
+            }
+
+            @Override
+            public boolean onSingleTapConfirmed(MotionEvent e) {
+                tap(e.getX(), e.getY());
+                return true;
+            }
+        });
+        sgd = new ScaleGestureDetector(c, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            @Override
+            public boolean onScale(ScaleGestureDetector d) {
+                zoomAt((float) (Math.log(d.getScaleFactor()) / Math.log(2)), d.getFocusX(), d.getFocusY());
+                return true;
+            }
+        });
+        setClickable(true);
+    }
+
+    static File dataFile(Context c) {
+        File f = DataFiles.find(c, "harita.bin", "harita_munih_v1.bin");
+        return f != null ? f : new File(c.getExternalFilesDir(null), "harita.bin");
+    }
+
+    // ---------------- dışarıdan
+
+    void setLocation(android.location.Location l) {
+        if (l == null) return;
+        boolean first = loc == null;
+        loc = l;
+        if (l.hasBearing() && l.hasSpeed() && l.getSpeed() > 1.5f) heading = l.getBearing();
+        long now = System.currentTimeMillis();
+        if (now - sunCheck > 60000) {
+            sunCheck = now;
+            MapRender.Style s = Theme.DARK_MAP || Sun.night(l.getLatitude(), l.getLongitude(), now) ? MapRender.NIGHT : MapRender.DAY;
+            if (s != style) {
+                style = s;
+                tiles.evictAll();
+            }
+        }
+        rot1 = headingUp() ? heading : 0;
+        if (follow) {
+            float tz = zoom;
+            if (now > manualZoomUntil) tz = MapData.autoZoom(l.hasSpeed() ? l.getSpeed() * 3.6f : 0);
+            if (first) {
+                cx = MapData.mx(l.getLongitude());
+                cy = MapData.my(l.getLatitude());
+                zoom = tz;
+                invalidate();
+            } else {
+                double nx = MapData.mx(meLon()), ny = MapData.my(meLat());
+                double moved = Math.hypot(nx - cx, ny - cy) * worldPx();
+                if (moved < 1.5 && Math.abs(tz - zoom) < 0.01 && Math.abs(RoutePlan.norm(rot1 - rot)) < 1) invalidate();   // durunca boşuna çizim yapma
+                else animateTo(nx, ny, tz);
+            }
+        } else invalidate();
+    }
+
+    /** Rota çiz (null: kapat). Navigasyonda harita yön-yukarı ve konum ekranın altına yakın. */
+    void setRoute(RoutePlan p) {
+        route = p;
+        ns = null;
+        sel = null;
+        if (p != null) {
+            rX = new double[p.lat.length];
+            rY = new double[p.lat.length];
+            for (int i = 0; i < rX.length; i++) {
+                rX[i] = MapData.mx(p.lon[i]);
+                rY[i] = MapData.my(p.lat[i]);
+            }
+            follow = true;
+            manualZoomUntil = 0;
+            setDest(p.destLat, p.destLon, p.destName);
+        } else {
+            rot = rot0 = rot1 = 0;
+            destLat = Double.NaN;
+        }
+        invalidate();
+    }
+
+    /** Benzin sayfası: park işaretleri yerine istasyonlar (FuelData satırları). */
+    private volatile boolean fuel;
+
+    void setFuelPins(Object[][] rows) {
+        fuel = true;
+        double[] x = new double[rows.length], y = new double[rows.length];
+        for (int i = 0; i < rows.length; i++) {
+            x[i] = MapData.mx((Double) rows[i][5]);
+            y[i] = MapData.my((Double) rows[i][4]);
+        }
+        pinRows = rows;
+        pinX = x;
+        pinY = y;
+        sel = null;
+        invalidate();
+    }
+
+    /** Haritayı bir noktaya ortala (takibi bırakır). */
+    void showPoint(double lat, double lon, float z) {
+        follow = false;
+        animating = false;
+        cx = MapData.mx(lon);
+        cy = MapData.my(lat);
+        zoom = Math.max(MIN_Z, Math.min(MAX_Z, z));
+        invalidate();
+    }
+
+    private String rowName(Object[] r) {
+        return fuel ? FuelData.title(r) : (String) r[1];
+    }
+
+    void setSession(NavSession s) {
+        ns = s;
+        invalidate();
+    }
+
+    private boolean headingUp() {
+        return route != null && follow;
+    }
+
+    void setDest(double lat, double lon, String name) {
+        destLat = lat;
+        destLon = lon;
+        destName = name;
+        invalidate();
+    }
+
+    void release() {
+        tiles.evictAll();
+        synchronized (pool) {
+            pool.clear();
+        }
+    }
+
+    // ---------------- hareket
+
+    private final java.text.SimpleDateFormat etaFmt = new java.text.SimpleDateFormat("HH:mm", Locale.GERMANY);
+    private final java.util.Date etaDate = new java.util.Date();
+    private float wsZoom = Float.NaN;
+    private double wsVal;
+
+    /** Dünya genişliği (piksel); yakınlık değişmedikçe yeniden hesaplanmaz (her iğne/nokta için Math.pow yok). */
+    private double worldPx() {
+        if (zoom != wsZoom) {
+            wsZoom = zoom;
+            wsVal = MapRender.TS * d * Math.pow(2, zoom);
+        }
+        return wsVal;
+    }
+
+    /** Konum işaretinin ekrandaki yeri: görünen alanın (klima panelinin üstü) ortası. */
+    /** Sağdaki yüzen kartların kapattığı genişlik (px); harita merkezi açık kalan alanın ortası olur. */
+    private int coverR;
+
+    void setCoverRight(int px) {
+        if (px == coverR) return;
+        coverR = px;
+        invalidate();
+    }
+
+    private float cxs() {
+        return (getWidth() - coverR) / 2f;
+    }
+
+    private float anchorY() {
+        return (getHeight() - cover) * (headingUp() ? 0.70f : 0.5f);
+    }
+
+    private int cover;
+
+    private void zoomAt(float dz, float fx, float fy) {
+        float nz = Math.max(MIN_Z, Math.min(MAX_Z, zoom + dz));
+        double ws0 = worldPx();
+        double wx = cx + (fx - cxs()) / ws0, wy = cy + (fy - anchorY()) / ws0;
+        zoom = nz;
+        double ws1 = worldPx();
+        if (!follow) {
+            cx = wx - (fx - cxs()) / ws1;
+            cy = wy - (fy - anchorY()) / ws1;
+        }
+        animating = false;
+        manualZoomUntil = System.currentTimeMillis() + 60000;
+        invalidate();
+    }
+
+    /** Okun yeri: navigasyonda rotaya oturtulmuş nokta (titremesin), yoksa GPS. */
+    private double meLat() {
+        return ns != null && ns.offM < NavSession.OFF_ROUTE_M && ns.snapLat != 0 ? ns.snapLat : loc.getLatitude();
+    }
+
+    private double meLon() {
+        return ns != null && ns.offM < NavSession.OFF_ROUTE_M && ns.snapLon != 0 ? ns.snapLon : loc.getLongitude();
+    }
+
+    private void animateTo(double x, double y, float z) {
+        rot0 = rot;
+        ax0 = cx; ay0 = cy; az0 = zoom;
+        ax1 = x; ay1 = y; az1 = z;
+        animStart = System.currentTimeMillis();
+        animating = true;
+        postInvalidateOnAnimation();
+    }
+
+    private void tap(float x, float y) {
+        float lx = x / d, ly = y / d;          // düğme ve baloncuk dikdörtgenleri tasarım biriminde
+        if (btnPlus.contains(lx, ly)) { zoomAt(1f, cxs(), anchorY()); return; }
+        if (btnMinus.contains(lx, ly)) { zoomAt(-1f, cxs(), anchorY()); return; }
+        if (btnFull.contains(lx, ly)) { ls.onFullMap(); return; }
+        if (btnRadar.contains(lx, ly)) {
+            Drive dr = Drive.get(getContext());
+            dr.setRadar(!dr.radarOn());
+            invalidate();
+            return;
+        }
+        if (route != null && btnStop.contains(lx, ly)) { ls.onStopNav(); return; }
+        if (rot != 0) {                       // harita dönükken dokunulan noktayı düz haritaya çevir
+            float ay = anchorY(), ox = x - cxs(), oy = y - ay;
+            double r = Math.toRadians(rot);
+            x = (float) (cxs() + ox * Math.cos(r) - oy * Math.sin(r));
+            y = (float) (ay + ox * Math.sin(r) + oy * Math.cos(r));
+        }
+        if (!follow && btnCenter.contains(lx, ly)) {
+            follow = true;
+            manualZoomUntil = 0;
+            if (loc != null) animateTo(MapData.mx(loc.getLongitude()), MapData.my(loc.getLatitude()),
+                    MapData.autoZoom(loc.hasSpeed() ? loc.getSpeed() * 3.6f : 0));
+            invalidate();
+            return;
+        }
+        if (sel != null && bubble.contains(lx, ly)) {
+            Object[] r = sel;
+            sel = null;
+            invalidate();
+            ls.onNavigate((Double) r[4], (Double) r[5], rowName(r));
+            return;
+        }
+        // en yakın park işareti (28 px içinde)
+        Object[] best = null;
+        float bd = 28 * d * 28 * d;
+        if ((zoom >= 13.5f || fuel) && route == null) {
+            for (int i = 0; i < pinRows.length; i++) {
+                float sx = sx(pinX[i]), sy = sy(pinY[i]);
+                float q = (sx - x) * (sx - x) + (sy - y) * (sy - y);
+                if (q < bd) { bd = q; best = pinRows[i]; }
+            }
+        }
+        sel = best;
+        invalidate();
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent e) {
+        sgd.onTouchEvent(e);
+        if (!sgd.isInProgress()) gd.onTouchEvent(e);
+        return true;
+    }
+
+    private float sx(double wx) {
+        return (float) (cxs() + (wx - cx) * worldPx());
+    }
+
+    private float sy(double wy) {
+        return (float) (anchorY() + (wy - cy) * worldPx());
+    }
+
+    // ---------------- çizim
+
+    @Override
+    protected void onDraw(Canvas c) {
+        int w = getWidth(), h = getHeight();
+        if (w == 0) return;
+        if (animating) {
+            float t = Math.min(1f, (System.currentTimeMillis() - animStart) / (float) ANIM);
+            float e = t * (2 - t);
+            cx = ax0 + (ax1 - ax0) * e;
+            cy = ay0 + (ay1 - ay0) * e;
+            zoom = az0 + (az1 - az0) * e;
+            rot = (float) (rot0 + RoutePlan.norm(rot1 - rot0) * e);
+            if (t < 1f) postInvalidateDelayed(33);   // takipte ~30 kare/sn yeterli, işlemciyi yarıya indirir
+            else animating = false;
+        }
+        if (!animating) rot = rot1 = headingUp() ? rot1 : 0;
+        cover = ls.coverBottom(this);
+        coverR = Math.max(0, Math.min(w / 2, ls.coverRight(this)));
+        c.save();
+        c.drawColor(style.land);
+        if (data == null) {
+            drawNoData(c, w, h);
+            c.restore();
+            return;
+        }
+        int z = Math.max((int) MIN_Z, Math.min((int) MAX_Z, Math.round(zoom)));
+        double scale = Math.pow(2, zoom - z);
+        float ts = (float) (MapRender.TS * d * scale);
+        double n = 1 << z;
+        double left = cx * n * MapRender.TS * d * scale - cxs();      // dünya pikselinde sol kenar
+        double top = cy * n * MapRender.TS * d * scale - anchorY();
+        int tx0 = (int) Math.floor(left / ts), tx1 = (int) Math.floor((left + w) / ts);
+        int ty0 = (int) Math.floor(top / ts), ty1 = (int) Math.floor((top + h) / ts);
+        float ay = anchorY();
+        c.save();
+        if (rot != 0) {
+            c.rotate(-rot, cxs(), ay);
+            float D = (float) Math.hypot(Math.max(cxs(), w - cxs()), Math.max(ay, h - ay));
+            tx0 = (int) Math.floor((left + cxs() - D) / ts);
+            tx1 = (int) Math.floor((left + cxs() + D) / ts);
+            ty0 = (int) Math.floor((top + ay - D) / ts);
+            ty1 = (int) Math.floor((top + ay + D) / ts);
+        }
+        HashSet<Long> now = null;                          // yalnız eksik karo varsa kurulur (her karede değil)
+        java.util.ArrayList<long[]> miss = null;
+        for (int ty = ty0; ty <= ty1; ty++) {
+            for (int tx = tx0; tx <= tx1; tx++) {
+                if (tx < 0 || ty < 0 || tx >= n || ty >= n) continue;
+                float x = (float) (tx * ts - left), y = (float) (ty * ts - top);
+                dst.set(x, y, x + ts, y + ts);
+                long k = MapData.key(z, tx, ty);
+                Bitmap b = tiles.get(k);
+                if (b != null) {
+                    c.drawBitmap(b, null, dst, bmp);
+                    continue;
+                }
+                if (now == null) {
+                    now = new HashSet<>();
+                    miss = new java.util.ArrayList<>();
+                }
+                now.add(k);
+                miss.add(new long[]{z, tx, ty});
+                // hazır değilse bir üst ya da alt düzeyden geçici olarak göster
+                Bitmap pb = tiles.get(MapData.key(z - 1, tx >> 1, ty >> 1));
+                if (pb != null) {
+                    int hw = pb.getWidth() / 2, hx = (tx & 1) * hw, hy = (ty & 1) * hw;
+                    src.set(hx, hy, hx + hw, hy + hw);
+                    c.drawBitmap(pb, src, dst, bmp);
+                } else {
+                    for (int q = 0; q < 4; q++) {
+                        Bitmap cb = tiles.get(MapData.key(z + 1, tx * 2 + (q & 1), ty * 2 + (q >> 1)));
+                        if (cb == null) continue;
+                        float hx = x + (q & 1) * ts / 2, hy = y + (q >> 1) * ts / 2;
+                        half.set(hx, hy, hx + ts / 2, hy + ts / 2);
+                        c.drawBitmap(cb, null, half, bmp);
+                    }
+                }
+            }
+        }
+        wanted = now == null ? java.util.Collections.<Long>emptySet() : now;
+        if (miss != null) for (long[] m : miss) request((int) m[0], (int) m[1], (int) m[2]);
+        drawRoute(c);
+        if (route == null) drawPins(c);
+        else drawDestOnly(c);
+        drawMe(c);
+        c.restore();                         // döndürme sonu
+        c.save();
+        c.scale(d, d);                       // düğmeler, kartlar ve baloncuk tasarım birimiyle çizilir
+        float vw = (w - coverR) / d;        // sağdaki yüzen sütunun açık bıraktığı genişlik
+        drawButtons(c, vw, h / d);
+        drawBubble(c, w / d);
+        if (route != null) drawNavCards(c, vw, h / d);
+        drawSpeed(c, vw, h / d);
+        c.restore();
+        p.setTypeface(Typeface.DEFAULT);
+        p.setTextSize(10f * d);
+        p.setTextAlign(Paint.Align.RIGHT);
+        p.setColor(style == MapRender.DAY ? 0x99000000 : 0x99FFFFFF);
+        c.drawText("© OpenStreetMap", w - coverR - 8 * d, h - cover - 6 * d, p);
+        c.restore();
+    }
+
+    private void request(final int z, final int tx, final int ty) {
+        final long k = MapData.key(z, tx, ty);
+        if (pending.contains(k)) return;
+        pending.add(k);
+        final MapRender.Style s = style;
+        final MapData md = data;
+        bg.post(new Runnable() {
+            @Override
+            public void run() {
+                boolean need = wanted.contains(k);
+                Bitmap reuse;
+                synchronized (pool) {
+                    reuse = pool.poll();
+                }
+                Bitmap b0 = null;
+                if (need) {
+                    TileDisk dk = disk;
+                    boolean night = s == MapRender.NIGHT;
+                    if (dk != null) b0 = dk.read(night, z, tx, ty, reuse);
+                    if (b0 == null) {
+                        long t0 = Perf.now();
+                        b0 = render.render(md, s, z, tx, ty, d, reuse);
+                        if (dk != null) dk.write(night, z, tx, ty, b0, Perf.now() - t0);
+                    }
+                }
+                final Bitmap b = b0;
+                if (reuse != null && b != reuse) synchronized (pool) {
+                    pool.add(reuse);
+                }
+                ui.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        pending.remove(k);
+                        if (!isAttachedToWindow()) return;   // görünüm kapandıysa karoyu tutma
+                        if (b != null && s == style) tiles.put(k, b);
+                        invalidate();
+                    }
+                });
+            }
+        });
+    }
+
+    private void drawNoData(Canvas c, int w, int h) {
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setColor(0xFF6B655C);
+        p.setTextSize(16f * d);
+        float cy0 = (h - cover) / 2f;
+        c.drawText("Harita verisi yok", cxs(), cy0 - 10 * d, p);
+        p.setTextSize(12f * d);
+        c.drawText(noDataWhy, cxs(), cy0 + 12 * d, p);
+        c.save();
+        c.scale(d, d);
+        drawButtons(c, w / d, h / d);
+        c.restore();
+    }
+
+    private void drawPins(Canvas c) {
+        int w = getWidth(), h = getHeight() - cover;
+        if (fuel) {
+            drawFuelPins(c, w, h);
+        } else if (zoom >= 13.5f) {
+            float rad = (zoom >= 15.5f ? 10f : 8f) * d;
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setTypeface(Typeface.DEFAULT_BOLD);
+            p.setTextSize(rad * 1.3f);
+            double ws = worldPx(), cxp = cxs() - cx * ws, cyp = anchorY() - cy * ws;
+            for (int i = 0; i < pinRows.length; i++) {
+                float x = (float) (cxp + pinX[i] * ws), y = (float) (cyp + pinY[i] * ws);
+                if (x < -20 * d || y < -20 * d || x > w + 20 * d || y > h + 20 * d) continue;
+                int t = (Integer) pinRows[i][0];
+                p.setColor(0xFFFFFFFF);
+                c.drawCircle(x, y, rad + 1.5f * d, p);
+                p.setColor(ParkActivity.typeColor(t));
+                c.drawCircle(x, y, rad, p);
+                p.setColor(0xFFFFFFFF);
+                c.drawText("P", x, y + rad * 0.45f, p);
+            }
+        }
+        drawDestOnly(c);
+    }
+
+    /** Benzin istasyonu işareti: turuncu daire içinde pompa. */
+    private void drawFuelPins(Canvas c, int w, int h) {
+        float rad = (zoom >= 14f ? 12f : 10f) * d;
+        double ws = worldPx(), cxp = cxs() - cx * ws, cyp = anchorY() - cy * ws;
+        for (int i = 0; i < pinRows.length; i++) {
+            float x = (float) (cxp + pinX[i] * ws), y = (float) (cyp + pinY[i] * ws);
+            if (x < -20 * d || y < -20 * d || x > w + 20 * d || y > h + 20 * d) continue;
+            boolean on = sel == pinRows[i];
+            float r = on ? rad * 1.3f : rad;
+            p.setColor(0xFFFFFFFF);
+            c.drawCircle(x, y, r + 1.5f * d, p);
+            p.setColor(on ? 0xFFEA580C : 0xFFF59E0B);
+            c.drawCircle(x, y, r, p);
+            // pompa: gövde + hortum
+            float u = r / 10f;
+            p.setColor(0xFFFFFFFF);
+            c.drawRect(x - 4.5f * u, y - 5.5f * u, x + 2f * u, y + 5.5f * u, p);
+            p.setColor(on ? 0xFFEA580C : 0xFFF59E0B);
+            c.drawRect(x - 3f * u, y - 4f * u, x + 0.5f * u, y - 1f * u, p);
+            p.setColor(0xFFFFFFFF);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1.4f * u);
+            c.drawLine(x + 2f * u, y - 3f * u, x + 4.5f * u, y - 1f * u, p);
+            c.drawLine(x + 4.5f * u, y - 1f * u, x + 4.5f * u, y + 3.5f * u, p);
+            p.setStyle(Paint.Style.FILL);
+        }
+    }
+
+    /** Listeden seçilen istasyonu haritada vurgula ve baloncuğunu aç. */
+    void select(Object[] row) {
+        sel = row;
+        invalidate();
+    }
+
+    private void drawDestOnly(Canvas c) {
+        if (!Double.isNaN(destLat)) {
+            float x0 = sx(MapData.mx(destLon)), y0 = sy(MapData.my(destLat)), x = 0, y = 0;
+            c.save();
+            c.translate(x0, y0);
+            c.scale(d, d);
+            p.setColor(0xFFFFFFFF);
+            c.drawCircle(x, y - 16, 10.5f, p);
+            p.setColor(0xFFE53935);
+            c.drawCircle(x, y - 16, 9f, p);
+            Path t = tmpPath;
+            t.rewind();
+            t.moveTo(x - 6, y - 10);
+            t.lineTo(x + 6, y - 10);
+            t.lineTo(x, y);
+            t.close();
+            c.drawPath(t, p);
+            p.setColor(0xFFFFFFFF);
+            c.drawCircle(x, y - 16, 3.5f, p);
+            c.restore();
+        }
+    }
+
+    /** Rotanın kalan kısmı: koyu kenarlı mavi çizgi. */
+    private void drawRoute(Canvas c) {
+        if (route == null || rX.length < 2) return;
+        double ws = worldPx(), ox = cxs() - cx * ws, oy = anchorY() - cy * ws;
+        int i0 = ns != null ? Math.min(route.indexAt(ns.progress), rX.length - 2) : 0;
+        routePath.rewind();
+        float lx, ly;
+        if (ns != null && ns.snapLat != 0 && ns.offM < NavSession.OFF_ROUTE_M) {
+            lx = (float) (ox + MapData.mx(ns.snapLon) * ws);
+            ly = (float) (oy + MapData.my(ns.snapLat) * ws);
+        } else {
+            lx = (float) (ox + rX[i0] * ws);
+            ly = (float) (oy + rY[i0] * ws);
+        }
+        routePath.moveTo(lx, ly);
+        float minStep = 2 * d;
+        // yalnız ekrana (dönme payıyla) değen parçalar yola eklenir: yakın zumda uzun rotanın binlerce
+        // noktası her karede çizgiye çevrilmez
+        float m = (float) Math.hypot(getWidth(), getHeight());
+        float vx0 = cxs() - m, vx1 = cxs() + m, vy0 = anchorY() - m, vy1 = anchorY() + m;
+        boolean pen = true;
+        for (int i = i0 + 1; i < rX.length; i++) {
+            float x = (float) (ox + rX[i] * ws), y = (float) (oy + rY[i] * ws);
+            boolean out = (x < vx0 && lx < vx0) || (x > vx1 && lx > vx1) || (y < vy0 && ly < vy0) || (y > vy1 && ly > vy1);
+            if (out) {
+                pen = false;
+            } else {
+                if (i < rX.length - 1 && pen && Math.abs(x - lx) < minStep && Math.abs(y - ly) < minStep) continue;
+                if (!pen) routePath.moveTo(lx, ly);
+                routePath.lineTo(x, y);
+                pen = true;
+            }
+            lx = x;
+            ly = y;
+        }
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeJoin(Paint.Join.ROUND);
+        p.setColor(0xFF1546B8);
+        p.setStrokeWidth(12 * d);
+        c.drawPath(routePath, p);
+        p.setColor(0xFF3D8BFF);
+        p.setStrokeWidth(8 * d);
+        c.drawPath(routePath, p);
+        p.setStyle(Paint.Style.FILL);
+    }
+
+    /** Dönüş kartı (sol üst) ve alt bilgi çubuğu (varış, süre, mesafe, durdur). Tasarım biriminde. */
+    private void drawNavCards(Canvas c, float w, float h) {
+        float vis = h - cover / d;
+        RoutePlan.Man m = ns != null ? ns.nextMan() : (route.mans.isEmpty() ? null : route.mans.get(0));
+        double dist = ns != null ? ns.distToNext() : (m != null ? m.at : 0);
+        // dönüş kartı
+        float L = 16, T = 16, W = Math.min(420, w * 0.5f), H = 112;
+        tmpR.set(L, T, L + W, T + H);
+        Theme.glass(c, p, tmpR, Theme.R_CARD, 1, false);
+        if (m != null) {
+            drawManIcon(c, m, L + 50, T + H / 2, 76);
+            p.setColor(Theme.TXT1);
+            p.setTextAlign(Paint.Align.LEFT);
+            p.setTypeface(Theme.bold());
+            Theme.tabular(p, true);
+            boolean arrived = ns != null && ns.arrived;
+            p.setTextSize(36);
+            c.drawText(arrived ? "Vardınız" : RoutePlan.distShort(dist), L + 100, T + 50, p);
+            Theme.tabular(p, false);
+            p.setTypeface(Theme.regular());
+            p.setColor(Theme.TXT2);
+            p.setTextSize(20);
+            String sub = arrived ? route.destName : (m.road != null && !m.road.isEmpty() ? m.road : m.verb());
+            c.drawText(ellipsize(sub, W - 112), L + 100, T + 86, p);
+        }
+        // alt çubuk
+        double remS = ns != null ? ns.remainingS() : route.timeS, remM = ns != null ? ns.remainingM() : route.length;
+        etaDate.setTime(System.currentTimeMillis() + (long) (remS * 1000));
+        String eta = etaFmt.format(etaDate);
+        String dur = remS >= 3600 ? (long) (remS / 3600) + " sa " + Math.round((remS % 3600) / 60) + " dk" : Math.max(1, Math.round(remS / 60)) + " dk";
+        float bw = Math.min(460, w - 120), bh = 66, bl = (w - bw) / 2, bt = vis - bh - 16;
+        tmpR.set(bl, bt, bl + bw, bt + bh);
+        Theme.glass(c, p, tmpR, Theme.R_CARD, 1, false);
+        int txt = Theme.TXT1, dim = Theme.TXT3;
+        Theme.tabular(p, true);
+        String[] big = {eta, dur, RoutePlan.distShort(remM)};
+        String[] small = {"VARIŞ", "SÜRE", "MESAFE"};
+        float colW = (bw - 70) / 3;
+        p.setTextAlign(Paint.Align.CENTER);
+        for (int i = 0; i < 3; i++) {
+            float x = bl + colW * i + colW / 2;
+            p.setTypeface(Theme.medium());
+            p.setTextSize(24);
+            p.setColor(i == 0 ? Theme.GREEN : txt);
+            c.drawText(big[i], x, bt + 34, p);
+            p.setTypeface(Theme.medium());
+            p.setTextSize(11);
+            p.setColor(dim);
+            c.drawText(small[i], x, bt + 54, p);
+        }
+        Theme.tabular(p, false);
+        btnStop.set(bl + bw - 60, bt + 9, bl + bw - 12, bt + bh - 9);
+        p.setColor(Theme.RED);
+        c.drawRoundRect(btnStop, 12, 12, p);
+        p.setColor(0xFFFFFFFF);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(3.5f);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        float sx0 = btnStop.centerX(), sy0 = btnStop.centerY();
+        c.drawLine(sx0 - 9, sy0 - 9, sx0 + 9, sy0 + 9, p);
+        c.drawLine(sx0 + 9, sy0 - 9, sx0 - 9, sy0 + 9, p);
+        p.setStyle(Paint.Style.FILL);
+    }
+
+    private final RectF tmpR = new RectF();
+
+    /** Hız ve hız sınırı rozeti (sol alt, cam kart). Konum yoksa çizilmez. */
+    private void drawSpeed(Canvas c, float w, float h) {
+        if (loc == null) return;
+        Drive dr = Drive.get(getContext());
+        RoadIndex.Result rd = dr.road;
+        int lim = rd != null ? rd.limit : 0;
+        boolean hasLim = lim > 0 && lim < 255;
+        float vis = h - cover / d;
+        float bw = hasLim ? 200 : 116, bh = 96, l = 16;
+        float b = vis - 16 - (route != null ? 66 + 14 : 0);
+        tmpR.set(l, b - bh, l + bw, b);
+        Theme.glass(c, p, tmpR, Theme.R_CARD, 1, false);
+        int kmh = (int) Math.round(Math.max(0, dr.kmh));
+        boolean over = hasLim && kmh > lim + 3;
+        p.setTextAlign(Paint.Align.CENTER);
+        Theme.tabular(p, true);
+        p.setTypeface(Theme.light());
+        p.setTextSize(46);
+        p.setColor(over ? Theme.AMBER : Theme.TXT1);
+        c.drawText(String.valueOf(kmh), l + 58, b - 40, p);
+        p.setTypeface(Theme.medium());
+        p.setTextSize(13);
+        p.setColor(Theme.TXT3);
+        c.drawText("km/sa", l + 58, b - 18, p);
+        if (hasLim) {
+            p.setColor(Theme.STROKE);
+            c.drawRect(l + 116, b - bh + 16, l + 117, b - 16, p);
+            float cx0 = l + 158, cy0 = b - bh / 2 - (rd.ref != null && !rd.ref.isEmpty() ? 10 : 0), r = 26;
+            p.setColor(0xFFFFFFFF);
+            c.drawCircle(cx0, cy0, r, p);
+            p.setColor(0xFFE11D2A);
+            c.drawCircle(cx0, cy0, r, p);
+            p.setColor(0xFFFFFFFF);
+            c.drawCircle(cx0, cy0, r - 5, p);
+            p.setColor(0xFF111111);
+            p.setTypeface(Theme.bold());
+            p.setTextSize(lim >= 100 ? 19 : 22);
+            c.drawText(String.valueOf(lim), cx0, cy0 + 7, p);
+            if (rd.ref != null && !rd.ref.isEmpty()) {
+                String ref = rd.ref.length() > 7 ? rd.ref.substring(0, 7) : rd.ref;
+                p.setTextSize(12);
+                float tw = p.measureText(ref) + 12;
+                boolean auto = ref.startsWith("A");
+                p.setColor(auto ? 0xFF1D4ED8 : 0xFFF5C518);
+                c.drawRoundRect(cx0 - tw / 2, cy0 + r + 3, cx0 + tw / 2, cy0 + r + 20, 4, 4, p);
+                p.setColor(auto ? 0xFFFFFFFF : 0xFF111111);
+                c.drawText(ref, cx0, cy0 + r + 16, p);
+            }
+        }
+        Theme.tabular(p, false);
+        p.setTypeface(Typeface.DEFAULT);
+    }
+
+    private String ellipsize(String s, float maxW) {
+        if (p.measureText(s) <= maxW) return s;
+        while (s.length() > 1 && p.measureText(s + "…") > maxW) s = s.substring(0, s.length() - 1);
+        return s + "…";
+    }
+
+    // manevra simgesi çizgileri (birim kare, sağa dönüş; sola dönüşte x aynalanır)
+    private static final float[][] M_SLIGHT = {{0, .45f}, {0, .08f}, {.3f, -.3f}};
+    private static final float[][] M_KEEP = {{0, .45f}, {0, .12f}, {.16f, -.38f}};
+    private static final float[][] M_SHARP = {{-.12f, .45f}, {-.12f, -.32f}, {.28f, .22f}};
+    private static final float[][] M_UTURN = {{.2f, .45f}, {.2f, -.15f}, {.1f, -.33f}, {-.1f, -.33f}, {-.2f, -.15f}, {-.2f, .22f}};
+    private static final float[][] M_TURN = {{0, .45f}, {0, -.05f}, {.36f, -.05f}};
+
+    /** Manevra simgesi (beyaz), merkez (x,y), boyut sz. */
+    private void drawManIcon(Canvas c, RoutePlan.Man m, float x, float y, float sz) {
+        float k = m.right ? 1 : -1;
+        float[][] pts;
+        switch (m.type) {
+            case RoutePlan.SLIGHT:
+            case RoutePlan.EXIT:
+                pts = M_SLIGHT;
+                break;
+            case RoutePlan.KEEP:
+                pts = M_KEEP;
+                break;
+            case RoutePlan.SHARP:
+                pts = M_SHARP;
+                break;
+            case RoutePlan.UTURN:
+                k = -k;
+                pts = M_UTURN;
+                break;
+            case RoutePlan.ROUND:
+            case RoutePlan.ARRIVE:
+                pts = null;
+                break;
+            default:
+                pts = M_TURN;
+        }
+        p.setColor(0xFFFFFFFF);
+        if (m.type == RoutePlan.ARRIVE) {
+            c.drawCircle(x, y - sz * .14f, sz * .2f, p);
+            Path t = tmpPath;
+            t.rewind();
+            t.moveTo(x - sz * .17f, y - sz * .04f);
+            t.lineTo(x + sz * .17f, y - sz * .04f);
+            t.lineTo(x, y + sz * .38f);
+            t.close();
+            c.drawPath(t, p);
+            p.setColor(0xFF2563EB);
+            c.drawCircle(x, y - sz * .14f, sz * .08f, p);
+            return;
+        }
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(sz * .1f);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeJoin(Paint.Join.ROUND);
+        if (m.type == RoutePlan.ROUND) {
+            c.drawCircle(x, y - sz * .08f, sz * .22f, p);
+            c.drawLine(x, y + sz * .45f, x, y + sz * .14f, p);
+            p.setStyle(Paint.Style.FILL);
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setTypeface(Typeface.DEFAULT_BOLD);
+            p.setTextSize(sz * .28f);
+            c.drawText(String.valueOf(m.exit), x, y - sz * .08f + sz * .1f, p);
+            return;
+        }
+        float[] e = pts[pts.length - 1], b = pts[pts.length - 2];
+        double ang = Math.atan2(e[1] - b[1], k * (e[0] - b[0]));
+        float hx = x + k * e[0] * sz, hy = y + e[1] * sz;
+        // ok ucunu çizginin içine al
+        float back = sz * .12f;
+        float bx = (float) (hx - Math.cos(ang) * back), by = (float) (hy - Math.sin(ang) * back);
+        Path line = tmpPath;
+        line.rewind();
+        line.moveTo(x + k * pts[0][0] * sz, y + pts[0][1] * sz);
+        for (int i = 1; i < pts.length - 1; i++) line.lineTo(x + k * pts[i][0] * sz, y + pts[i][1] * sz);
+        line.lineTo(bx, by);
+        c.drawPath(line, p);
+        p.setStyle(Paint.Style.FILL);
+        float hl = sz * .24f, hw = sz * .2f;
+        Path head = headPath;
+        head.rewind();
+        head.moveTo(hx + (float) Math.cos(ang) * hl * .3f, hy + (float) Math.sin(ang) * hl * .3f);
+        head.lineTo((float) (hx - Math.cos(ang) * hl * .7f - Math.sin(ang) * hw), (float) (hy - Math.sin(ang) * hl * .7f + Math.cos(ang) * hw));
+        head.lineTo((float) (hx - Math.cos(ang) * hl * .7f + Math.sin(ang) * hw), (float) (hy - Math.sin(ang) * hl * .7f - Math.cos(ang) * hw));
+        head.close();
+        c.drawPath(head, p);
+    }
+
+    private void drawMe(Canvas c) {
+        if (loc == null) return;
+        float x = sx(MapData.mx(meLon())), y = sy(MapData.my(meLat()));
+        if (loc.hasAccuracy()) {
+            double mpp = 40075016.686 * Math.cos(Math.toRadians(loc.getLatitude())) / worldPx();
+            float ar = (float) (loc.getAccuracy() / mpp);
+            if (ar > 14 * d && ar < 300 * d) {
+                p.setColor(0x223B82F6);
+                c.drawCircle(x, y, ar, p);
+            }
+        }
+        c.save();
+        c.translate(x, y);
+        c.rotate(heading);
+        c.scale(d, d);
+        arrow.rewind();
+        arrow.moveTo(0, -17);
+        arrow.lineTo(12, 13);
+        arrow.lineTo(0, 6);
+        arrow.lineTo(-12, 13);
+        arrow.close();
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0x55000000);
+        c.translate(0, 2);
+        c.drawPath(arrow, p);
+        c.translate(0, -2);
+        p.setColor(0xFF2F7CF6);
+        c.drawPath(arrow, p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(2.5f);
+        p.setStrokeJoin(Paint.Join.ROUND);
+        p.setColor(0xFFFFFFFF);
+        c.drawPath(arrow, p);
+        p.setStyle(Paint.Style.FILL);
+        c.restore();
+    }
+
+    /** Düğme arka planı; ikon rengini döndürür. */
+    private int btnBg(Canvas c, RectF r) {
+        Theme.glass(c, p, r, Theme.R_BTN, 1, false);
+        p.setStyle(Paint.Style.FILL);
+        return Theme.TXT1;
+    }
+
+    /** Tam ekran simgesi: dört köşe. */
+    private boolean full;
+
+    void setFull(boolean on) {
+        full = on;
+        invalidate();
+    }
+
+    private void fullIcon(Canvas c, RectF r) {
+        p.setColor(btnBg(c, r));
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(2.6f);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        float cx0 = r.centerX(), cy0 = r.centerY(), a = 11, b = 5;
+        for (int sx0 = -1; sx0 <= 1; sx0 += 2)
+            for (int sy0 = -1; sy0 <= 1; sy0 += 2) {
+                if (full) {        // tam ekrandan çık: köşeler içe
+                    float x = cx0 + sx0 * (a - b), y = cy0 + sy0 * (a - b);
+                    c.drawLine(x, y, x + sx0 * b, y, p);
+                    c.drawLine(x, y, x, y + sy0 * b, p);
+                } else {
+                    float x = cx0 + sx0 * a, y = cy0 + sy0 * a;
+                    c.drawLine(x, y, x - sx0 * b, y, p);
+                    c.drawLine(x, y, x, y - sy0 * b, p);
+                }
+            }
+        p.setStyle(Paint.Style.FILL);
+    }
+
+    /** Konuma dön simgesi: hedef dairesi. */
+    private void centerIcon(Canvas c, RectF r) {
+        btnBg(c, r);
+        p.setColor(0xFF2F7CF6);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(2.6f);
+        c.drawCircle(r.centerX(), r.centerY(), 10, p);
+        c.drawLine(r.centerX(), r.centerY() - 16, r.centerX(), r.centerY() - 10, p);
+        c.drawLine(r.centerX(), r.centerY() + 10, r.centerX(), r.centerY() + 16, p);
+        c.drawLine(r.centerX() - 16, r.centerY(), r.centerX() - 10, r.centerY(), p);
+        c.drawLine(r.centerX() + 10, r.centerY(), r.centerX() + 16, r.centerY(), p);
+        p.setStyle(Paint.Style.FILL);
+        c.drawCircle(r.centerX(), r.centerY(), 4, p);
+    }
+
+    private void roundBtn(Canvas c, RectF r, String label, float ts) {
+        p.setColor(btnBg(c, r));
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTextSize(ts);
+        Paint.FontMetrics fm = p.getFontMetrics();
+        c.drawText(label, r.centerX(), r.centerY() - (fm.ascent + fm.descent) / 2, p);
+    }
+
+    private void drawButtons(Canvas c, float w, float h) {
+        float vis = h - cover / d;
+        float bs = 52, m = 14;
+        // tam ekran düğmesi sürücü tarafında: "Nereye?" kutusunun (navigasyonda dönüş kartının) hemen sağında
+        float fl = route != null ? 16 + Math.min(420, w * 0.5f) + 12 : 16 + Dims.SEARCH_W + 12;
+        float ft = route != null ? 16 + (112 - Dims.SEARCH_H) / 2f : 16;
+        btnFull.set(fl, ft, fl + Dims.SEARCH_H, ft + Dims.SEARCH_H);
+        fullIcon(c, btnFull);
+        float mid = vis / 2f;
+        btnPlus.set(w - m - bs, mid - bs - 4, w - m, mid - 4);
+        btnMinus.set(w - m - bs, mid + 4, w - m, mid + bs + 4);
+        roundBtn(c, btnPlus, "+", 28);
+        roundBtn(c, btnMinus, "−", 28);
+        if (!follow && loc != null) {
+            btnCenter.set(w - m - bs, vis - m - bs, w - m, vis - m);
+            centerIcon(c, btnCenter);
+        } else btnCenter.setEmpty();
+        if (!fuel) {
+            // durum noktası (yazısız): yeşil açık, kırmızı kapalı; dokununca değişir
+            float r = 9, cxr = btnFull.right + 14 + r, cyr = btnFull.centerY();
+            btnRadar.set(cxr - 20, cyr - 20, cxr + 20, cyr + 20);
+            boolean on = Drive.get(getContext()).radarOn();
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0x66000000);
+            c.drawCircle(cxr, cyr + 1.5f, r + 2.5f, p);
+            p.setColor(0xFFFFFFFF);
+            c.drawCircle(cxr, cyr, r + 2f, p);
+            p.setColor(on ? 0xFF22C55E : 0xFFEF4444);
+            c.drawCircle(cxr, cyr, r, p);
+        } else btnRadar.setEmpty();
+    }
+
+    private void drawBubble(Canvas c, float w) {
+        bubble.setEmpty();
+        if (sel == null) return;
+        float x = sx(MapData.mx((Double) sel[5])) / d, y = sy(MapData.my((Double) sel[4])) / d;
+        String name = rowName(sel);
+        if (name.length() > 34) name = name.substring(0, 33) + "…";
+        String sub = fuel ? (((String) sel[2]).isEmpty() ? (Boolean) sel[3] ? "24 saat açık" : "Benzin istasyonu" : (String) sel[2])
+                : ParkActivity.typeLabel((Integer) sel[0]);
+        if (loc != null) sub += " · " + ParkActivity.km(ParkData.dist(loc.getLatitude(), loc.getLongitude(), (Double) sel[4], (Double) sel[5]));
+        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTextSize(16);
+        float tw = Math.max(p.measureText(name), 120);
+        p.setTypeface(Typeface.DEFAULT);
+        p.setTextSize(13);
+        tw = Math.max(tw, p.measureText(sub));
+        float bw = tw + 24 + 76, bh = 58;
+        float l = Math.max(8, Math.min(w - bw - 8, x - bw / 2)), t = y - 18 - bh;
+        if (t < 8) t = y + 18;
+        bubble.set(l, t, l + bw, t + bh);
+        p.setColor(0x44000000);
+        c.drawRoundRect(l, t + 3, l + bw, t + bh + 3, 14, 14, p);
+        p.setColor(0xFFFFFFFF);
+        c.drawRoundRect(bubble, 14, 14, p);
+        p.setTextAlign(Paint.Align.LEFT);
+        p.setColor(0xFF1F1D1A);
+        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTextSize(16);
+        c.drawText(name, l + 14, t + 25, p);
+        p.setColor(0xFF6B655C);
+        p.setTypeface(Typeface.DEFAULT);
+        p.setTextSize(13);
+        c.drawText(sub, l + 14, t + 45, p);
+        RectF go = new RectF(l + bw - 70, t + 10, l + bw - 10, t + bh - 10);
+        p.setColor(0xFF2F7CF6);
+        c.drawRoundRect(go, 10, 10, p);
+        p.setColor(0xFFFFFFFF);
+        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTextSize(15);
+        p.setTextAlign(Paint.Align.CENTER);
+        c.drawText("Git", go.centerX(), go.centerY() + 5, p);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        final MapData md = data;
+        if (md != null) bg.post(new Runnable() {     // sıradaki çizimler bittikten sonra dosyayı kapat
+            @Override
+            public void run() {
+                md.close();
+            }
+        });
+        thread.quitSafely();
+        release();                         // benzin sayfası kapanınca karolar hemen bırakılsın
+    }
+}

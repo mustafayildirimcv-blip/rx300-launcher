@@ -1,0 +1,462 @@
+package tr.rx300.launcher;
+
+import android.app.Activity;
+import android.app.UiModeManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.widget.FrameLayout;
+import android.os.Bundle;
+import android.os.Handler;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import java.util.Locale;
+
+/**
+ * Ana ekran: solda harita, sağda müzik + büyük kısayollar (HomeTiles), altta klima çubuğu (HomeClimate).
+ * Sesli komutlar VoiceController'da, sürüş uyarıları DriveAlerts'te, navigasyon NavLauncher/NavController'da.
+ */
+public class MainActivity extends Activity {
+    final DriveAlerts alerts = new DriveAlerts(this);
+    final NavLauncher nav = new NavLauncher(this);
+    final VoiceController voice = new VoiceController(this);
+    final HomeOverlays ov = new HomeOverlays(this);
+    final HomeTiles tiles = new HomeTiles(this);
+    final HomePlaces places = new HomePlaces(this);
+    final HomeClimate hvac = new HomeClimate(this);
+    final BtAnnounce btSay = new BtAnnounce(this);
+
+    static final int BG = 0xFF181715;
+    static final int TILE = 0xFF1C1E22;
+    static final int TILE_PRESSED = 0xFF2E3238;
+    static final int GOLD = 0xFFF1F3F4;  // birincil yazı (beyaz)
+    static final int GOLD_DIM = 0xFF9AA0A6;  // ikincil yazı (gri)
+    static final int TEXT = 0xFFFFFFFF;
+
+    static final Locale TR = new Locale("tr", "TR");
+
+    SharedPreferences prefs;
+    ClimateCtl ctl;
+    MapView map;
+    MusicCard music;
+    HomeClimateBar homeBar;
+    /** Klima sayfası aynı bağlantıyı kullanır. */
+    static Climate sharedClimate;
+    NavController navCtl;
+    android.location.Location lastLoc;
+    ClimateMacro macro;
+    Climate climate;
+    final Handler handler = new Handler();
+
+    int dp(float v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    static android.graphics.drawable.Drawable background(android.content.Context c) {
+        return new android.graphics.drawable.ColorDrawable(BG);
+    }
+
+    static Typeface light() {
+        return Typeface.create("sans-serif", Typeface.NORMAL);
+    }
+
+    @Override
+    protected void onCreate(Bundle b) {
+        Perf.start();
+        final long tCreate = Perf.now();
+        // ölçüm altyapısı (Performans sayfası): kare süreleri, CPU/bellek örnekleri, çökme kaydı
+        PerfMonitor.get(this).start(getApplication());
+        PerfMonitor.get(this).watch(this);
+        super.onCreate(b);
+        Ui.apply(this);   // ekran boyutuna göre ölçek (tasarım 1280×720)
+        getWindow().setStatusBarColor(Ui.BG);
+        getWindow().setNavigationBarColor(Ui.BG);
+        prefs = getSharedPreferences("rx", MODE_PRIVATE);
+        if (getExternalFilesDir(null) == null) waitStorage(0);
+        try {
+            // sistem karanlık modu hiçbir zaman
+            UiModeManager um = (UiModeManager) getSystemService(UI_MODE_SERVICE);
+            if (um != null && um.getNightMode() != UiModeManager.MODE_NIGHT_NO) um.setNightMode(UiModeManager.MODE_NIGHT_NO);
+        } catch (Throwable ignored) {
+            RxLog.w(ignored);
+        }
+
+        // Tasarım 2: tek sahne. Harita bütün ekranı kaplar; müzik + kısayollar sağda yüzen cam sütun,
+        // klima altta yüzen dock. Tam ekran haritada sağ sütun kayarak gizlenir.
+        FrameLayout outer = new FrameLayout(this);
+        outer.setBackgroundColor(Theme.BG0);
+        dockH = dp(Dims.HOME_BAR_H);
+        int g = dp(Theme.GAP);
+
+        mapLp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
+        outer.addView(buildMap(), mapLp);
+
+        rightCol = tiles.build();
+        FrameLayout.LayoutParams rcp = new FrameLayout.LayoutParams(dp(Dims.RIGHT_COL_W), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.RIGHT | Gravity.TOP);
+        rcp.topMargin = g;
+        rcp.rightMargin = g;
+        rcp.bottomMargin = dockH + g + dp(12);
+        outer.addView(rightCol, rcp);
+
+        // alt: yüzen klima dock'u
+        ov.panelBox = new LinearLayout(this);
+        ov.panelBox.setOrientation(LinearLayout.VERTICAL);
+        ov.panelBox.addView(hvac.buildBar(), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dockH));
+        ov.panelH = dockH;
+        FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dockH, Gravity.BOTTOM);
+        dlp.leftMargin = g;
+        dlp.rightMargin = g;
+        dlp.bottomMargin = dp(12);
+        outer.addView(ov.panelBox, dlp);
+        setCoverRight(1f);
+
+        handler.postDelayed(ov.autoPlay, 10000);   // araç açılınca müzik kaldığı yerden çalar
+        hvac.start();
+        // telefon Bluetooth'a bağlanınca "Bluetooth bağlandı"
+        btSay.start();
+        Runnable btBoot = new Runnable() {
+            @Override
+            public void run() {
+                if (music != null) btSay.checkAtBoot(music.bt());
+            }
+        };
+        handler.postDelayed(btBoot, 15000);
+        handler.postDelayed(btBoot, 40000);
+        Drive.get(this).add(alerts.driveL);
+        BtSource.watch(this);
+        Speech.get(this).warm(this);
+        // radar uyarısı her açılışta kapalı başlar (ekrandaki nokta kırmızı); ekran yeniden açılınca (kontak) da kapanır
+        Drive.get(this).setRadar(false);
+        try {
+            getApplicationContext().registerReceiver(screenOn, new android.content.IntentFilter(Intent.ACTION_SCREEN_ON));
+        } catch (Throwable t) {
+            RxLog.w(t);
+        }
+        try {
+            getApplicationContext().registerReceiver(voice.wheelKey, new android.content.IntentFilter("com.nwd.action.ACTION_KEY_VALUE"));
+        } catch (Throwable t) {
+            android.util.Log.e("RXSES", "tuş alıcısı", t);
+        }
+
+        setContentView(outer);
+        places.handleExtras(getIntent());
+        Perf.mark("ana ekran onCreate", tCreate);
+    }
+
+    /** Harita + navigasyon + üstteki "Nereye?" çubuğu. */
+    private View buildMap() {
+        map = new MapView(this, new MapView.Listener() {
+            @Override
+            public void onNavigate(double lat, double lon, String name) {
+                nav.navigateTo(String.format(Locale.US, "%.6f,%.6f", lat, lon), name, name);
+            }
+
+            @Override
+            public void onFullMap() {
+                setFullMap(!fullMap);
+            }
+
+            @Override
+            public int coverBottom(View v) {
+                return mapCover(v);
+            }
+
+            @Override
+            public int coverRight(View v) {
+                return mapCoverRight(v);
+            }
+
+            @Override
+            public void onStopNav() {
+                if (navCtl != null) navCtl.stop();
+            }
+        });
+        navCtl = new NavController(this, new NavController.View() {
+            @Override
+            public void onRoute(RoutePlan p) {
+                map.setRoute(p);
+                if (p != null) map.setSession(navCtl.session);
+                ov.setNavigating(p != null);
+                if (p != null && !hasWindowFocus()) {
+                    // başka bir ekrandan (sesli komut, park listesi) başlatıldıysa ana ekranı öne getir
+                    Intent i = new Intent(MainActivity.this, MainActivity.class);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                    startActivity(i);
+                }
+            }
+
+            @Override
+            public void onProgress(NavSession s) {
+                map.setSession(s);
+            }
+        });
+        ov.navHolder = new FrameLayout(this);
+        ov.navHolder.addView(map, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(dp(Dims.SEARCH_W), dp(Dims.SEARCH_H), Gravity.TOP | Gravity.LEFT);
+        slp.leftMargin = dp(16);
+        slp.topMargin = dp(16);
+        ov.srchBar = ov.searchPill();
+        ov.navHolder.addView(ov.srchBar, slp);
+        return ov.navHolder;
+    }
+
+    private boolean firstFrame;
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && !firstFrame) {
+            firstFrame = true;
+            Perf.mark("ilk ekran görünür", Perf.now());
+            Perf.mark("soğuk açılış (süreç başlangıcı → ilk ekran)", PerfMonitor.get(this).processStart);
+            // ekran çizildikten sonra: ses modeli arka planda açılsın, ilk sesli komut beklemesin
+            handler.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    OfflineVoice.get(MainActivity.this).preload();
+                }
+            }, 4000);
+        }
+    }
+
+    /** Ana ekranın konumu: ayrı GPS kaydı yok, Drive'ın tek GPS dinleyicisinden gelir. */
+    private final Drive.Listener gps = new Drive.Listener() {
+        @Override
+        public void onDrive(Drive d) {
+            android.location.Location l = d.loc;
+            if (l == null) return;
+            lastLoc = l;
+            if (map != null) map.setLocation(l);
+            tiles.refresh(l);
+        }
+    };
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        places.handleExtras(i);
+    }
+
+    /** Haritanın alt kısmında başka bir pencerenin kapattığı yükseklik (klima çubuğu düzenin içinde: yok). */
+    int mapCover(View v) {
+        return dockH + dp(12);   // yüzen klima dock'u haritanın altını kapatıyor
+    }
+
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        Ui.apply(this);   // sistem yoğunluğu sıfırlayabilir
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_BACKGROUND && map != null) map.release();
+        // ~5 MB: "Nereye?" açılınca yeniden okunur (1 sn)
+        if (level >= TRIM_MEMORY_RUNNING_LOW) NereyeActivity.dropIndex();
+        // ses modeli (onlarca MB): bırakılır, sonraki komutta yeniden yüklenir
+        if (level >= TRIM_MEMORY_RUNNING_CRITICAL) OfflineVoice.get(this).release();
+    }
+
+
+    void mediaKey(int code) {
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, code));
+            am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, code));
+        } catch (Throwable ignored) {
+            RxLog.w(ignored);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        Ui.apply(this);
+        Drive.get(this).add(gps);
+        Drive.askLocation(this);
+        Drive dr = Drive.get(this);
+        if (dr.loc != null && map != null) map.setLocation(dr.loc);
+        if (music != null) music.start();
+        if (dr.loc != null) tiles.refreshNow(dr.loc);
+    }
+
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        Drive.get(this).remove(gps);
+        if (music != null) music.stop();
+    }
+
+    private final android.content.BroadcastReceiver screenOn = new android.content.BroadcastReceiver() {
+        @Override
+        public void onReceive(android.content.Context c, Intent i) {
+            Drive.get(MainActivity.this).setRadar(false);
+            if (map != null) map.invalidate();
+        }
+    };
+
+    /**
+     * Depolama (/sdcard) henüz bağlı değil: ör. fabrika ayarı kaydından ya da yavaş açılıştan hemen
+     * sonra. Veri dosyaları orada; bağlanınca ekranı baştan kur (2 sn arayla, en çok 3 dk).
+     */
+    private void waitStorage(final int tries) {
+        android.util.Log.i("RX", "depolama hazır değil, bekleniyor (" + tries + ")");
+        handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (isFinishing() || isDestroyed()) return;
+                if (getExternalFilesDir(null) != null) {
+                    android.util.Log.i("RX", "depolama bağlandı: ana ekran yeniden kuruluyor");
+                    recreate();
+                } else if (tries < 90) waitStorage(tries + 1);
+            }
+        }, 2000);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        handler.removeCallbacksAndMessages(null);   // bekleyen gecikmeli işler eski ekranı tutmasın
+        hvac.stop();
+        btSay.stop();
+        Drive.get(this).remove(alerts.driveL);
+        try {
+            getApplicationContext().unregisterReceiver(screenOn);
+        } catch (Throwable ignored) {
+            RxLog.w(ignored);
+        }
+        try {
+            getApplicationContext().unregisterReceiver(voice.wheelKey);
+        } catch (Throwable ignored) {
+            RxLog.w(ignored);
+        }
+        if (voice.recog != null) voice.recog.destroy();
+        if (voice.mic != null) voice.mic.hide();
+        voice.radioDuck(false);
+        OfflineVoice.get(this).stop();
+        Speech.get(this).shutdown();
+        if (alerts.tone != null) alerts.tone.release();
+    }
+
+
+    // ---------------------------------------------------------------- hız sayfası
+    void openSpeed() {
+        startActivity(new Intent(this, SpeedActivity.class));
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+    }
+
+    private float swX, swY;
+    private boolean swOk;
+
+    /** Klima panelinin dışında sağdan sola kaydırınca hız sayfası açılır. */
+    private int swEdge;
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        switch (e.getActionMasked()) {
+            case android.view.MotionEvent.ACTION_DOWN:
+                swX = e.getRawX();
+                swY = e.getRawY();
+                int[] xy = new int[2];
+                ov.panelBox.getLocationOnScreen(xy);
+                swOk = swY < xy[1];
+                // haritanın içinden başlayan kaydırma haritayı kaydırır; sayfa değiştirmek için kenardan başla
+                swEdge = 0;
+                if (map != null) {
+                    int[] mxy = new int[2];
+                    map.getLocationOnScreen(mxy);
+                    boolean inMap = swX >= mxy[0] && swX <= mxy[0] + map.getWidth() && swY >= mxy[1] && swY <= mxy[1] + map.getHeight();
+                    if (inMap) {
+                        if (swX < mxy[0] + dp(70)) swEdge = -1;
+                        else if (swX > mxy[0] + map.getWidth() - dp(70)) swEdge = 1;
+                        else swOk = false;
+                    }
+                }
+                break;
+            case android.view.MotionEvent.ACTION_UP:
+                float dx = e.getRawX() - swX, dy = e.getRawY() - swY;
+                if (swOk && swEdge >= 0 && dx < -dp(140) && Math.abs(dy) < Math.abs(dx) * 0.6f) {
+                    swOk = false;
+                    openSpeed();
+                    e.setAction(android.view.MotionEvent.ACTION_CANCEL);
+                } else if (swOk && swEdge <= 0 && dx > dp(140) && Math.abs(dy) < Math.abs(dx) * 0.6f) {
+                    // soldaki sayfa: hareketli klima
+                    swOk = false;
+                    startActivity(new Intent(this, ClimateActivity.class));
+                    overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                    e.setAction(android.view.MotionEvent.ACTION_CANCEL);
+                }
+                break;
+        }
+        return super.dispatchTouchEvent(e);
+    }
+
+    @Override
+    public void onBackPressed() {
+        // Ana ekranda geri tuşu sadece tam ekran haritadan çıkar.
+        if (fullMap) setFullMap(false);
+    }
+
+    private View rightCol;
+    private FrameLayout.LayoutParams mapLp;
+    private int dockH;
+    boolean fullMap;
+    private android.animation.ValueAnimator fullAnim;
+
+    /** Haritanın sağ sütun ve dock altında kalan kısmı: kamera merkezi ve düğmeler açık alana göre yerleşir. */
+    private void setCoverRight(float k) {
+        if (map != null) map.invalidate();       // değer her çizimde mapCoverRight'tan okunur
+    }
+
+    /**
+     * Sağ sütunun haritayı kapattığı genişlik, sütunun ekrandaki gerçek yerinden ölçülür
+     * (kayma animasyonu sırasında da doğru). Sütun henüz yerleşmediyse tasarım genişliği.
+     */
+    int mapCoverRight(View v) {
+        if (rightCol == null || rightCol.getVisibility() != View.VISIBLE) return 0;
+        int gap = dp(Theme.GAP);
+        if (rightCol.getWidth() == 0) return dp(Dims.RIGHT_COL_W) + 2 * gap;
+        float left = rightCol.getLeft() + rightCol.getTranslationX() - v.getLeft();
+        return Math.max(0, Math.round(v.getWidth() - left + gap));
+    }
+
+    /** Tam ekran harita: sağ sütun sağa kayarak gizlenir, harita bütün genişliği alır (Organic Maps'e geçilmez). */
+    void setFullMap(boolean on) {
+        if (rightCol == null || map == null) return;
+        fullMap = on;
+        map.setFull(on);
+        if (fullAnim != null) fullAnim.cancel();
+        final float from = rightCol.getVisibility() == View.VISIBLE ? 1f - rightCol.getTranslationX() / Math.max(1, rightCol.getWidth() + dp(Theme.GAP)) : 0f;
+        final float to = on ? 0f : 1f;
+        rightCol.setVisibility(View.VISIBLE);
+        fullAnim = android.animation.ValueAnimator.ofFloat(from, to);
+        fullAnim.setDuration(260);
+        fullAnim.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        fullAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(android.animation.ValueAnimator va) {
+                float k = (float) va.getAnimatedValue();
+                rightCol.setTranslationX((1f - k) * (rightCol.getWidth() + dp(Theme.GAP)));
+                rightCol.setAlpha(0.3f + 0.7f * k);
+                setCoverRight(k);
+                if (k == 0f && to == 0f) rightCol.setVisibility(View.GONE);
+            }
+        });
+        fullAnim.start();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(code, perms, res);
+        Drive.get(this).start();
+        if (code == 78 && res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            voice.listen();
+        }
+    }
+}

@@ -1,0 +1,441 @@
+package tr.rx300.launcher;
+
+import android.app.Activity;
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.os.Handler;
+import android.view.MotionEvent;
+import android.view.View;
+import android.widget.Toast;
+
+/** Ana ekranda sağdan sola kaydırınca açılan hız sayfası (segmentli halka tasarımı). */
+public class SpeedActivity extends Activity implements Drive.Listener {
+
+    static SpeedActivity current;
+    private Gauge g;
+    private boolean asked;
+
+    void pickRoads() {
+        Toast.makeText(this, "roads.bin dosyasını seç (Download klasöründe)", Toast.LENGTH_LONG).show();
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        try {
+            startActivityForResult(i, 55);
+        } catch (Throwable t) {
+            Toast.makeText(this, "Dosya seçici açılamadı", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, final android.content.Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != 55 || res != RESULT_OK || data == null || data.getData() == null) return;
+        Toast.makeText(this, "Yol dosyası kopyalanıyor…", Toast.LENGTH_SHORT).show();
+        Bg.run(new Runnable() {
+            @Override
+            public void run() {
+                final boolean ok = Drive.get(SpeedActivity.this).importRoads(data.getData());
+                h.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        Toast.makeText(SpeedActivity.this, ok ? "Yol dosyası yüklendi" : "Bu dosya roads.bin değil", Toast.LENGTH_LONG).show();
+                        if (!ok) asked = false;
+                    }
+                });
+            }
+        });
+    }
+    private final Handler h = new Handler();
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        Ui.apply(this);   // ekran boyutuna göre ölçek (tasarım 1280×720)
+        getWindow().setStatusBarColor(0xFF000000);
+        getWindow().setNavigationBarColor(0xFF000000);
+        g = new Gauge(this);
+        setContentView(g);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        current = this;
+        Drive.get(this).add(this);
+        Drive.askLocation(this);
+        if (Drive.get(this).noPermission) g.update(Drive.get(this));
+        h.post(blink);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (current == this) current = null;
+        Drive.get(this).remove(this);
+        h.removeCallbacks(blink);
+    }
+
+    @Override
+    public void onDrive(Drive d) {
+        g.update(d);
+    }
+
+    private final Runnable blink = new Runnable() {
+        @Override
+        public void run() {
+            g.blink = !g.blink;
+            if (g.over()) g.invalidate();
+            h.postDelayed(this, 500);
+        }
+    };
+
+    @Override
+    public void finish() {
+        super.finish();
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+    }
+
+    // ------------------------------------------------------------------ gösterge
+    final class Gauge extends View {
+        static final int MAX = 200;
+        static final float START = 150f, SWEEP = 240f;
+
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Typeface light = Typeface.create("sans-serif-light", Typeface.NORMAL);
+        private final Typeface med = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+
+        float shown = 0, target = 0;
+        boolean hasFix;
+        int limit = -1;
+        boolean est, cond;
+        String road = "", top = "";
+        int topColor = Ui.DIM;
+        String avg = "--", max = "--", dur = "--", dist = "--";
+        boolean blink;
+        private float downX, downY;
+
+        Gauge(Context c) {
+            super(c);
+            setBackgroundColor(0xFF000000);
+            top = "GPS aranıyor…";
+            setOnLongClickListener(new OnLongClickListener() {
+                @Override
+                public boolean onLongClick(View v) {
+                    if (Math.abs(downX - getWidth() / 2f) > getWidth() * 0.3f) {
+                        Drive.get(getContext()).resetTrip();
+                        Toast.makeText(getContext(), "Yolculuk sıfırlandı", Toast.LENGTH_SHORT).show();
+                        avg = max = dur = dist = "--";
+                        invalidate();
+                    }
+                    return true;
+                }
+            });
+        }
+
+        boolean over() {
+            return limit > 0 && limit < 255 && Math.round(target) > limit + 5;
+        }
+
+        void update(Drive d) {
+            hasFix = d.loc != null;
+            if (d.noPermission) {
+                top = "Konum izni yok";
+                topColor = Ui.AMBER;
+                invalidate();
+                return;
+            }
+            target = (float) d.kmh;
+            RoadIndex.Result r = d.road;
+            limit = r == null ? -1 : r.limit;
+            est = r != null && r.estimated;
+            cond = r != null && r.conditional;
+            road = r == null ? d.roadStatus : r.label();
+            if (d.roadsMissing && !asked) {
+                asked = true;
+                pickRoads();
+            }
+
+            String dir = Drive.compass(d.heading);
+            String info = "";
+            topColor = Ui.DIM;
+            if (r != null) {
+                if (r.camDist >= 0) {
+                    info = "RADAR " + (int) (Math.round(r.camDist / 10.0) * 10) + " m" + (r.camLimit > 0 && r.camLimit < 255 ? " · " + r.camLimit : "");
+                    topColor = Ui.AMBER;
+                } else if (r.nextLimit > 0) {
+                    info = (int) (Math.round(r.nextDist / 50.0) * 50) + " m → " + (r.nextLimit == 255 ? "sınırsız" : String.valueOf(r.nextLimit));
+                    if (r.nextLimit < r.limit || r.limit == 255) topColor = Ui.AMBER;
+                } else if (r.tunnel) {
+                    info = "TÜNEL";
+                } else if (r.conditional) {
+                    info = "saatli sınır";
+                    topColor = Ui.AMBER;
+                }
+            }
+            top = dir.isEmpty() ? info : (info.isEmpty() ? dir : dir + "  ·  " + info);
+
+            int a = d.avgKmh();
+            avg = a < 0 ? "--" : String.valueOf(a);
+            max = d.maxKmh < 1 ? "--" : String.valueOf((int) Math.round(d.maxKmh));
+            long m = d.tripMs() / 60000;
+            dur = m < 60 ? m + " dk" : (m / 60) + " sa " + String.format("%02d", m % 60) + " dk";
+            double km = d.tripDist / 1000.0;
+            dist = (km < 100 ? String.format("%.1f", km) : String.valueOf(Math.round(km))).replace('.', ',') + " km";
+            invalidate();
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent e) {
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                downX = e.getX();
+                downY = e.getY();
+            } else if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+                float dx = e.getX() - downX, dy = e.getY() - downY;
+                if (Math.abs(dx) < 20 && Math.abs(dy) < 20 && road.startsWith("yol dosyası")) {
+                    pickRoads();
+                    return true;
+                }
+                if (dx > Ui.dp(getContext(), 140) && Math.abs(dy) < Math.abs(dx) * 0.6f) {
+                    cancelLongPress();
+                    finish();
+                    return true;
+                }
+                if (dx < -Ui.dp(getContext(), 140) && Math.abs(dy) < Math.abs(-dx) * 0.6f) {
+                    // üçüncü sayfa: benzin istasyonları
+                    cancelLongPress();
+                    startActivity(new android.content.Intent(SpeedActivity.this, FuelActivity.class));
+                    overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                    return true;
+                }
+            }
+            return super.onTouchEvent(e);
+        }
+
+        private float ang(float v) {
+            return START + SWEEP * Math.max(0, Math.min(MAX, v)) / MAX;
+        }
+
+        // --- Optitron kadranı: ölçek bitmap'e bir kez çizilir, sınır ya da boyut değişince yenilenir
+        private android.graphics.Bitmap dial;
+        private int dialLimit = -2, dialW, dialH;
+        private final android.graphics.Path needle = new android.graphics.Path();
+        static final int WHITE = 0xFFEBF5FF, HOT = 0xFFFF5A46, NEEDLE = 0xFFFF7828;
+
+        /** Kadran resminin ekrandaki sol üst köşesi. */
+        private float dialX, dialY;
+
+        private void buildDial(int W, int H, float cx, float cy, float R, int lim) {
+            // ölçek 150°–390° arası: en alt nokta cy + R·sin30° ; parıltı ve kalın çizgi için pay
+            float pad = 24 * R / 300f;
+            int bw = (int) Math.ceil(2 * R + 2 * pad), bh = (int) Math.ceil(1.5f * R + 2 * pad);
+            if (dial == null || dial.getWidth() != bw || dial.getHeight() != bh) {
+                if (dial != null) dial.recycle();
+                dial = android.graphics.Bitmap.createBitmap(bw, bh, android.graphics.Bitmap.Config.ARGB_8888);
+            }
+            dialX = cx - R - pad;
+            dialY = cy - R - pad;
+            dial.eraseColor(0);
+            Canvas d = new Canvas(dial);
+            d.translate(-dialX, -dialY);
+            Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+            q.setStrokeCap(Paint.Cap.ROUND);
+            float u = R / 300f;
+            for (int v = 0; v <= MAX; v += 5) {
+                double a = Math.toRadians(ang(v));
+                float cos = (float) Math.cos(a), sin = (float) Math.sin(a);
+                boolean big = v % 20 == 0, mid = v % 10 == 0;
+                float r0 = R - (big ? 34 : mid ? 22 : 12) * u;
+                int col = lim > 0 && lim < 255 && v > lim ? HOT : WHITE;
+                q.setStyle(Paint.Style.STROKE);
+                q.setStrokeWidth((big ? 5 : mid ? 3 : 2) * u);
+                q.setColor(col);
+                q.setShadowLayer(7 * u, 0, 0, (col & 0x00FFFFFF) | 0xAA000000);
+                d.drawLine(cx + cos * r0, cy + sin * r0, cx + cos * R, cy + sin * R, q);
+                if (big) {
+                    q.setStyle(Paint.Style.FILL);
+                    q.setTypeface(Typeface.DEFAULT_BOLD);
+                    q.setTextAlign(Paint.Align.CENTER);
+                    q.setTextSize(30 * u);
+                    float rr = R - 70 * u;
+                    d.drawText(num(v), cx + cos * rr, cy + sin * rr + 11 * u, q);
+                }
+            }
+            dialLimit = lim;
+            dialW = W;
+            dialH = H;
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            super.onDetachedFromWindow();
+            if (dial != null) {
+                dial.recycle();
+                dial = null;
+                dialLimit = -2;
+            }
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            int Wi = getWidth(), Hi = getHeight();
+            float W = Wi, H = Hi;
+            float cx = W / 2f, cy = H * 0.56f;
+            float R = Math.min(H * 0.43f, W * 0.25f);
+            float u = R / 300f;
+
+            // değeri yumuşak yaklaştır
+            float diff = target - shown;
+            if (Math.abs(diff) > 0.2f) {
+                shown += diff * 0.22f;
+                postInvalidateOnAnimation();
+            } else shown = target;
+
+            boolean ov = over();
+            int lim = limit > 0 && limit < 255 ? limit : -1;
+            if (dial == null || dialLimit != lim || dialW != Wi || dialH != Hi) buildDial(Wi, Hi, cx, cy, R, lim);
+            c.drawBitmap(dial, dialX, dialY, null);
+
+            // --- ibre
+            double a = Math.toRadians(ang(hasFix ? shown : 0));
+            float cos = (float) Math.cos(a), sin = (float) Math.sin(a);
+            float pc = -sin, ps = cos;
+            needle.reset();
+            needle.moveTo(cx + cos * (R - 20 * u), cy + sin * (R - 20 * u));
+            needle.lineTo(cx + pc * 8 * u, cy + ps * 8 * u);
+            needle.lineTo(cx - cos * 40 * u, cy - sin * 40 * u);
+            needle.lineTo(cx - pc * 8 * u, cy - ps * 8 * u);
+            needle.close();
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(NEEDLE);
+            p.setShadowLayer(10 * u, 0, 0, 0xCCFF7828);
+            c.drawPath(needle, p);
+            p.clearShadowLayer();
+            p.setColor(0xFF121216);
+            c.drawCircle(cx, cy, 34 * u, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(3 * u);
+            p.setColor(0xFF3C3C46);
+            c.drawCircle(cx, cy, 34 * u, p);
+            p.setStyle(Paint.Style.FILL);
+
+            // --- dijital hız (göbeğin altında)
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setTypeface(Typeface.DEFAULT_BOLD);
+            p.setTextSize(64 * u);
+            p.setColor(ov && blink ? HOT : ov ? 0xFFFF8A80 : WHITE);
+            c.drawText(hasFix ? String.valueOf(Math.round(target)) : "--", cx, cy + 142 * u, p);
+            p.setTypeface(light);
+            p.setTextSize(20 * u);
+            p.setColor(0xFF6E82A0);
+            c.drawText("km/sa", cx, cy + 172 * u, p);
+
+            // --- sol sütun: levha, yol, yön/uyarı
+            float lx = W * 0.11f, colW = W * 0.2f;
+            float sr = Math.min(58f, W * 0.045f);
+            float sy = H * 0.24f;
+            if (limit >= 0) drawSign(c, lx, sy, sr);
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setTypeface(med);
+            p.setTextSize(26);
+            p.setColor(r0(road) ? Ui.AMBER : 0xFFC8D7EB);
+            if (!road.isEmpty()) c.drawText(fitText(road, colW), lx, sy + sr + 46, p);
+            p.setTextSize(20);
+            p.setColor(topColor == Ui.DIM ? 0xFF6E82A0 : topColor);
+            if (!top.isEmpty()) c.drawText(fitText(top, colW), lx, sy + sr + 80, p);
+
+            // --- sağ sütun: yolculuk
+            float rx = W * 0.9f;
+            float y0 = H * 0.2f, step = Math.min(95f, H * 0.13f);
+            stat(c, rx, y0, "ORTALAMA", avg);
+            stat(c, rx, y0 + step, "EN YÜKSEK", max);
+            stat(c, rx, y0 + step * 2, "SÜRE", dur);
+            stat(c, rx, y0 + step * 3, "MESAFE", dist);
+
+            // --- sayfa noktaları
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setColor(0xFF3A414C);
+            c.drawCircle(cx - 10, H - 18, 4, p);
+            p.setColor(Ui.ACC);
+            c.drawCircle(cx + 10, H - 18, 4, p);
+        }
+
+        private final String[] nums = new String[301];
+
+        private String num(int v) {
+            if (v < 0 || v > 300) return String.valueOf(v);
+            String t = nums[v];
+            return t != null ? t : (nums[v] = String.valueOf(v));
+        }
+
+        private void stat(Canvas c, float x, float y, String label, String val) {
+            p.setTextAlign(Paint.Align.RIGHT);
+            p.setTypeface(med);
+            p.setTextSize(15);
+            p.setLetterSpacing(0.1f);
+            p.setColor(0xFF5A6E8C);
+            c.drawText(label, x, y, p);
+            p.setLetterSpacing(0f);
+            p.setTypeface(light);
+            p.setTextSize(30);
+            p.setColor(0xFFDCE8F8);
+            c.drawText(val, x, y + 36, p);
+        }
+
+        /** Hız sınırı levhası. */
+        private void drawSign(Canvas c, float sx, float cy, float sr) {
+            final float k = sr / 19f;
+            boolean flash = over() && blink;
+            p.setStyle(Paint.Style.FILL);
+            p.setTextAlign(Paint.Align.CENTER);
+            if (limit == 255) {
+                p.setColor(0xFFF2F2F2);
+                c.drawCircle(sx, cy, sr, p);
+                p.setColor(0xFF333333);
+                p.setStrokeWidth(2 * k);
+                for (int q = -2; q <= 2; q++) {
+                    float o = q * 4 * k;
+                    c.drawLine(sx - sr * 0.6f + o, cy + sr * 0.6f + o, sx + sr * 0.6f + o, cy - sr * 0.6f + o, p);
+                }
+            } else {
+                p.setColor(flash ? Ui.RED : 0xFFF7F7F7);
+                c.drawCircle(sx, cy, sr, p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(4.5f * k);
+                p.setColor(Ui.RED);
+                c.drawCircle(sx, cy, sr - 2.5f * k, p);
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(flash ? 0xFFFFFFFF : 0xFF111111);
+                String t = limit == 0 ? "?" : String.valueOf(limit);
+                p.setTextSize((t.length() >= 3 ? 13 : 16) * k);
+                p.setTypeface(Typeface.DEFAULT_BOLD);
+                c.drawText(t, sx, cy + 5.5f * k, p);
+            }
+            if (est || cond) {
+                p.setTypeface(med);
+                p.setTextSize(12 * k);
+                p.setColor(Ui.AMBER);
+                c.drawText(cond ? "⏱" : "~", sx + sr + 4 * k, cy - sr + 8 * k, p);
+            }
+        }
+
+        private boolean r0(String s) {
+            return s.startsWith("yol dosyası") || s.startsWith("yakında");
+        }
+
+        private String fitText(String t, float max) {
+            if (p.measureText(t) <= max) return t;
+            while (t.length() > 1 && p.measureText(t + "…") > max) t = t.substring(0, t.length() - 1);
+            return t + "…";
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(code, perms, res);
+        Drive.get(this).start();
+    }
+}
