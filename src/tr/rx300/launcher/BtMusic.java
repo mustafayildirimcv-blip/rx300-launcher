@@ -47,6 +47,7 @@ final class BtMusic {
             svc = b;
             android.util.Log.i("RX", "bt servisi bağlandı: " + n);
             playing = isPlaying();
+            if (playing) claimAudio(ctx);
             query();
             notifyL();
         }
@@ -67,7 +68,10 @@ final class BtMusic {
                 // modül kapak resmi gönderiyorsa (BTDefine'da tanımlı; her modül göndermiyor)
                 artUri = i.getStringExtra("extra_avrcp_album_artist_uri");
                 if (artUri != null) android.util.Log.i("RX", "bt kapak: " + artUri);
-            } else if ("com.bt.ACTION_BT_MUSIC_PLAY".equals(a)) playing = true;
+            } else if ("com.bt.ACTION_BT_MUSIC_PLAY".equals(a)) {
+                playing = true;
+                claimAudio(c);
+            }
             else if ("com.bt.ACTION_BT_MUSIC_PAUSE".equals(a)) playing = false;
             notifyL();
         }
@@ -134,11 +138,36 @@ final class BtMusic {
         }
     }
 
+    private static long claimedAt;
+
+    /**
+     * Ünitenin ses kanalını Bluetooth müziğe geçir. NWD üniteler sesi ancak kaynak "BT müzik"
+     * olunca hoparlöre verir; kendi BT Müzik uygulaması açılışta bunu yapar, biz o uygulamayı
+     * açmadığımız için aynı yayını gönderiyoruz (com.nwd.kernel KernelUtils.appStart,
+     * APPID_BT_MUSIC = 15). Art arda gelen çağrılar 3 sn içinde tek yayına iner.
+     */
+    static void claimAudio(Context c) {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (claimedAt != 0 && now - claimedAt < 3000) return;
+        claimedAt = now;
+        try {
+            Intent i = new Intent("com.nwd.action.ACTION_APP_IN_OUT");
+            i.putExtra("extra_app_id", 15);
+            i.putExtra("extra_app_operation", 1);
+            i.putExtra("extra_app_event", 0);
+            c.sendBroadcast(i);
+            android.util.Log.i("RX", "ses kaynağı: BT müzik istendi");
+        } catch (Throwable t) {
+            RxLog.w(t);
+        }
+    }
+
     /** playControl: PLAY / PAUSE / NEXT / PREV. */
     boolean cmd(int c) {
         Parcel d = Parcel.obtain(), r = Parcel.obtain();
         try {
             if (svc == null) return false;
+            if (c != PAUSE) claimAudio(ctx);
             d.writeInterfaceToken(DESC);
             d.writeInt(c);
             svc.transact(T_PLAY_CONTROL, d, r, 0);
