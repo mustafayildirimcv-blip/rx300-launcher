@@ -170,10 +170,11 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
             if (touchedAt != 0 || ++resumeTries > 36) return;
             if (bt.available()) {
                 if (bt.isPlaying()) {
+                    BtSource.request(a);
                     android.util.Log.i("RX", "otomatik devam: müzik çalıyor");
                     return;
                 }
-                bt.cmd(BtMusic.PLAY);
+                if (Boolean.TRUE.equals(bt.a2dpConnected())) bt.cmd(BtMusic.PLAY);
             }
             postDelayed(this, 5000);
         }
@@ -184,21 +185,33 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         return btPresent || bt.available();
     }
 
+    boolean bluetoothKey(int code) {
+        if (!bt.available()) return false;
+        touchedAt = System.currentTimeMillis();
+        switch (code) {
+            case KeyEvent.KEYCODE_MEDIA_PLAY: bt.cmd(BtMusic.PLAY); break;
+            case KeyEvent.KEYCODE_MEDIA_PAUSE: bt.cmd(BtMusic.PAUSE); break;
+            case KeyEvent.KEYCODE_MEDIA_NEXT: bt.cmd(BtMusic.NEXT); break;
+            case KeyEvent.KEYCODE_MEDIA_PREVIOUS: bt.cmd(BtMusic.PREV); break;
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: bt.toggle(); break;
+            default: return false;
+        }
+        postDelayed(new Runnable() {
+            @Override public void run() {
+                bt.query();
+            }
+        }, 1200);
+        return true;
+    }
+
+    void releaseBluetooth() {
+        removeCallbacks(resumeTick);
+        bt.release();
+    }
+
     private void key(int code) {
         touchedAt = System.currentTimeMillis();
-        if (bt.available()) {
-            if (code == KeyEvent.KEYCODE_MEDIA_NEXT || code == KeyEvent.KEYCODE_MEDIA_PREVIOUS || !bt.isPlaying()) BtSource.request(a);
-            if (code == KeyEvent.KEYCODE_MEDIA_NEXT) bt.cmd(BtMusic.NEXT);
-            else if (code == KeyEvent.KEYCODE_MEDIA_PREVIOUS) bt.cmd(BtMusic.PREV);
-            else bt.toggle();
-            postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    bt.query();
-                }
-            }, 1200);
-            return;
-        }
+        if (bluetoothKey(code)) return;
         if (ctl != null) {
             MediaController.TransportControls t = ctl.getTransportControls();
             if (code == KeyEvent.KEYCODE_MEDIA_NEXT) t.skipToNext();

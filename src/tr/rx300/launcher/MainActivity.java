@@ -128,7 +128,7 @@ public class MainActivity extends Activity {
         handler.postDelayed(btBoot, 40000);
         Drive.get(this).add(alerts.driveL);
         BtSource.watch(this);
-        Speech.get(this).warm(this);
+        Speech.get(this).warm();
         // radar uyarısı her açılışta kapalı başlar (ekrandaki nokta kırmızı); ekran yeniden açılınca (kontak) da kapanır
         Drive.get(this).setRadar(false);
         try {
@@ -209,6 +209,7 @@ public class MainActivity extends Activity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
+        BtSource.foreground(this, hasFocus);
         if (hasFocus && !firstFrame) {
             firstFrame = true;
             Perf.mark("ilk ekran görünür", Perf.now());
@@ -264,6 +265,7 @@ public class MainActivity extends Activity {
 
 
     void mediaKey(int code) {
+        if (music != null && music.bluetoothKey(code)) return;
         try {
             android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
             am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, code));
@@ -289,6 +291,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        BtSource.foreground(this, false);
         Drive.get(this).remove(gps);
         if (music != null) music.stop();
     }
@@ -336,11 +339,9 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) {
             RxLog.w(ignored);
         }
-        if (voice.recog != null) voice.recog.destroy();
-        if (voice.mic != null) voice.mic.hide();
-        voice.radioDuck(false);
-        OfflineVoice.get(this).stop();
-        Speech.get(this).shutdown();
+        voice.destroy();
+        if (navCtl != null) navCtl.stop();
+        if (music != null) music.releaseBluetooth();
         if (alerts.tone != null) alerts.tone.release();
     }
 

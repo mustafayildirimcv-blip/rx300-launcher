@@ -28,6 +28,8 @@ final class NavController implements Drive.Listener {
     private double dLat, dLon;
     private String dName;
     private boolean routing;
+    private int routeGeneration;
+    private boolean restartRoute;
     private long lastReroute;
 
     NavController(MainActivity a, View v) {
@@ -196,14 +198,22 @@ final class NavController implements Drive.Listener {
 
     /** Hedefe rota başlat. Rota bulunamazsa (veri yok / bölge dışı) false ile geri çağırır. */
     void start(final double lat, final double lon, final String name) {
+        ++routeGeneration;
+        Speech.get(a).clearNavigation();
+        session = null;
+        waiting = false;
         dLat = lat;
         dLon = lon;
         dName = name == null ? "Hedef" : name;
-        compute(true);
+        restartRoute = routing;
+        if (!routing) compute(true);
     }
 
     void stop() {
         session = null;
+        ++routeGeneration;
+        restartRoute = false;
+        Speech.get(a).clearNavigation();
         waiting = false;
         Drive.get(a).remove(this);
         view.onRoute(null);
@@ -212,6 +222,9 @@ final class NavController implements Drive.Listener {
     private void compute(final boolean first) {
         if (routing) return;
         routing = true;
+        final int generation = routeGeneration;
+        final double lat = dLat, lon = dLon;
+        final String destination = dName;
         final Location here = Drive.get(a).loc != null ? Drive.get(a).loc : a.lastLoc;
         bg.post(new Runnable() {
             @Override
@@ -226,14 +239,14 @@ final class NavController implements Drive.Listener {
                     }
                     if (graph == null) err = "Rota verisi yok: " + RouteGraph.lastError;
                     else if (here == null) err = "Konum bekleniyor";
-                    else if (first && (!here.hasSpeed() || here.getSpeed() < 3) && (plan = take(here, dLat, dLon)) != null) {
+                    else if (first && (!here.hasSpeed() || here.getSpeed() < 3) && (plan = take(here, lat, lon)) != null) {
                         // dururken: kısayol süresi için az önce hesaplanmış rota hazır
                         android.util.Log.i("RXPERF", "rota hazırdı, hesap yok");
                     } else {
                         double hd = here.hasBearing() && here.hasSpeed() && here.getSpeed() > 3 ? here.getBearing() : Double.NaN;
                         RouteGraph.Snap s = graph.snap(here.getLatitude(), here.getLongitude(), hd, 250);
                         if (s == null && !Double.isNaN(hd)) s = graph.snap(here.getLatitude(), here.getLongitude(), Double.NaN, 250);
-                        RouteGraph.Snap t = graph.snap(dLat, dLon, Double.NaN, 400);
+                        RouteGraph.Snap t = graph.snap(lat, lon, Double.NaN, 400);
                         if (s == null || t == null) err = "Bölge dışında";
                         else {
                             long t0 = Perf.now();
@@ -253,8 +266,14 @@ final class NavController implements Drive.Listener {
                     @Override
                     public void run() {
                         routing = false;
+                        if (generation != routeGeneration) {
+                            if (restartRoute) {
+                                restartRoute = false;
+                                compute(true);
+                            }
+                            return;
+                        }
                         if (fp == null) {
-                            // Organic Maps'e geçilmez: navigasyon ana ekranda kalır
                             if (first) {
                                 if ("Konum bekleniyor".equals(fe)) {
                                     waiting = true;                  // GPS gelince onDrive yeniden dener
@@ -271,7 +290,7 @@ final class NavController implements Drive.Listener {
                             return;
                         }
                         waiting = false;
-                        fp.destName = dName;
+                        fp.destName = destination;
                         session = new NavSession(fp);
                         Drive.get(a).add(NavController.this);
                         view.onRoute(fp);
@@ -302,10 +321,11 @@ final class NavController implements Drive.Listener {
         if (u.speak != null) a.voice.speakNav(u.speak);
         view.onProgress(s);
         if (u.arrived) {
+            final int generation = routeGeneration;
             ui.postDelayed(new Runnable() {
                 @Override
                 public void run() {
-                    if (session != null && session.arrived) stop();
+                    if (routeGeneration == generation && session != null && session.arrived) stop();
                 }
             }, 20000);
         }

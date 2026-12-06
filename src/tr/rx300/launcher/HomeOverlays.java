@@ -84,6 +84,7 @@ final class HomeOverlays {
 
     /** Çalmaya başlat: önce etkin oynatıcıya PLAY, müzik başlamazsa doğrudan Spotify'a. */
     void musicPlay() {
+        if (a.music != null && a.music.bluetoothKey(android.view.KeyEvent.KEYCODE_MEDIA_PLAY)) return;
         a.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PLAY);
         a.handler.postDelayed(new Runnable() {
             @Override

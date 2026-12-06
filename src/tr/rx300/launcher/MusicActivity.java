@@ -125,14 +125,17 @@ public class MusicActivity extends Activity {
         return true;
     }
 
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        BtSource.foreground(this, focused);
+    }
+
     private void press(int id) {
         switch (id) {
-            case MusicArt.B_PREV: BtSource.request(this); bt.cmd(BtMusic.PREV); break;
-            case MusicArt.B_NEXT: BtSource.request(this); bt.cmd(BtMusic.NEXT); break;
+            case MusicArt.B_PREV: bt.cmd(BtMusic.PREV); break;
+            case MusicArt.B_NEXT: bt.cmd(BtMusic.NEXT); break;
             case MusicArt.B_PLAY:
-                if (!playing) BtSource.request(this);
                 bt.cmd(playing ? BtMusic.PAUSE : BtMusic.PLAY);
-                playing = !playing;      // yayın gelene kadar hemen göster
                 break;
             case MusicArt.B_BACK: finish(); break;
             case MusicArt.B_PHONE:
