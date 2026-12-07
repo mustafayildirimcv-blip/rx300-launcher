@@ -8,7 +8,9 @@
 - Çevrimdışı Türkçe sesli komut (Vosk) (direksiyondaki ses tuşu ya da ekrandaki mikrofonla; sürekli dinleme kapalı), "Nereye?" çevrimdışı adres araması
 - Çizilmiş harita karoları için disk önbelleği; uygulama içi Performans sayfası (CPU, bellek, kare süreleri, açılış, çökme kaydı; ayrıntı `PERFORMANS.md`)
 
-## Bu v157 sürümü
+## Ana beta build
+
+Bu depo ana build kaynağıdır. tools/build.sh sürüm verilmeden çalıştırıldığında v157 beta APK'sını üretir. Farklı bir sürüm için tools/build.sh <sürüm> kullanılabilir.
 
 - Hız ve hız limiti kartı, rota ve yan panel durumundan bağımsız olarak sol altta sabit kalır.
 - Sürüş Radarı daha büyük, yüksek kontrastlı ve ortalanmış satırlar kullanır.
@@ -40,3 +42,4 @@ Ayrıntı: `test/README.md`
 - Ünitede yeri: `/sdcard/Android/data/tr.rx300.launcher/files/`
 
 Yapılacaklar: `YAPILACAKLAR.md`
+
