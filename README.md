@@ -8,6 +8,13 @@
 - Çevrimdışı Türkçe sesli komut (Vosk) (direksiyondaki ses tuşu ya da ekrandaki mikrofonla; sürekli dinleme kapalı), "Nereye?" çevrimdışı adres araması
 - Çizilmiş harita karoları için disk önbelleği; uygulama içi Performans sayfası (CPU, bellek, kare süreleri, açılış, çökme kaydı; ayrıntı `PERFORMANS.md`)
 
+## Bu v157 sürümü
+
+- Hız ve hız limiti kartı, rota ve yan panel durumundan bağımsız olarak sol altta sabit kalır.
+- Sürüş Radarı daha büyük, yüksek kontrastlı ve ortalanmış satırlar kullanır.
+- Tam ekran düğmesi haritadaki radar durum noktasının yanındadır.
+- Klima ekranı yenilenirken eski sıcaklık rakamları temizlenir.
+
 ## Derleme
 ```
 cp src/tr/rx300/launcher/Places.java.example src/tr/rx300/launcher/Places.java   # adresleri doldur

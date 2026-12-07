@@ -107,7 +107,7 @@ public class MainActivity extends Activity {
         gpsBadge = new GpsBadge(this);
         FrameLayout.LayoutParams gpsLp = new FrameLayout.LayoutParams(dp(96), dp(Dims.SEARCH_H), Gravity.TOP | Gravity.RIGHT);
         gpsLp.topMargin = g;
-        gpsLp.rightMargin = dp(MAP_MODE_WIDTH) + 2 * g;
+        gpsLp.rightMargin = g;
         outer.addView(gpsBadge, gpsLp);
 
         // alt: yüzen klima dock'u
@@ -157,6 +157,17 @@ public class MainActivity extends Activity {
     /** Harita + navigasyon + üstteki "Nereye?" çubuğu. */
     private View buildMap() {
         map = new MapView(this, new MapView.Listener() {
+            @Override
+            public void positionMapMode(float left, float centerY) {
+                if (mapModeButton == null || gpsBadge == null) return;
+                int gap = dp(Theme.GAP);
+                boolean fits = left >= 0 && left + mapModeButton.getWidth() + gap <= gpsBadge.getLeft();
+                float x = fits ? left : gpsBadge.getLeft() - gap - mapModeButton.getWidth();
+                float y = fits ? centerY - mapModeButton.getHeight() / 2f : gap;
+                mapModeButton.setTranslationX(x - mapModeButton.getLeft());
+                mapModeButton.setTranslationY(y - mapModeButton.getTop());
+            }
+
             @Override
             public void onNavigate(double lat, double lon, String name) {
                 nav.navigateTo(String.format(Locale.US, "%.6f,%.6f", lat, lon), name);

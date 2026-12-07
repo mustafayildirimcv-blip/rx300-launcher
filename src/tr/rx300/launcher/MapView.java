@@ -34,10 +34,14 @@ final class MapView extends View {
         /** Haritanın sağında üstüne binen kartların genişliği (px); 0 = yok. Her çizimde sorulur. */
         int coverRight(View v);
 
+        void positionMapMode(float left, float centerY);
+
         void onStopNav();
     }
 
     static final float MIN_Z = 11f, MAX_Z = 18f;
+    private static final float SPEED_LEFT = 16, SPEED_MAX_WIDTH = 200, SPEED_HEIGHT = 96;
+    private static final float BOTTOM_MARGIN = 16, HUD_GAP = 12;
 
     private final Listener ls;
     private MapData data;
@@ -594,8 +598,9 @@ final class MapView extends View {
         float vw = (w - coverR) / d;        // sağdaki yüzen sütunun açık bıraktığı genişlik
         drawButtons(c, vw, h / d);
         drawBubble(c, w / d);
-        if (route != null) drawNavCards(c, vw, h / d);
-        if (routeRadar.draw(c, vw, h / d - cover / d) && hasWindowFocus() && !tunnelTickQueued) {
+        float visibleHeight = h / d - cover / d;
+        if (route != null) drawNavCards(c, vw, visibleHeight);
+        if (routeRadar.draw(c, vw, visibleHeight) && hasWindowFocus() && !tunnelTickQueued) {
             tunnelTickQueued = true;
             postDelayed(tunnelTick, 1000);
         }
@@ -604,7 +609,7 @@ final class MapView extends View {
         if (!mapDescription.contentEquals(getContentDescription() == null ? "" : getContentDescription())) {
             setContentDescription(mapDescription);
         }
-        drawSpeed(c, vw, h / d);
+        drawSpeed(c, visibleHeight);
         c.restore();
         p.setTypeface(Typeface.DEFAULT);
         p.setTextSize(10f * d);
@@ -800,8 +805,7 @@ final class MapView extends View {
     }
 
     /** Dönüş kartı (sol üst) ve alt bilgi çubuğu (varış, süre, mesafe, durdur). Tasarım biriminde. */
-    private void drawNavCards(Canvas c, float w, float h) {
-        float vis = h - cover / d;
+    private void drawNavCards(Canvas c, float w, float visibleHeight) {
         RoutePlan.Man m = ns != null ? ns.nextMan() : (route.mans.isEmpty() ? null : route.mans.get(0));
         double dist = ns != null ? ns.distToNext() : (m != null ? m.at : 0);
         // dönüş kartı
@@ -829,7 +833,16 @@ final class MapView extends View {
         etaDate.setTime(System.currentTimeMillis() + (long) (remS * 1000));
         String eta = etaFmt.format(etaDate);
         String dur = remS >= 3600 ? (long) (remS / 3600) + " sa " + Math.round((remS % 3600) / 60) + " dk" : Math.max(1, Math.round(remS / 60)) + " dk";
-        float bw = Math.min(460, w - 120), bh = 66, bl = (w - bw) / 2, bt = vis - bh - 16;
+        float bw = Math.min(460, w - 120), bh = 66;
+        float bl = (w - bw) / 2, bt = visibleHeight - bh - BOTTOM_MARGIN;
+        if (loc != null) {
+            float summaryLeft = SPEED_LEFT + SPEED_MAX_WIDTH + HUD_GAP;
+            if (summaryLeft + bw <= w - BOTTOM_MARGIN) {
+                bl = Math.max(bl, summaryLeft);
+            } else {
+                bt -= SPEED_HEIGHT + HUD_GAP;
+            }
+        }
         tmpR.set(bl, bt, bl + bw, bt + bh);
         Theme.glass(c, p, tmpR, Theme.R_CARD, 1, false);
         int txt = Theme.TXT1, dim = Theme.TXT3;
@@ -866,15 +879,14 @@ final class MapView extends View {
     private final RectF tmpR = new RectF();
 
     /** Hız ve hız sınırı rozeti (sol alt, cam kart). Konum yoksa çizilmez. */
-    private void drawSpeed(Canvas c, float w, float h) {
+    private void drawSpeed(Canvas c, float visibleHeight) {
         if (loc == null) return;
         Drive dr = Drive.get(getContext());
         RoadIndex.Result rd = dr.road;
         int lim = rd != null ? rd.limit : 0;
         boolean hasLim = lim > 0 && lim < 255;
-        float vis = h - cover / d;
-        float bw = hasLim ? 200 : 116, bh = 96, l = 16;
-        float b = vis - 16 - (route != null ? 66 + 14 : 0);
+        float bw = hasLim ? SPEED_MAX_WIDTH : 116, bh = SPEED_HEIGHT, l = SPEED_LEFT;
+        float b = visibleHeight - BOTTOM_MARGIN;
         tmpR.set(l, b - bh, l + bw, b);
         Theme.glass(c, p, tmpR, Theme.R_CARD, 1, false);
         int kmh = (int) Math.round(Math.max(0, dr.kmh));
@@ -1113,6 +1125,7 @@ final class MapView extends View {
             float r = 9, cxr = 16 + cardWidth + 18 + r;
             float cyr = 16 + (route != null ? 112 : Dims.SEARCH_H) / 2f;
             btnRadar.set(cxr - 20, cyr - 20, cxr + 20, cyr + 20);
+            ls.positionMapMode((btnRadar.right + 4) * d, cyr * d);
             boolean on = Drive.get(getContext()).radarOn();
             p.setStyle(Paint.Style.FILL);
             p.setColor(0x66000000);
@@ -1121,7 +1134,10 @@ final class MapView extends View {
             c.drawCircle(cxr, cyr, r + 2f, p);
             p.setColor(on ? 0xFF22C55E : 0xFFEF4444);
             c.drawCircle(cxr, cyr, r, p);
-        } else btnRadar.setEmpty();
+        } else {
+            btnRadar.setEmpty();
+            ls.positionMapMode(-1, 0);
+        }
     }
 
     private void drawBubble(Canvas c, float w) {

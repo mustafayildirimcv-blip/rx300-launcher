@@ -186,8 +186,8 @@ final class ClimateArt {
         String key = a.valid + "," + a.on + "," + a.auto + "," + a.ac + "," + a.recirc + "," + a.face + "," + a.feet + ","
                 + a.up + "," + a.rear + "," + a.defog + "," + a.fan + "," + a.tL + "," + a.tR + "," + down;
         if (!key.equals(layerKey)) {
-            layerKey = key;
             paintStatic(new Canvas(layer), w, h, a);
+            layerKey = key;
         }
         // her karede: hazır katman + yalnız hareketli parçalar (cam parıltısı, arka cam telleri, hava akışı)
         c.drawBitmap(layer, 0, 0, null);
@@ -207,6 +207,8 @@ final class ClimateArt {
         final float pulse = 0.5f;                       // koltuk ışığı sabit (katmanda)
 
         p.setStyle(Paint.Style.FILL);
+        // Önbellek yeniden çizilirken önceki karenin yazıları tamamen silinmeli.
+        p.setAlpha(255);
         p.setShader(bg);
         c.drawRect(0, 0, w, h, p);
         p.setShader(null);

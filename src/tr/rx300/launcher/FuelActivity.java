@@ -89,6 +89,11 @@ public class FuelActivity extends Activity implements Drive.Listener {
         // sağ: harita
         map = new MapView(this, new MapView.Listener() {
             @Override
+            public void positionMapMode(float left, float centerY) {
+                // Yakıt haritasında tam ekran düğmesi yok.
+            }
+
+            @Override
             public void onNavigate(double lat, double lon, String name) {
                 go(lat, lon, name);
             }
