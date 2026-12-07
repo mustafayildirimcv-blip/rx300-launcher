@@ -3,14 +3,20 @@ cd "$(dirname "$0")/.."
 # İmza şifresi: export RX_KS_PASS=... (ya da build/ks.pass dosyası)
 [ -n "$RX_KS_PASS" ] || RX_KS_PASS=$(cat build/ks.pass 2>/dev/null)
 [ -n "$RX_KS_PASS" ] || { echo "İmza şifresi yok: export RX_KS_PASS=... ya da build/ks.pass"; exit 1; }
-# Kullanım: tools/build.sh <sürüm>            (AAR'lar third_party/ içinden)
+# Kullanım: tools/build.sh [sürüm]            (varsayılan: 157 beta)
 #          tools/build.sh <vosk.aar> <jna.aar> <sürüm>   (eski kullanım)
 T=${RX_TOOLS:-$HOME/.rx-tools}
-if [ $# -eq 1 ]; then set -- third_party/vosk-android-0.3.47.aar third_party/jna-5.13.0.aar "$1"; fi
+DEFAULT_VERSION=157
+if [ $# -eq 0 ]; then
+  set -- third_party/vosk-android-0.3.47.aar third_party/jna-5.13.0.aar "$DEFAULT_VERSION"
+elif [ $# -eq 1 ]; then
+  set -- third_party/vosk-android-0.3.47.aar third_party/jna-5.13.0.aar "$1"
+fi
 OUTDIR=${RX_OUT:-/mnt/user-data/outputs}
 # Vosk + JNA'yı launcher'a ekleyip imzalı APK üretir.
 set -e
 VA=$1; JA=$2; V=$3
+VERSION_NAME="${RX_VERSION_NAME:-${V}.0-beta}"
 rm -rf build/aar && mkdir -p build/aar/vosk build/aar/jna
 unzip -q -o "$VA" -d build/aar/vosk; unzip -q -o "$JA" -d build/aar/jna
 # ABIS="armeabi-v7a arm64-v8a" verilirse telefon için 64 bit kütüphaneler de eklenir
@@ -28,12 +34,13 @@ rm -rf build/classes app/build app/classes.dex; mkdir -p build/classes
 javac -source 8 -target 8 -bootclasspath $T/android.jar -nowarn -encoding UTF-8 -cp $CP -d build/classes ${SRC:-src}/tr/rx300/launcher/*.java
 rm -rf build/voskcore && mkdir -p build/voskcore && (cd build/voskcore && unzip -q ../aar/vosk/classes.jar && rm -rf org/vosk/android META-INF)
 java -jar $T/dx-30.0.2.jar --dex --min-sdk-version=21 --output=app/classes.dex build/classes build/voskcore build/aar/jna/classes.jar
-sed -i "s/android:versionCode=\"[0-9]*\" android:versionName=\"[0-9.]*\"/android:versionCode=\"$V\" android:versionName=\"$V.0\"/" app/AndroidManifest.xml
-sed -i "s/versionCode: '[0-9]*'/versionCode: '$V'/; s/versionName: '[0-9.]*'/versionName: '$V.0'/" app/apktool.yml
+sed -i "s/android:versionCode=\"[0-9]*\" android:versionName=\"[^\"]*\"/android:versionCode=\"$V\" android:versionName=\"$VERSION_NAME\"/" app/AndroidManifest.xml
+sed -i "s/versionCode: '[0-9]*'/versionCode: '$V'/; s/versionName: '[^']*'/versionName: '$VERSION_NAME'/" app/apktool.yml
 java -jar $T/apktool.jar b app -o build/u.apk
 jarsigner -keystore build/rx.jks -storepass "$RX_KS_PASS" -keypass "$RX_KS_PASS" -signedjar build/v1_imzali.apk build/u.apk rx >/dev/null
 [ -f build/rx.p12 ] || keytool -importkeystore -srckeystore build/rx.jks -srcstorepass "$RX_KS_PASS" -srcalias rx -destkeystore build/rx.p12 -deststoretype PKCS12 -deststorepass "$RX_KS_PASS" -destkeypass "$RX_KS_PASS" >/dev/null 2>&1
-OUT=rx300_v$V${SUFFIX}.apk
+OUT=${RX_APK_NAME:-rx300_v${V}_beta${SUFFIX}.apk}
 python3 tools/apk_v2.py build/v1_imzali.apk build/$OUT build/rx.p12 "$RX_KS_PASS" >/dev/null
 mkdir -p "$OUTDIR" && cp build/$OUT "$OUTDIR/"
 echo "hazır: $OUT"
+
