@@ -47,16 +47,10 @@ final class MapView extends View {
     private MapData data;
     private final MapRender render = new MapRender();
     private MapRender.Style style = Theme.DARK_MAP ? MapRender.NIGHT : MapRender.DAY;
-    /** Atılan karo bitmap'leri yeniden kullanılır (her karo için yeni bellek ayrılmaz). */
     /** Çizilmiş karoların disk önbelleği (harita açılınca kurulur). */
     private volatile TileDisk disk;
-
     private volatile String noDataWhy = "harita.bin → /sdcard/Android/data/tr.rx300.launcher/files/";
-    private final LruCache<Long, Bitmap> tiles = new LruCache<Long, Bitmap>(80);
-    // Karolar yalnızca UI thread'de önbelleğe eklenir ve çizilir.
-    // Eski bir bitmap'i arka planda yeniden kullanmak, GPU hâlâ o bitmap'i
-    // çiziyorken aynı piksel belleğini değiştirebilir (haritada yanıp sönme).
-    // Bu yüzden bitmap havuzu kullanılmaz; her yeni karo ayrı bitmap alır.
+    private final LruCache<Long, Bitmap> tiles = new LruCache<>(128);   // görünür karoları (dönme ve kesirli zum dahil) sığdırır; gerisi disk önbelleğinden gelir
     private final HashSet<Long> pending = new HashSet<>();
     private volatile java.util.Set<Long> wanted = java.util.Collections.emptySet();
     private final HandlerThread thread = new HandlerThread("harita");
@@ -528,29 +522,34 @@ final class MapView extends View {
         }
         int z = Math.max((int) MIN_Z, Math.min((int) MAX_Z, Math.round(zoom)));
         double scale = Math.pow(2, zoom - z);
-        float ts = (float) (MapRender.TS * d * scale);
+        double tsD = MapRender.TS * d * scale;
+        float ts = (float) tsD;
         double n = 1 << z;
-        double left = cx * n * MapRender.TS * d * scale - cxs();      // dünya pikselinde sol kenar
-        double top = cy * n * MapRender.TS * d * scale - anchorY();
-        int tx0 = (int) Math.floor(left / ts), tx1 = (int) Math.floor((left + w) / ts);
-        int ty0 = (int) Math.floor(top / ts), ty1 = (int) Math.floor((top + h) / ts);
+        double left = cx * n * tsD - cxs();      // dünya pikselinde sol kenar
+        double top = cy * n * tsD - anchorY();
+        int tx0 = (int) Math.floor(left / tsD), tx1 = (int) Math.floor((left + w) / tsD);
+        int ty0 = (int) Math.floor(top / tsD), ty1 = (int) Math.floor((top + h) / tsD);
         float ay = anchorY();
         c.save();
         if (rot != 0) {
             c.rotate(-rot, cxs(), ay);
             float D = (float) Math.hypot(Math.max(cxs(), w - cxs()), Math.max(ay, h - ay));
-            tx0 = (int) Math.floor((left + cxs() - D) / ts);
-            tx1 = (int) Math.floor((left + cxs() + D) / ts);
-            ty0 = (int) Math.floor((top + ay - D) / ts);
-            ty1 = (int) Math.floor((top + ay + D) / ts);
+            tx0 = (int) Math.floor((left + cxs() - D) / tsD);
+            tx1 = (int) Math.floor((left + cxs() + D) / tsD);
+            ty0 = (int) Math.floor((top + ay - D) / tsD);
+            ty1 = (int) Math.floor((top + ay + D) / tsD);
         }
+        int visibleTiles = Math.max(1, (tx1 - tx0 + 1) * (ty1 - ty0 + 1));
+        int targetCap = Math.max(128, visibleTiles * 2);
+        if (tiles.maxSize() < targetCap) tiles.resize(targetCap);
         HashSet<Long> now = null;                          // yalnız eksik karo varsa kurulur (her karede değil)
         java.util.ArrayList<long[]> miss = null;
         for (int ty = ty0; ty <= ty1; ty++) {
             for (int tx = tx0; tx <= tx1; tx++) {
                 if (tx < 0 || ty < 0 || tx >= n || ty >= n) continue;
-                float x = (float) (tx * ts - left), y = (float) (ty * ts - top);
-                dst.set(x, y, x + ts, y + ts);
+                float x = (float) (tx * tsD - left), y = (float) (ty * tsD - top);
+                float x2 = (float) ((tx + 1) * tsD - left), y2 = (float) ((ty + 1) * tsD - top);
+                dst.set(x, y, x2, y2);
                 long k = MapData.key(z, tx, ty);
                 Bitmap b = tiles.get(k);
                 if (b != null) {
