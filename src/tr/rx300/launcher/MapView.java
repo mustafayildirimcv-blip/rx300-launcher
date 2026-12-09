@@ -47,19 +47,10 @@ final class MapView extends View {
     private MapData data;
     private final MapRender render = new MapRender();
     private MapRender.Style style = Theme.DARK_MAP ? MapRender.NIGHT : MapRender.DAY;
-    /** Atılan karo bitmap'leri yeniden kullanılır (her karo için yeni bellek ayrılmaz). */
     /** Çizilmiş karoların disk önbelleği (harita açılınca kurulur). */
     private volatile TileDisk disk;
-    private final java.util.ArrayDeque<Bitmap> pool = new java.util.ArrayDeque<>();
     private volatile String noDataWhy = "harita.bin → /sdcard/Android/data/tr.rx300.launcher/files/";
-    private final LruCache<Long, Bitmap> tiles = new LruCache<Long, Bitmap>(40) {   // ekranda en çok ~25 karo; gerisi disk önbelleğinden hızlı gelir
-        @Override
-        protected void entryRemoved(boolean evicted, Long k, Bitmap old, Bitmap nw) {
-            synchronized (pool) {
-                if (old != null && old != nw && pool.size() < 8) pool.add(old);
-            }
-        }
-    };
+    private final LruCache<Long, Bitmap> tiles = new LruCache<>(128);   // görünür karoları (dönme ve kesirli zum dahil) sığdırır; gerisi disk önbelleğinden gelir
     private final HashSet<Long> pending = new HashSet<>();
     private volatile java.util.Set<Long> wanted = java.util.Collections.emptySet();
     private final HandlerThread thread = new HandlerThread("harita");
@@ -376,9 +367,6 @@ final class MapView extends View {
 
     void release() {
         tiles.evictAll();
-        synchronized (pool) {
-            pool.clear();
-        }
     }
 
     // ---------------- hareket
@@ -534,29 +522,34 @@ final class MapView extends View {
         }
         int z = Math.max((int) MIN_Z, Math.min((int) MAX_Z, Math.round(zoom)));
         double scale = Math.pow(2, zoom - z);
-        float ts = (float) (MapRender.TS * d * scale);
+        double tsD = MapRender.TS * d * scale;
+        float ts = (float) tsD;
         double n = 1 << z;
-        double left = cx * n * MapRender.TS * d * scale - cxs();      // dünya pikselinde sol kenar
-        double top = cy * n * MapRender.TS * d * scale - anchorY();
-        int tx0 = (int) Math.floor(left / ts), tx1 = (int) Math.floor((left + w) / ts);
-        int ty0 = (int) Math.floor(top / ts), ty1 = (int) Math.floor((top + h) / ts);
+        double left = cx * n * tsD - cxs();      // dünya pikselinde sol kenar
+        double top = cy * n * tsD - anchorY();
+        int tx0 = (int) Math.floor(left / tsD), tx1 = (int) Math.floor((left + w) / tsD);
+        int ty0 = (int) Math.floor(top / tsD), ty1 = (int) Math.floor((top + h) / tsD);
         float ay = anchorY();
         c.save();
         if (rot != 0) {
             c.rotate(-rot, cxs(), ay);
             float D = (float) Math.hypot(Math.max(cxs(), w - cxs()), Math.max(ay, h - ay));
-            tx0 = (int) Math.floor((left + cxs() - D) / ts);
-            tx1 = (int) Math.floor((left + cxs() + D) / ts);
-            ty0 = (int) Math.floor((top + ay - D) / ts);
-            ty1 = (int) Math.floor((top + ay + D) / ts);
+            tx0 = (int) Math.floor((left + cxs() - D) / tsD);
+            tx1 = (int) Math.floor((left + cxs() + D) / tsD);
+            ty0 = (int) Math.floor((top + ay - D) / tsD);
+            ty1 = (int) Math.floor((top + ay + D) / tsD);
         }
+        int visibleTiles = Math.max(1, (tx1 - tx0 + 1) * (ty1 - ty0 + 1));
+        int targetCap = Math.max(128, visibleTiles * 2);
+        if (tiles.maxSize() < targetCap) tiles.resize(targetCap);
         HashSet<Long> now = null;                          // yalnız eksik karo varsa kurulur (her karede değil)
         java.util.ArrayList<long[]> miss = null;
         for (int ty = ty0; ty <= ty1; ty++) {
             for (int tx = tx0; tx <= tx1; tx++) {
                 if (tx < 0 || ty < 0 || tx >= n || ty >= n) continue;
-                float x = (float) (tx * ts - left), y = (float) (ty * ts - top);
-                dst.set(x, y, x + ts, y + ts);
+                float x = (float) (tx * tsD - left), y = (float) (ty * tsD - top);
+                float x2 = (float) ((tx + 1) * tsD - left), y2 = (float) ((ty + 1) * tsD - top);
+                dst.set(x, y, x2, y2);
                 long k = MapData.key(z, tx, ty);
                 Bitmap b = tiles.get(k);
                 if (b != null) {
@@ -629,25 +622,18 @@ final class MapView extends View {
             @Override
             public void run() {
                 boolean need = wanted.contains(k);
-                Bitmap reuse;
-                synchronized (pool) {
-                    reuse = pool.poll();
-                }
                 Bitmap b0 = null;
                 if (need) {
                     TileDisk dk = disk;
                     boolean night = s == MapRender.NIGHT;
-                    if (dk != null) b0 = dk.read(night, z, tx, ty, reuse);
+                    if (dk != null) b0 = dk.read(night, z, tx, ty, null);
                     if (b0 == null) {
                         long t0 = Perf.now();
-                        b0 = render.render(md, s, z, tx, ty, d, reuse);
+                        b0 = render.render(md, s, z, tx, ty, d, null);
                         if (dk != null) dk.write(night, z, tx, ty, b0, Perf.now() - t0);
                     }
                 }
                 final Bitmap b = b0;
-                if (reuse != null && b != reuse) synchronized (pool) {
-                    pool.add(reuse);
-                }
                 ui.post(new Runnable() {
                     @Override
                     public void run() {
