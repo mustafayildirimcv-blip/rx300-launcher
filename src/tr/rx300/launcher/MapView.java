@@ -50,16 +50,13 @@ final class MapView extends View {
     /** Atılan karo bitmap'leri yeniden kullanılır (her karo için yeni bellek ayrılmaz). */
     /** Çizilmiş karoların disk önbelleği (harita açılınca kurulur). */
     private volatile TileDisk disk;
-    private final java.util.ArrayDeque<Bitmap> pool = new java.util.ArrayDeque<>();
+
     private volatile String noDataWhy = "harita.bin → /sdcard/Android/data/tr.rx300.launcher/files/";
-    private final LruCache<Long, Bitmap> tiles = new LruCache<Long, Bitmap>(40) {   // ekranda en çok ~25 karo; gerisi disk önbelleğinden hızlı gelir
-        @Override
-        protected void entryRemoved(boolean evicted, Long k, Bitmap old, Bitmap nw) {
-            synchronized (pool) {
-                if (old != null && old != nw && pool.size() < 8) pool.add(old);
-            }
-        }
-    };
+    private final LruCache<Long, Bitmap> tiles = new LruCache<Long, Bitmap>(80);
+    // Karolar yalnızca UI thread'de önbelleğe eklenir ve çizilir.
+    // Eski bir bitmap'i arka planda yeniden kullanmak, GPU hâlâ o bitmap'i
+    // çiziyorken aynı piksel belleğini değiştirebilir (haritada yanıp sönme).
+    // Bu yüzden bitmap havuzu kullanılmaz; her yeni karo ayrı bitmap alır.
     private final HashSet<Long> pending = new HashSet<>();
     private volatile java.util.Set<Long> wanted = java.util.Collections.emptySet();
     private final HandlerThread thread = new HandlerThread("harita");
@@ -376,9 +373,6 @@ final class MapView extends View {
 
     void release() {
         tiles.evictAll();
-        synchronized (pool) {
-            pool.clear();
-        }
     }
 
     // ---------------- hareket
@@ -629,25 +623,18 @@ final class MapView extends View {
             @Override
             public void run() {
                 boolean need = wanted.contains(k);
-                Bitmap reuse;
-                synchronized (pool) {
-                    reuse = pool.poll();
-                }
                 Bitmap b0 = null;
                 if (need) {
                     TileDisk dk = disk;
                     boolean night = s == MapRender.NIGHT;
-                    if (dk != null) b0 = dk.read(night, z, tx, ty, reuse);
+                    if (dk != null) b0 = dk.read(night, z, tx, ty, null);
                     if (b0 == null) {
                         long t0 = Perf.now();
-                        b0 = render.render(md, s, z, tx, ty, d, reuse);
+                        b0 = render.render(md, s, z, tx, ty, d, null);
                         if (dk != null) dk.write(night, z, tx, ty, b0, Perf.now() - t0);
                     }
                 }
                 final Bitmap b = b0;
-                if (reuse != null && b != reuse) synchronized (pool) {
-                    pool.add(reuse);
-                }
                 ui.post(new Runnable() {
                     @Override
                     public void run() {
