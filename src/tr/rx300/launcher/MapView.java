@@ -1105,7 +1105,8 @@ final class MapView extends View {
         roundBtn(c, btnPlus, "+", 28);
         roundBtn(c, btnMinus, "−", 28);
         if (!follow && loc != null) {
-            btnCenter.set(w - m - bs, vis - m - bs, w - m, vis - m);
+            float cy0 = vis - BOTTOM_MARGIN - SPEED_HEIGHT - 12;
+            btnCenter.set(SPEED_LEFT, cy0 - bs, SPEED_LEFT + bs, cy0);
             centerIcon(c, btnCenter);
         } else btnCenter.setEmpty();
         if (!fuel) {
