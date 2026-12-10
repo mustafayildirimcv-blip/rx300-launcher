@@ -82,7 +82,7 @@ public class NereyeActivity extends Activity {
         openCount++;
         Ui.apply(this);   // ekran boyutuna göre ölçek (tasarım 1280×720)
         prefs = getSharedPreferences("rx", MODE_PRIVATE);
-        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         bgThread = new HandlerThread("adres");
         bgThread.start();
         bg = new Handler(bgThread.getLooper());
@@ -111,6 +111,7 @@ public class NereyeActivity extends Activity {
         q.setSingleLine(true);
         q.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_VARIATION_POSTAL_ADDRESS);
         q.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        q.setShowSoftInputOnFocus(false);
         q.setPadding(dp(20), 0, dp(20), 0);
         GradientDrawable qb = new GradientDrawable();
         qb.setColor(CARD);
@@ -142,6 +143,7 @@ public class NereyeActivity extends Activity {
         list.setOrientation(LinearLayout.VERTICAL);
         sv.addView(list);
         root.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.addView(buildKeyboard());
         setContentView(root);
 
         q.addTextChangedListener(new TextWatcher() {
@@ -165,13 +167,128 @@ public class NereyeActivity extends Activity {
         ensureIndex();
         showHome();
         q.requestFocus();
-        ui.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                InputMethodManager im = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
-                if (im != null) im.showSoftInput(q, InputMethodManager.SHOW_IMPLICIT);
+    }
+
+    private View buildKeyboard() {
+        LinearLayout kb = new LinearLayout(this);
+        kb.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams kbp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        kbp.topMargin = dp(8);
+        kbp.bottomMargin = dp(18);
+        kb.setLayoutParams(kbp);
+        kb.setPadding(dp(6), dp(8), dp(6), dp(8));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF10141C);
+        bg.setCornerRadius(dp(16));
+        bg.setStroke(Math.max(1, dp(1)), 0xFF263040);
+        kb.setBackground(bg);
+
+        String[][] rows = {
+                {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"},
+                {"Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "Ü"},
+                {"A", "S", "D", "F", "G", "H", "J", "K", "L", "Ö", "Ä"},
+                {"Z", "X", "C", "V", "B", "N", "M", "Ş", "Ç", "ß", "⌫"}
+        };
+        int keyH = dp(48);
+        int gap = dp(5);
+        for (String[] r : rows) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, keyH);
+            rlp.bottomMargin = gap;
+            for (final String label : r) {
+                boolean bk = "⌫".equals(label);
+                TextView k = keyBtn(label, bk ? 0xFF28303E : 0xFF1A202B, bk ? 1.3f : 1f);
+                k.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        if ("⌫".equals(label)) {
+                            backspace();
+                        } else {
+                            insertKey(label.toLowerCase(Locale.ROOT));
+                        }
+                    }
+                });
+                LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, bk ? 1.3f : 1f);
+                kp.leftMargin = gap / 2;
+                kp.rightMargin = gap / 2;
+                row.addView(k, kp);
             }
-        }, 250);
+            kb.addView(row, rlp);
+        }
+
+        // Alt sıra: Temizle | Geniş Boşluk | Git (alttan yeterince yüksek, rahat tıklanır)
+        LinearLayout bot = new LinearLayout(this);
+        bot.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52));
+
+        TextView clear = keyBtn("Temizle", 0xFF28303E, 1.6f);
+        clear.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { q.setText(""); }
+        });
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.6f);
+        clp.leftMargin = gap / 2; clp.rightMargin = gap / 2;
+        bot.addView(clear, clp);
+
+        TextView space = keyBtn("BOŞLUK", 0xFF1F2735, 5.2f);
+        space.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { insertKey(" "); }
+        });
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 5.2f);
+        slp.leftMargin = gap / 2; slp.rightMargin = gap / 2;
+        bot.addView(space, slp);
+
+        TextView go = keyBtn("Git", 0xFF2563EB, 1.8f);
+        go.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (lastHits != null && !lastHits.isEmpty()) pick(lastHits.get(0));
+            }
+        });
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.8f);
+        glp.leftMargin = gap / 2; glp.rightMargin = gap / 2;
+        bot.addView(go, glp);
+
+        kb.addView(bot, blp);
+        return kb;
+    }
+
+    private TextView keyBtn(String text, int color, float weight) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextColor(TXT);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, text.length() > 2 ? 16 : 20);
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setGravity(Gravity.CENTER);
+        StateListDrawable st = new StateListDrawable();
+        GradientDrawable dn = new GradientDrawable();
+        dn.setColor(0xFF334155);
+        dn.setCornerRadius(dp(10));
+        GradientDrawable nm = new GradientDrawable();
+        nm.setColor(color);
+        nm.setCornerRadius(dp(10));
+        st.addState(new int[]{android.R.attr.state_pressed}, dn);
+        st.addState(new int[]{}, nm);
+        t.setBackground(st);
+        return t;
+    }
+
+    private void insertKey(String s) {
+        Editable ed = q.getText();
+        int st = Math.max(0, q.getSelectionStart());
+        int en = Math.max(0, q.getSelectionEnd());
+        ed.replace(Math.min(st, en), Math.max(st, en), s);
+    }
+
+    private void backspace() {
+        Editable ed = q.getText();
+        int st = q.getSelectionStart();
+        int en = q.getSelectionEnd();
+        if (st < 0) st = ed.length();
+        if (en < 0) en = ed.length();
+        if (st != en) {
+            ed.delete(Math.min(st, en), Math.max(st, en));
+        } else if (st > 0) {
+            ed.delete(st - 1, st);
+        }
     }
 
     @Override
