@@ -10,13 +10,13 @@ final class DriveAlerts {
 
     // ---------------------------------------------------------------- radar
     private double lastCamWarned = -1;
-    private int camStage;
+    private long nextBeepAt;
     android.media.ToneGenerator tone;
 
     final Drive.Listener driveL = new Drive.Listener() {
         @Override
         public void onDrive(Drive d) {
-            radar(d.road);
+            radar(d.road, d.kmh);
             tunnelMode(d);
         }
     };
@@ -35,39 +35,56 @@ final class DriveAlerts {
         if (!tunnel.last.equals(before)) android.util.Log.i("RXYOL", "tünel: " + tunnel.last);
     }
 
-    /** Radar uyarısı (yalnız sesli; Drive radar verisini sadece uyarı açıkken doldurur). */
-    private void radar(RoadIndex.Result r) {
-        if (r == null) return;
-        if (r.camDist >= 0) {
-            if (lastCamWarned < 0 || r.camDist > lastCamWarned + 200) {
-                // yeni radar: hemen bip + ardından sesli uyarı (çakışmasın diye 350 ms gecikmeli)
-                beep();
-                final String msg = "Radar, " + (int) (Math.round(r.camDist / 50.0) * 50) + " metre"
-                        + (r.camLimit > 0 && r.camLimit < 255 ? ", sınır " + r.camLimit : "");
-                a.handler.postDelayed(new Runnable() {
-                    @Override public void run() {
-                        a.voice.say(msg);
-                    }
-                }, 350);
-                camStage = 1;
-            } else if (camStage == 1 && r.camDist < 300) {
-                beep();
-                a.handler.postDelayed(new Runnable() {
-                    @Override
-                    public void run() {
-                        beep();
-                    }
-                }, 400);
-                camStage = 2;
+    /**
+     * Radar uyarısı (yalnız sesli; Drive radar verisini sadece uyarı açıkken doldurur).
+     * Kademeli sıklaşan bip aralıkları:
+     *  - 350–500 m: 2500 ms
+     *  - 200–350 m: 1400 ms
+     *  - 100–200 m:  750 ms
+     *  - < 100 m  :  350 ms
+     */
+    private void radar(RoadIndex.Result r, double kmh) {
+        if (r == null || r.camDist < 0) {
+            lastCamWarned = -1;
+            nextBeepAt = 0;
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (lastCamWarned < 0 || r.camDist > lastCamWarned + 200) {
+            // yeni radar: hemen bip + 350 ms sonra sesli uyarı; kademeli bipler sesli anons sonrası başlar
+            beep(android.media.ToneGenerator.TONE_PROP_BEEP2, 240);
+            final String msg = "Radar, " + (int) (Math.round(r.camDist / 50.0) * 50) + " metre"
+                    + (r.camLimit > 0 && r.camLimit < 255 ? ", sınır " + r.camLimit : "");
+            a.handler.postDelayed(new Runnable() {
+                @Override public void run() {
+                    a.voice.say(msg);
+                }
+            }, 350);
+            nextBeepAt = now + 3500;
+        } else if (kmh >= 5 && now >= nextBeepAt && !Speech.get(a).busy()) {
+            long interval = radarIntervalMs(r.camDist);
+            if (interval > 0) {
+                int t = r.camDist < 200 ? android.media.ToneGenerator.TONE_PROP_BEEP2
+                        : android.media.ToneGenerator.TONE_PROP_BEEP;
+                beep(t, r.camDist < 100 ? 120 : 140);
+                nextBeepAt = now + interval;
             }
-            lastCamWarned = r.camDist;
-        } else lastCamWarned = -1;
+        }
+        lastCamWarned = r.camDist;
     }
 
-    private void beep() {
+    static long radarIntervalMs(double distM) {
+        if (distM < 100) return 350;
+        if (distM < 200) return 750;
+        if (distM < 350) return 1400;
+        if (distM <= 500) return 2500;
+        return 0;
+    }
+
+    private void beep(int toneType, int durationMs) {
         try {
             if (tone == null) tone = new android.media.ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION, 80);
-            tone.startTone(android.media.ToneGenerator.TONE_PROP_BEEP2, 300);
+            tone.startTone(toneType, durationMs);
         } catch (Throwable ignored) {
             RxLog.w(ignored);
         }
