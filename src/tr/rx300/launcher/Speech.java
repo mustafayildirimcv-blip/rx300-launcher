@@ -192,7 +192,7 @@ final class Speech {
                     }
                 }
             }
-            if (!offlineTurkish(voice)) {
+            if (!offlineTurkish(voice) && tts.isLanguageAvailable(TURKISH) < TextToSpeech.LANG_AVAILABLE) {
                 failEngine(generation, "çevrimdışı Türkçe TTS sesi yüklü değil");
                 return;
             }
@@ -214,7 +214,9 @@ final class Speech {
     }
 
     private static boolean offlineTurkish(Voice voice) {
-        return voice != null && "tr".equals(voice.getLocale().getLanguage())
+        if (voice == null || voice.getLocale() == null) return false;
+        String lang = voice.getLocale().getLanguage();
+        return ("tr".equals(lang) || "tur".equals(lang))
                 && !voice.isNetworkConnectionRequired()
                 && (voice.getFeatures() == null || !voice.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED));
     }

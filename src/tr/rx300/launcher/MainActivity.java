@@ -98,6 +98,7 @@ public class MainActivity extends Activity {
         outer.addView(buildMap(), new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
         rightCol = tiles.build();
+        rightCol.setVisibility(View.GONE);
         FrameLayout.LayoutParams rcp = new FrameLayout.LayoutParams(dp(Dims.RIGHT_COL_W), dp(220), Gravity.RIGHT | Gravity.TOP);
         rcp.topMargin = 2 * g + dp(Dims.SEARCH_H);
         rcp.rightMargin = g;
@@ -429,12 +430,12 @@ public class MainActivity extends Activity {
     private static final int MAP_MODE_WIDTH = 192;
     private GpsBadge gpsBadge;
     private int dockH;
-    private boolean fullMap;
+    private boolean fullMap = true;
     private android.animation.ValueAnimator fullAnim;
 
     private void addMapModeButton(FrameLayout parent, int gap) {
         mapModeButton = new TextView(this);
-        mapModeButton.setText("Tam ekran");
+        mapModeButton.setText("Müzik");
         mapModeButton.setTextColor(Theme.TXT1);
         mapModeButton.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dp(22));
         mapModeButton.setTypeface(Theme.medium());
@@ -535,7 +536,7 @@ public class MainActivity extends Activity {
     private void setFullMap(boolean on) {
         if (rightCol == null || map == null) return;
         fullMap = on;
-        mapModeButton.setText(on ? "Paneli göster" : "Tam ekran");
+        mapModeButton.setText(on ? "Müzik" : "Müziği gizle");
         if (fullAnim != null) fullAnim.cancel();
         final float from = rightCol.getVisibility() == View.VISIBLE ? 1f - rightCol.getTranslationX() / Math.max(1, rightCol.getWidth() + dp(Theme.GAP)) : 0f;
         final float to = on ? 0f : 1f;
