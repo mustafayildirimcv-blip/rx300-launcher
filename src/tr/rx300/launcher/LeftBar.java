@@ -57,6 +57,16 @@ final class LeftBar extends LinearLayout {
                         return false;
                     }
                 });
+            } else if (idx == PARK) {
+                btn.setOnLongClickListener(new OnLongClickListener() {
+                    @Override
+                    public boolean onLongClick(View v) {
+                        act.startActivity(new Intent(act, FuelActivity.class));
+                        act.overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                        if (!(act instanceof MainActivity)) act.finish();
+                        return true;
+                    }
+                });
             }
             addView(btn, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
         }
@@ -141,7 +151,7 @@ final class LeftBar extends LinearLayout {
             this.kind = kind;
             this.isActive = isActive;
             setClickable(true);
-            setLongClickable(kind == HOME || kind == WORK);
+            setLongClickable(kind == HOME || kind == WORK || kind == PARK);
         }
 
         @Override

@@ -60,25 +60,26 @@ public class AppsActivity extends Activity {
         grid.setVerticalSpacing(dp(12));
         grid.setSelector(new android.graphics.drawable.ColorDrawable(0));
         grid.setAdapter(new BaseAdapter() {
-            // ilk iki kutu: launcher'ın kendi sayfaları (GPS durumu, Performans)
-            public int getCount() { return apps.size() + 2; }
-            public Object getItem(int p) { return p < 2 ? null : apps.get(p - 2); }
+            // ilk üç kutu: launcher'ın kendi sayfaları (Benzin, GPS durumu, Performans)
+            public int getCount() { return apps.size() + 3; }
+            public Object getItem(int p) { return p < 3 ? null : apps.get(p - 3); }
             public long getItemId(int p) { return p; }
             public View getView(int p, View cv, ViewGroup parent) {
                 TextView t = cv instanceof TextView ? (TextView) cv : newItem();
-                t.setText(p == 0 ? "GPS durumu" : p == 1 ? "Performans" : apps.get(p - 2).label);
+                t.setText(p == 0 ? "Benzin" : p == 1 ? "GPS durumu" : p == 2 ? "Performans" : apps.get(p - 3).label);
                 return t;
             }
         });
         grid.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> a, View v, int p, long id) {
-                if (p < 2) {
-                    startActivity(new Intent(AppsActivity.this, p == 0 ? GpsActivity.class : PerfActivity.class));
+                if (p < 3) {
+                    Class<?> cls = p == 0 ? FuelActivity.class : p == 1 ? GpsActivity.class : PerfActivity.class;
+                    startActivity(new Intent(AppsActivity.this, cls));
                     finish();
                     return;
                 }
-                ResolveInfo r = apps.get(p - 2).info;
+                ResolveInfo r = apps.get(p - 3).info;
                 Intent i = new Intent(Intent.ACTION_MAIN);
                 i.addCategory(Intent.CATEGORY_LAUNCHER);
                 i.setComponent(new ComponentName(r.activityInfo.packageName, r.activityInfo.name));

@@ -53,6 +53,14 @@ for nm,segs in streets.items():
 # 3) yer adları
 for nm,typ,pc,la,lo in places:
     entries.append([2,nm,'' if typ!='suburb' else nearest(la,lo),pc,la,lo,[]])
+# 4) POI'ler (restoran, market, benzinlik, otel, hastane, vb.)
+seen_poi=collections.defaultdict(list)
+for nm,city,pc,la,lo in d.get('pois',()):
+    c_nm = city or nearest(la,lo)
+    k = (nm.lower(), c_nm.lower())
+    if any(abs(a-la)<0.002 and abs(b-lo)<0.003 for a,b in seen_poi[k]): continue
+    seen_poi[k].append((la,lo))
+    entries.append([2,nm,c_nm,pc,la,lo,[]])
 entries.sort(key=lambda e:(e[1].lower(),e[2]))
 # yaz (RXA2): normalize edilmiş arama anahtarları önceden hesaplanır, Java tarafında dize üretimi yok
 MAP={'ß':'ss','ä':'a','á':'a','à':'a','â':'a','ö':'o','ó':'o','ò':'o','ô':'o','ü':'u','ú':'u','ù':'u','û':'u','é':'e','è':'e','ê':'e','ı':'i','í':'i','î':'i','ş':'s','ç':'c','ğ':'g'}
