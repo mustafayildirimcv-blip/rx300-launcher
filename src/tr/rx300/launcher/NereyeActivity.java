@@ -397,6 +397,17 @@ public class NereyeActivity extends Activity {
             chips.addView(c, lp);
         }
         list.addView(chips);
+        List<AddressIndex.Hit> favs = favorites();
+        if (!favs.isEmpty()) {
+            TextView fh = new TextView(this);
+            fh.setText("YILDIZLILAR");
+            fh.setTextColor(0xFFFBBF24);
+            fh.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            fh.setLetterSpacing(0.1f);
+            fh.setPadding(dp(80), 0, 0, dp(6));
+            list.addView(fh);
+            for (AddressIndex.Hit x : favs) list.addView(row(x));
+        }
         List<AddressIndex.Hit> rec = recents();
         if (!rec.isEmpty()) {
             TextView h = new TextView(this);
@@ -404,15 +415,50 @@ public class NereyeActivity extends Activity {
             h.setTextColor(DIM);
             h.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             h.setLetterSpacing(0.1f);
-            h.setPadding(dp(80), 0, 0, dp(6));
+            h.setPadding(dp(80), favs.isEmpty() ? 0 : dp(10), 0, dp(6));
             list.addView(h);
             for (AddressIndex.Hit x : rec) list.addView(row(x));
         }
     }
 
+    private List<AddressIndex.Hit> favorites() {
+        return readList("fav_dest");
+    }
+
+    private boolean isFavorite(AddressIndex.Hit h) {
+        for (AddressIndex.Hit x : favorites()) {
+            if (x.title.equals(h.title) && x.sub.equals(h.sub)) return true;
+        }
+        return false;
+    }
+
+    private void toggleFavorite(AddressIndex.Hit h) {
+        List<AddressIndex.Hit> favs = favorites();
+        boolean removed = false;
+        StringBuilder sb = new StringBuilder();
+        for (int i = favs.size() - 1; i >= 0; i--) {
+            AddressIndex.Hit x = favs.get(i);
+            if (x.title.equals(h.title) && x.sub.equals(h.sub)) {
+                favs.remove(i);
+                removed = true;
+            }
+        }
+        if (!removed) favs.add(0, h);
+        for (int i = 0; i < favs.size(); i++) {
+            AddressIndex.Hit x = favs.get(i);
+            if (i > 0) sb.append('\n');
+            sb.append(x.title).append('\t').append(x.sub).append('\t').append(x.lat).append('\t').append(x.lon);
+        }
+        prefs.edit().putString("fav_dest", sb.toString()).apply();
+    }
+
     private List<AddressIndex.Hit> recents() {
+        return readList("recent_dest");
+    }
+
+    private List<AddressIndex.Hit> readList(String key) {
         ArrayList<AddressIndex.Hit> out = new ArrayList<>();
-        String s = prefs.getString("recent_dest", "");
+        String s = prefs.getString(key, "");
         for (String line : s.split("\n")) {
             String[] f = line.split("\t");
             if (f.length < 4) continue;
@@ -482,6 +528,24 @@ public class NereyeActivity extends Activity {
             km.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
             r.addView(km);
         }
+        final TextView star = new TextView(this);
+        final boolean[] fav = {isFavorite(h)};
+        star.setText(fav[0] ? "★" : "☆");
+        star.setTextColor(fav[0] ? 0xFFFBBF24 : DIM);
+        star.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
+        star.setGravity(Gravity.CENTER);
+        star.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                toggleFavorite(h);
+                fav[0] = !fav[0];
+                star.setText(fav[0] ? "★" : "☆");
+                star.setTextColor(fav[0] ? 0xFFFBBF24 : DIM);
+                if (q.getText().toString().trim().length() < 2) showHome();
+            }
+        });
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(dp(56), dp(56));
+        slp.leftMargin = dp(8);
+        r.addView(star, slp);
         r.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
