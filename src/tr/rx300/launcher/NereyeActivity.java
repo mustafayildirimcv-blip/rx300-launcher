@@ -367,11 +367,29 @@ public class NereyeActivity extends Activity {
                             t.setPadding(dp(80), dp(24), 0, 0);
                             list.addView(t);
                         }
-                        for (AddressIndex.Hit h : r) list.addView(row(h));
+                        addRows(r);
                     }
                 });
             }
         }, 120);
+    }
+
+    private void addRows(List<AddressIndex.Hit> items) {
+        for (int i = 0; i < items.size(); i += 2) {
+            LinearLayout pair = new LinearLayout(this);
+            pair.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            lp1.rightMargin = dp(6);
+            pair.addView(row(items.get(i)), lp1);
+            if (i + 1 < items.size()) {
+                LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                lp2.leftMargin = dp(6);
+                pair.addView(row(items.get(i + 1)), lp2);
+            } else {
+                pair.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+            }
+            list.addView(pair);
+        }
     }
 
     /** Boş sorgu: Ev / İş ve son gidilen yerler. */
@@ -406,7 +424,7 @@ public class NereyeActivity extends Activity {
             fh.setLetterSpacing(0.1f);
             fh.setPadding(dp(80), 0, 0, dp(6));
             list.addView(fh);
-            for (AddressIndex.Hit x : favs) list.addView(row(x));
+            addRows(favs);
         }
         List<AddressIndex.Hit> rec = recents();
         if (!rec.isEmpty()) {
@@ -417,7 +435,7 @@ public class NereyeActivity extends Activity {
             h.setLetterSpacing(0.1f);
             h.setPadding(dp(80), favs.isEmpty() ? 0 : dp(10), 0, dp(6));
             list.addView(h);
-            for (AddressIndex.Hit x : rec) list.addView(row(x));
+            addRows(rec);
         }
     }
 
@@ -504,19 +522,19 @@ public class NereyeActivity extends Activity {
         s.addState(new int[]{android.R.attr.state_pressed}, dn);
         s.addState(new int[]{}, new android.graphics.drawable.ColorDrawable(0));
         r.setBackground(s);
-        r.setMinimumHeight(dp(76));
-        r.addView(new Pin(this, h.type), new LinearLayout.LayoutParams(dp(80), dp(52)));
+        r.setMinimumHeight(dp(64));
+        r.addView(new Pin(this, h.type), new LinearLayout.LayoutParams(dp(52), dp(44)));
         LinearLayout tx = new LinearLayout(this);
         tx.setOrientation(LinearLayout.VERTICAL);
         TextView t = new TextView(this);
         t.setText(h.title);
         t.setTextColor(TXT);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 23);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
         t.setSingleLine(true);
         TextView st = new TextView(this);
         st.setText(h.sub);
         st.setTextColor(DIM);
-        st.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        st.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         st.setSingleLine(true);
         tx.addView(t);
         tx.addView(st);
