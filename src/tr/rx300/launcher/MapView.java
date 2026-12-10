@@ -822,11 +822,12 @@ final class MapView extends View {
         etaDate.setTime(System.currentTimeMillis() + (long) (remS * 1000));
         String eta = etaFmt.format(etaDate);
         String dur = remS >= 3600 ? (long) (remS / 3600) + " sa " + Math.round((remS % 3600) / 60) + " dk" : Math.max(1, Math.round(remS / 60)) + " dk";
-        float bw = Math.min(460, w - 120), bh = 66;
-        float bl = (w - bw) / 2, bt = visibleHeight - bh - BOTTOM_MARGIN;
+        float fullW = getWidth() / d;
+        float bw = Math.min(460, fullW - 120), bh = 66;
+        float bl = (fullW - bw) / 2, bt = visibleHeight - bh - BOTTOM_MARGIN;
         if (loc != null) {
             float summaryLeft = SPEED_LEFT + SPEED_MAX_WIDTH + HUD_GAP;
-            if (summaryLeft + bw <= w - BOTTOM_MARGIN) {
+            if (summaryLeft + bw <= fullW - BOTTOM_MARGIN) {
                 bl = Math.max(bl, summaryLeft);
             } else {
                 bt -= SPEED_HEIGHT + HUD_GAP;
