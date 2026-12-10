@@ -357,7 +357,7 @@ final class MapView extends View {
     }
 
     private boolean headingUp() {
-        return route != null && follow;
+        return false;
     }
 
     void setDest(double lat, double lon, String name) {
@@ -458,7 +458,7 @@ final class MapView extends View {
             x = (float) (cxs() + ox * Math.cos(r) - oy * Math.sin(r));
             y = (float) (ay + ox * Math.sin(r) + oy * Math.cos(r));
         }
-        if (!follow && btnCenter.contains(lx, ly)) {
+        if (btnCenter.contains(lx, ly)) {
             follow = true;
             manualZoomUntil = 0;
             if (loc != null) animateTo(MapData.mx(loc.getLongitude()), MapData.my(loc.getLatitude()),
@@ -1105,11 +1105,9 @@ final class MapView extends View {
         btnMinus.set(rw - m - bs, mid + 4, rw - m, mid + bs + 4);
         roundBtn(c, btnPlus, "+", 28);
         roundBtn(c, btnMinus, "−", 28);
-        if (!follow && loc != null) {
-            float cy0 = vis - BOTTOM_MARGIN - SPEED_HEIGHT - 12;
-            btnCenter.set(SPEED_LEFT, cy0 - bs, SPEED_LEFT + bs, cy0);
-            centerIcon(c, btnCenter);
-        } else btnCenter.setEmpty();
+        float cy0 = vis - BOTTOM_MARGIN - (loc != null ? SPEED_HEIGHT + 12 : 0);
+        btnCenter.set(SPEED_LEFT, cy0 - bs, SPEED_LEFT + bs, cy0);
+        centerIcon(c, btnCenter);
         if (!fuel) {
             // durum noktası (yazısız): yeşil açık, kırmızı kapalı; dokununca değişir
             float cardWidth = route != null ? Math.min(440, w * 0.52f) : Dims.SEARCH_W;
