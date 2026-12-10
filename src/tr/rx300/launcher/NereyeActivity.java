@@ -51,7 +51,7 @@ public class NereyeActivity extends Activity {
     private static String loadError;
 
     private EditText q;
-    private LinearLayout list;
+    private LinearLayout list, favList;
     private TextView status;
     private SharedPreferences prefs;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -138,11 +138,29 @@ public class NereyeActivity extends Activity {
         status.setPadding(dp(80), dp(8), 0, dp(4));
         root.addView(status);
 
-        ScrollView sv = new ScrollView(this);
+        LinearLayout split = new LinearLayout(this);
+        split.setOrientation(LinearLayout.HORIZONTAL);
+
+        ScrollView svLeft = new ScrollView(this);
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
-        sv.addView(list);
-        root.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        svLeft.addView(list);
+        split.addView(svLeft, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+
+        View vDiv = new View(this);
+        vDiv.setBackgroundColor(LINE);
+        LinearLayout.LayoutParams vdp = new LinearLayout.LayoutParams(Math.max(1, dp(1)), LinearLayout.LayoutParams.MATCH_PARENT);
+        vdp.leftMargin = dp(8);
+        vdp.rightMargin = dp(8);
+        split.addView(vDiv, vdp);
+
+        ScrollView svRight = new ScrollView(this);
+        favList = new LinearLayout(this);
+        favList.setOrientation(LinearLayout.VERTICAL);
+        svRight.addView(favList);
+        split.addView(svRight, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+
+        root.addView(split, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         root.addView(buildKeyboard());
         setContentView(root);
 
@@ -361,42 +379,24 @@ public class NereyeActivity extends Activity {
                         list.removeAllViews();
                         if (r.isEmpty()) {
                             TextView t = new TextView(NereyeActivity.this);
-                            t.setText("Sonuç yok. Sokak adını farklı yazmayı dene (ör. \"leopold 10\").");
+                            t.setText("Sonuç yok. Farklı yazmayı dene (ör. \"leopold 10\").");
                             t.setTextColor(DIM);
-                            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-                            t.setPadding(dp(80), dp(24), 0, 0);
+                            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+                            t.setPadding(dp(20), dp(24), 0, 0);
                             list.addView(t);
                         }
-                        addRows(r);
+                        for (AddressIndex.Hit h : r) list.addView(row(h));
                     }
                 });
             }
         }, 120);
     }
 
-    private void addRows(List<AddressIndex.Hit> items) {
-        for (int i = 0; i < items.size(); i += 2) {
-            LinearLayout pair = new LinearLayout(this);
-            pair.setOrientation(LinearLayout.HORIZONTAL);
-            LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-            lp1.rightMargin = dp(6);
-            pair.addView(row(items.get(i)), lp1);
-            if (i + 1 < items.size()) {
-                LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-                lp2.leftMargin = dp(6);
-                pair.addView(row(items.get(i + 1)), lp2);
-            } else {
-                pair.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
-            }
-            list.addView(pair);
-        }
-    }
-
-    /** Boş sorgu: Ev / İş ve son gidilen yerler. */
+    /** Boş sorgu: sol yarıda Ev/İş + Son Gidilenler; sağ yarıda her zaman Yıldızlılar. */
     private void showHome() {
         list.removeAllViews();
         LinearLayout chips = new LinearLayout(this);
-        chips.setPadding(dp(80), dp(8), 0, dp(16));
+        chips.setPadding(dp(12), dp(6), 0, dp(14));
         for (final String[] p : new String[][]{{"ev", "Ev"}, {"is", "İş"}}) {
             TextView c = button(p[1], 22);
             c.setPadding(dp(28), 0, dp(28), 0);
@@ -410,22 +410,11 @@ public class NereyeActivity extends Activity {
                     finish();
                 }
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(60));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(56));
             lp.rightMargin = dp(12);
             chips.addView(c, lp);
         }
         list.addView(chips);
-        List<AddressIndex.Hit> favs = favorites();
-        if (!favs.isEmpty()) {
-            TextView fh = new TextView(this);
-            fh.setText("YILDIZLILAR");
-            fh.setTextColor(0xFFFBBF24);
-            fh.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            fh.setLetterSpacing(0.1f);
-            fh.setPadding(dp(80), 0, 0, dp(6));
-            list.addView(fh);
-            addRows(favs);
-        }
         List<AddressIndex.Hit> rec = recents();
         if (!rec.isEmpty()) {
             TextView h = new TextView(this);
@@ -433,9 +422,33 @@ public class NereyeActivity extends Activity {
             h.setTextColor(DIM);
             h.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             h.setLetterSpacing(0.1f);
-            h.setPadding(dp(80), favs.isEmpty() ? 0 : dp(10), 0, dp(6));
+            h.setPadding(dp(14), 0, 0, dp(6));
             list.addView(h);
-            addRows(rec);
+            for (AddressIndex.Hit x : rec) list.addView(row(x));
+        }
+        refreshFavorites();
+    }
+
+    private void refreshFavorites() {
+        if (favList == null) return;
+        favList.removeAllViews();
+        TextView fh = new TextView(this);
+        fh.setText("★  YILDIZLILAR");
+        fh.setTextColor(0xFFFBBF24);
+        fh.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        fh.setLetterSpacing(0.1f);
+        fh.setPadding(dp(14), dp(6), 0, dp(6));
+        favList.addView(fh);
+        List<AddressIndex.Hit> favs = favorites();
+        if (favs.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("Bir adresin yanındaki ☆ simgesine dokunarak buraya sabitle.");
+            empty.setTextColor(DIM);
+            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            empty.setPadding(dp(14), dp(12), dp(12), 0);
+            favList.addView(empty);
+        } else {
+            for (AddressIndex.Hit x : favs) favList.addView(row(x));
         }
     }
 
@@ -558,7 +571,7 @@ public class NereyeActivity extends Activity {
                 fav[0] = !fav[0];
                 star.setText(fav[0] ? "★" : "☆");
                 star.setTextColor(fav[0] ? 0xFFFBBF24 : DIM);
-                if (q.getText().toString().trim().length() < 2) showHome();
+                refreshFavorites();
             }
         });
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(dp(56), dp(56));
