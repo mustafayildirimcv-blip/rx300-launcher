@@ -57,18 +57,6 @@ final class MapView extends View {
     private final HandlerThread thread = new HandlerThread("harita");
     private final Handler bg;
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private boolean tunnelTickQueued;
-    private final Runnable tunnelTick = new Runnable() {
-        @Override public void run() {
-            tunnelTickQueued = false;
-            if (hasWindowFocus()) invalidate();
-        }
-    };
-    private final RouteRadar routeRadar = new RouteRadar(ui, new Runnable() {
-        @Override public void run() {
-            invalidate();
-        }
-    });
 
     // görünüm durumu (dünya koordinatı 0..1)
     private double cx = MapData.mx(11.575), cy = MapData.my(48.137);
@@ -290,7 +278,6 @@ final class MapView extends View {
     void setRoute(RoutePlan p) {
         route = p;
         setContentDescription(p == null ? "Harita" : "Harita · Rota açık");
-        routeRadar.routeChanged(p);
         ns = null;
         sel = null;
         if (p != null) {
@@ -362,13 +349,11 @@ final class MapView extends View {
 
     void setSession(NavSession s) {
         ns = s;
-        Drive drive = Drive.get(getContext());
-        routeRadar.update(s, drive.roads(), drive.loc, drive.road);
         invalidate();
     }
 
     boolean holdTunnelPosition(android.location.Location location) {
-        return routeRadar.holdPosition(location);
+        return false;
     }
 
     private boolean headingUp() {
@@ -616,12 +601,7 @@ final class MapView extends View {
         drawBubble(c, w / d);
         float visibleHeight = h / d - cover / d;
         if (route != null) drawNavCards(c, vw, visibleHeight);
-        if (routeRadar.draw(c, vw, visibleHeight) && hasWindowFocus() && !tunnelTickQueued) {
-            tunnelTickQueued = true;
-            postDelayed(tunnelTick, 1000);
-        }
-        String mapDescription = route == null ? "Harita" : routeRadar.visible
-                ? "Harita · Rota açık · Sürüş Radarı görünür" : "Harita · Rota açık";
+        String mapDescription = route == null ? "Harita" : "Harita · Rota açık";
         if (!mapDescription.contentEquals(getContentDescription() == null ? "" : getContentDescription())) {
             setContentDescription(mapDescription);
         }
@@ -1194,8 +1174,6 @@ final class MapView extends View {
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
-        removeCallbacks(tunnelTick);
-        tunnelTickQueued = false;
         final MapData md = data;
         if (md != null) bg.post(new Runnable() {     // sıradaki çizimler bittikten sonra dosyayı kapat
             @Override
