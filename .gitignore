@@ -8,6 +8,7 @@ ks.pass
 **/src/tr/rx300/launcher/Places.java
 # büyük veri ve önizlemeler
 *.bin
+!data/*.bin
 *.pbf
 preview/
 art/
