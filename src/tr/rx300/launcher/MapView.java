@@ -1099,9 +1099,10 @@ final class MapView extends View {
         float vis = h - cover / d;
         float bs = 52, m = 14;
         if (exitFuelMap != null) drawFuelExit(c);
-        float mid = vis / 2f;
-        btnPlus.set(w - m - bs, mid - bs - 4, w - m, mid - 4);
-        btnMinus.set(w - m - bs, mid + 4, w - m, mid + bs + 4);
+        float rw = getWidth() / d;
+        float mid = Math.max(vis * 0.58f, 364f);
+        btnPlus.set(rw - m - bs, mid - bs - 4, rw - m, mid - 4);
+        btnMinus.set(rw - m - bs, mid + 4, rw - m, mid + bs + 4);
         roundBtn(c, btnPlus, "+", 28);
         roundBtn(c, btnMinus, "−", 28);
         if (!follow && loc != null) {

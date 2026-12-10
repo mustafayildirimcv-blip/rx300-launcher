@@ -244,8 +244,22 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         int w = getWidth(), h = getHeight();
         h -= (int) (4 * d);                          // alt gölge payı
         tmp.set(0, 0, w, h);
-        Theme.glass(c, p, tmp, Theme.R_CARD * d, d, false);
+        float rad = Theme.R_CARD * d;
+        // Liquid glass: harita arkadan görünür + üstten hafif sıvı cam parlaklığı
+        p.setStyle(Paint.Style.FILL);
         p.setShader(null);
+        p.setColor(0x38000000);
+        c.drawRoundRect(tmp.left, tmp.top + 3 * d, tmp.right, tmp.bottom + 4 * d, rad, rad, p);
+        p.setColor(0x66141922);
+        c.drawRoundRect(tmp, rad, rad, p);
+        p.setShader(new LinearGradient(0, 0, 0, h, 0x26FFFFFF, 0x06FFFFFF, Shader.TileMode.CLAMP));
+        c.drawRoundRect(tmp, rad, rad, p);
+        p.setShader(null);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(Math.max(1f, 1.2f * d));
+        p.setColor(0x44FFFFFF);
+        c.drawRoundRect(tmp.left + d * 0.6f, tmp.top + d * 0.6f, tmp.right - d * 0.6f, tmp.bottom - d * 0.6f, rad, rad, p);
+        p.setStyle(Paint.Style.FILL);
         float pad = 22 * d, cs = Math.min(h * 0.46f, 130 * d);
         RectF cov = this.cov;
         cov.set(pad, pad, pad + cs, pad + cs);
