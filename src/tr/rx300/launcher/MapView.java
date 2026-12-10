@@ -798,24 +798,24 @@ final class MapView extends View {
         RoutePlan.Man m = ns != null ? ns.nextMan() : (route.mans.isEmpty() ? null : route.mans.get(0));
         double dist = ns != null ? ns.distToNext() : (m != null ? m.at : 0);
         // dönüş kartı
-        float L = 16, T = 16, W = Math.min(420, w * 0.5f), H = 112;
+        float L = 16, T = 16, W = Math.min(440, w * 0.52f), H = 128;
         tmpR.set(L, T, L + W, T + H);
         Theme.glass(c, p, tmpR, Theme.R_CARD, 1, false);
         if (m != null) {
-            drawManIcon(c, m, L + 50, T + H / 2, 76);
+            drawManIcon(c, m, L + 60, T + H / 2, 104);
             p.setColor(Theme.TXT1);
             p.setTextAlign(Paint.Align.LEFT);
             p.setTypeface(Theme.bold());
             Theme.tabular(p, true);
             boolean arrived = ns != null && ns.arrived;
-            p.setTextSize(36);
-            c.drawText(arrived ? "Vardınız" : RoutePlan.distShort(dist), L + 100, T + 50, p);
+            p.setTextSize(38);
+            c.drawText(arrived ? "Vardınız" : RoutePlan.distShort(dist), L + 122, T + 56, p);
             Theme.tabular(p, false);
             p.setTypeface(Theme.regular());
             p.setColor(Theme.TXT2);
-            p.setTextSize(20);
+            p.setTextSize(21);
             String sub = arrived ? route.destName : (m.road != null && !m.road.isEmpty() ? m.road : m.verb());
-            c.drawText(ellipsize(sub, W - 112), L + 100, T + 86, p);
+            c.drawText(ellipsize(sub, W - 134), L + 122, T + 94, p);
         }
         // alt çubuk
         double remS = ns != null ? ns.remainingS() : route.timeS, remM = ns != null ? ns.remainingM() : route.length;
@@ -958,7 +958,7 @@ final class MapView extends View {
             default:
                 pts = M_TURN;
         }
-        p.setColor(0xFFFFFFFF);
+        p.setColor(Theme.AMBER);
         if (m.type == RoutePlan.ARRIVE) {
             c.drawCircle(x, y - sz * .14f, sz * .2f, p);
             Path t = tmpPath;
@@ -968,12 +968,12 @@ final class MapView extends View {
             t.lineTo(x, y + sz * .38f);
             t.close();
             c.drawPath(t, p);
-            p.setColor(0xFF2563EB);
+            p.setColor(0xFF141922);
             c.drawCircle(x, y - sz * .14f, sz * .08f, p);
             return;
         }
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(sz * .1f);
+        p.setStrokeWidth(sz * .115f);
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeJoin(Paint.Join.ROUND);
         if (m.type == RoutePlan.ROUND) {
@@ -1112,9 +1112,9 @@ final class MapView extends View {
         } else btnCenter.setEmpty();
         if (!fuel) {
             // durum noktası (yazısız): yeşil açık, kırmızı kapalı; dokununca değişir
-            float cardWidth = route != null ? Math.min(420, w * 0.5f) : Dims.SEARCH_W;
+            float cardWidth = route != null ? Math.min(440, w * 0.52f) : Dims.SEARCH_W;
             float r = 9, cxr = 16 + cardWidth + 18 + r;
-            float cyr = 16 + (route != null ? 112 : Dims.SEARCH_H) / 2f;
+            float cyr = 16 + (route != null ? 128 : Dims.SEARCH_H) / 2f;
             btnRadar.set(cxr - 20, cyr - 20, cxr + 20, cyr + 20);
             ls.positionMapMode((btnRadar.right + 4) * d, cyr * d);
             boolean on = Drive.get(getContext()).radarOn();
