@@ -103,11 +103,13 @@ public class MainActivity extends Activity {
         rcp.rightMargin = g;
         outer.addView(rightCol, rcp);
         addMapModeButton(outer, g);
+        addThemeButton(outer, g);
         gpsBadge = new GpsBadge(this);
         FrameLayout.LayoutParams gpsLp = new FrameLayout.LayoutParams(dp(96), dp(Dims.SEARCH_H), Gravity.TOP | Gravity.RIGHT);
         gpsLp.topMargin = g;
         gpsLp.rightMargin = g;
         outer.addView(gpsBadge, gpsLp);
+        map.setNightMode(prefs.getBoolean("map_night", Theme.DARK_MAP));
 
         // alt: yüzen klima dock'u
         ov.panelBox = new LinearLayout(this);
@@ -158,10 +160,11 @@ public class MainActivity extends Activity {
         map = new MapView(this, new MapView.Listener() {
             @Override
             public void positionMapMode(float left, float centerY) {
-                if (mapModeButton == null || gpsBadge == null) return;
+                View anchor = themeButton != null ? themeButton : gpsBadge;
+                if (mapModeButton == null || anchor == null) return;
                 int gap = dp(Theme.GAP);
-                boolean fits = left >= 0 && left + mapModeButton.getWidth() + gap <= gpsBadge.getLeft();
-                float x = fits ? left : gpsBadge.getLeft() - gap - mapModeButton.getWidth();
+                boolean fits = left >= 0 && left + mapModeButton.getWidth() + gap <= anchor.getLeft();
+                float x = fits ? left : anchor.getLeft() - gap - mapModeButton.getWidth();
                 float y = fits ? centerY - mapModeButton.getHeight() / 2f : gap;
                 mapModeButton.setTranslationX(x - mapModeButton.getLeft());
                 mapModeButton.setTranslationY(y - mapModeButton.getTop());
@@ -422,6 +425,7 @@ public class MainActivity extends Activity {
 
     private View rightCol;
     private TextView mapModeButton;
+    private View themeButton;
     private static final int MAP_MODE_WIDTH = 192;
     private GpsBadge gpsBadge;
     private int dockH;
@@ -451,6 +455,68 @@ public class MainActivity extends Activity {
         lp.topMargin = gap;
         lp.rightMargin = gap;
         parent.addView(mapModeButton, lp);
+    }
+
+    private void addThemeButton(FrameLayout parent, int gap) {
+        final int size = dp(Dims.SEARCH_H);
+        themeButton = new View(this) {
+            private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            private final android.graphics.RectF rf = new android.graphics.RectF();
+
+            @Override
+            protected void onDraw(android.graphics.Canvas c) {
+                float d = getResources().getDisplayMetrics().density;
+                float w = getWidth(), h = getHeight();
+                float cx = w * 0.5f, cy = h * 0.5f;
+                boolean night = map != null && map.isNightMode();
+                if (night) {
+                    // Gece modundayken gündüze geçiş için güneş ikonu
+                    p.setStyle(android.graphics.Paint.Style.FILL);
+                    p.setColor(0xFFFBBF24);
+                    c.drawCircle(cx, cy, 6.2f * d, p);
+                    p.setStyle(android.graphics.Paint.Style.STROKE);
+                    p.setStrokeWidth(2.2f * d);
+                    p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                    for (int i = 0; i < 8; i++) {
+                        double a = i * Math.PI / 4.0;
+                        float r1 = 9.2f * d, r2 = 12.2f * d;
+                        c.drawLine((float) (cx + Math.cos(a) * r1), (float) (cy + Math.sin(a) * r1),
+                                (float) (cx + Math.cos(a) * r2), (float) (cy + Math.sin(a) * r2), p);
+                    }
+                } else {
+                    // Gündüz modundayken geceye geçiş için ay ikonu
+                    p.setStyle(android.graphics.Paint.Style.FILL);
+                    p.setColor(0xFFE2E8F0);
+                    int sc = c.saveLayer(0, 0, w, h, null);
+                    c.drawCircle(cx - 1.5f * d, cy, 10.5f * d, p);
+                    p.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR));
+                    c.drawCircle(cx + 4.5f * d, cy - 3.5f * d, 8.8f * d, p);
+                    p.setXfermode(null);
+                    c.restoreToCount(sc);
+                }
+            }
+        };
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(Theme.R_BTN));
+        bg.setColor(Theme.GLASS);
+        bg.setStroke(Math.max(1, dp(1)), Theme.STROKE);
+        themeButton.setBackground(new android.graphics.drawable.RippleDrawable(
+                ColorStateList.valueOf(Theme.GLASS_PRESSED), bg, null));
+        themeButton.setContentDescription("Harita gündüz/gece");
+        themeButton.setFocusable(true);
+        themeButton.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (map == null) return;
+                boolean next = !map.isNightMode();
+                map.setNightMode(next);
+                prefs.edit().putBoolean("map_night", next).apply();
+                themeButton.invalidate();
+            }
+        });
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size, Gravity.TOP | Gravity.RIGHT);
+        lp.topMargin = gap;
+        lp.rightMargin = 2 * gap + dp(96);
+        parent.addView(themeButton, lp);
     }
 
     /**

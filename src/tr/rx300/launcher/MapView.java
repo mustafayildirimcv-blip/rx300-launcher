@@ -46,7 +46,8 @@ final class MapView extends View {
     private final Listener ls;
     private MapData data;
     private final MapRender render = new MapRender();
-    private MapRender.Style style = Theme.DARK_MAP ? MapRender.NIGHT : MapRender.DAY;
+    private boolean nightMode = Theme.DARK_MAP;
+    private MapRender.Style style = nightMode ? MapRender.NIGHT : MapRender.DAY;
     /** Çizilmiş karoların disk önbelleği (harita açılınca kurulur). */
     private volatile TileDisk disk;
     private volatile String noDataWhy = "harita.bin → /sdcard/Android/data/tr.rx300.launcher/files/";
@@ -261,7 +262,7 @@ final class MapView extends View {
         long now = System.currentTimeMillis();
         if (now - sunCheck > 60000) {
             sunCheck = now;
-            MapRender.Style s = Theme.DARK_MAP || Sun.night(l.getLatitude(), l.getLongitude(), now) ? MapRender.NIGHT : MapRender.DAY;
+            MapRender.Style s = nightMode ? MapRender.NIGHT : MapRender.DAY;
             if (s != style) {
                 style = s;
                 tiles.evictAll();
@@ -345,6 +346,18 @@ final class MapView extends View {
 
     private double junctionDist() {
         return ns != null && !ns.arrived && ns.nextMan() != null ? ns.distToNext() : -1;
+    }
+
+    void setNightMode(boolean night) {
+        if (nightMode == night && style == (night ? MapRender.NIGHT : MapRender.DAY)) return;
+        nightMode = night;
+        style = night ? MapRender.NIGHT : MapRender.DAY;
+        tiles.evictAll();
+        invalidate();
+    }
+
+    boolean isNightMode() {
+        return nightMode;
     }
 
     void setSession(NavSession s) {
