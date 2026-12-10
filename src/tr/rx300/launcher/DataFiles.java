@@ -46,6 +46,38 @@ final class DataFiles {
         return null;
     }
 
+    /**
+     * Bulunan dosyayı bir kez uygulama iç depolamasına (getFilesDir) kopyalar ve oradan açar.
+     * Hem /sdcard emülasyon katmanından daha hızlıdır hem de boot sonrası /sdcard gecikmesini önler.
+     */
+    static File findCached(Context c, String innerName, String... names) {
+        File inner = new File(c.getFilesDir(), innerName);
+        File src = find(c, names);
+        if (src != null && !src.equals(inner)) {
+            if (!inner.isFile() || inner.length() != src.length() || inner.lastModified() < src.lastModified()) {
+                File tmp = new File(c.getFilesDir(), innerName + ".tmp");
+                try (java.io.InputStream in = new java.io.FileInputStream(src);
+                     java.io.OutputStream out = new java.io.FileOutputStream(tmp)) {
+                    byte[] b = new byte[1 << 16];
+                    int n;
+                    while ((n = in.read(b)) > 0) out.write(b, 0, n);
+                    out.flush();
+                } catch (Throwable t) {
+                    RxLog.w(t);
+                    tmp.delete();
+                }
+                if (tmp.isFile() && tmp.length() == src.length()) {
+                    tmp.renameTo(inner);
+                    inner.setLastModified(src.lastModified());
+                } else {
+                    tmp.delete();
+                }
+            }
+        }
+        if (inner.isFile() && inner.canRead() && inner.length() > 1000) return inner;
+        return src;
+    }
+
     /** Ekranda gösterilecek kısa durum: asıl klasörde dosya var mı, boyutu, okunabiliyor mu. */
     static String why(Context c, String name) {
         File ext = c.getExternalFilesDir(null);

@@ -87,7 +87,7 @@ final class Drive {
         try {
             LocationManager lm = (LocationManager) ctx.getSystemService(Context.LOCATION_SERVICE);
             Location last = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
-            if (last != null && lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            if (last != null && System.currentTimeMillis() - last.getTime() < 10000L && lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
                 noteGpsFix(last);
             }
             lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, gps, Looper.getMainLooper());
@@ -96,7 +96,7 @@ final class Drive {
             boolean net = lm.getAllProviders().contains(LocationManager.NETWORK_PROVIDER);
             if (net) lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 5000, 0, gps, Looper.getMainLooper());
             if (last == null && net) last = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
-            if (last != null && System.currentTimeMillis() - last.getTime() < 10 * 60000L) feed(last);
+            if (last != null) feed(last);
         } catch (Throwable t) {
             android.util.Log.e("RXYOL", "GPS başlatılamadı", t);
         }

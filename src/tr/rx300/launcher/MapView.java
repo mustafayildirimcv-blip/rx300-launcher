@@ -236,7 +236,7 @@ final class MapView extends View {
     }
 
     static File dataFile(Context c) {
-        File f = DataFiles.find(c, "harita.bin", "harita_munih_v1.bin");
+        File f = DataFiles.findCached(c, "harita.bin", "harita.bin", "harita_munih_v1.bin");
         return f != null ? f : new File(c.getExternalFilesDir(null), "harita.bin");
     }
 
