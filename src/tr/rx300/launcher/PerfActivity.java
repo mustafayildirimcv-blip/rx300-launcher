@@ -142,7 +142,7 @@ public class PerfActivity extends Activity {
                 return true;
             }
         };
-        setContentView(view);
+        setContentView(LeftBar.wrap(this, view, -1));
     }
 
     private float maxScroll;

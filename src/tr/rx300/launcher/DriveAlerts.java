@@ -40,9 +40,15 @@ final class DriveAlerts {
         if (r == null) return;
         if (r.camDist >= 0) {
             if (lastCamWarned < 0 || r.camDist > lastCamWarned + 200) {
-                // yeni radar: hemen bip + sesli uyarı
+                // yeni radar: hemen bip + ardından sesli uyarı (çakışmasın diye 350 ms gecikmeli)
                 beep();
-                a.voice.say("Radar, " + (int) (Math.round(r.camDist / 50.0) * 50) + " metre" + (r.camLimit > 0 && r.camLimit < 255 ? ", sınır " + r.camLimit : ""));
+                final String msg = "Radar, " + (int) (Math.round(r.camDist / 50.0) * 50) + " metre"
+                        + (r.camLimit > 0 && r.camLimit < 255 ? ", sınır " + r.camLimit : "");
+                a.handler.postDelayed(new Runnable() {
+                    @Override public void run() {
+                        a.voice.say(msg);
+                    }
+                }, 350);
                 camStage = 1;
             } else if (camStage == 1 && r.camDist < 300) {
                 beep();

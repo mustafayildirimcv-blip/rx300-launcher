@@ -123,7 +123,7 @@ public class FuelActivity extends Activity implements Drive.Listener {
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(0, -1, 56);
         mp.leftMargin = dp(16);
         root.addView(mb, mp);
-        setContentView(root);
+        setContentView(LeftBar.wrap(this, root, -1));
     }
 
     @Override

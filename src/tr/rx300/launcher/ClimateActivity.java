@@ -60,7 +60,7 @@ public class ClimateActivity extends Activity {
         // ekranda görünmeyen klima paneli: hava yönü ve fan adımlarını (modeTo / fanTo) o yürütür
         ctl = new ClimateCtl(this);
         ctl.setClimate(MainActivity.sharedClimate);
-        setContentView(root);
+        setContentView(LeftBar.wrap(this, root, -1));
     }
 
     @Override

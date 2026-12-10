@@ -171,10 +171,13 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
             if (bt.available()) {
                 if (bt.isPlaying()) {
                     BtSource.request(a);
-                    android.util.Log.i("RX", "otomatik devam: müzik çalıyor");
-                    return;
+                    if (BtRouteAttempt.isBluetooth(BtSource.setting(a, "mcu_current_source"))) {
+                        android.util.Log.i("RX", "otomatik devam: müzik çalıyor");
+                        return;
+                    }
+                } else if (Boolean.TRUE.equals(bt.a2dpConnected())) {
+                    bt.cmd(BtMusic.PLAY);
                 }
-                if (Boolean.TRUE.equals(bt.a2dpConnected())) bt.cmd(BtMusic.PLAY);
             }
             postDelayed(this, 5000);
         }

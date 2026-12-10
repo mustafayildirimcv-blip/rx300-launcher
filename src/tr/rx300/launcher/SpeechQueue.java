@@ -31,6 +31,7 @@ final class SpeechQueue {
 
     Job submit(String text, boolean nav, long now) {
         if (nav && duplicate(text)) return null;
+        if (nav && navigation.size() >= 2) navigation.pollFirst();
         if (feedback.size() + navigation.size() >= CAPACITY) return null;
         Job job = new Job(++serial, now, text, nav);
         (nav ? navigation : feedback).addLast(job);

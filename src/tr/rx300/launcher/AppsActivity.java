@@ -92,7 +92,7 @@ public class AppsActivity extends Activity {
             }
         });
         root.addView(grid, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        setContentView(root);
+        setContentView(LeftBar.wrap(this, root, LeftBar.APPS));
     }
 
     private TextView newItem() {

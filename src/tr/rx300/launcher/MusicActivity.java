@@ -53,7 +53,7 @@ public class MusicActivity extends Activity {
                 return touch(e);
             }
         };
-        setContentView(view);
+        setContentView(LeftBar.wrap(this, view, -1));
     }
 
     private final Runnable poll = new Runnable() {

@@ -142,7 +142,7 @@ public class ParkActivity extends Activity {
         list.setPadding(0, 0, 0, dp(20));
         sv.addView(list);
         root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
-        setContentView(root);
+        setContentView(LeftBar.wrap(this, root, LeftBar.PARK));
     }
 
     private void buildPopup() {

@@ -98,10 +98,9 @@ public class MainActivity extends Activity {
         outer.addView(buildMap(), new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
         rightCol = tiles.build();
-        FrameLayout.LayoutParams rcp = new FrameLayout.LayoutParams(dp(Dims.RIGHT_COL_W), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.RIGHT | Gravity.TOP);
+        FrameLayout.LayoutParams rcp = new FrameLayout.LayoutParams(dp(Dims.RIGHT_COL_W), dp(220), Gravity.RIGHT | Gravity.TOP);
         rcp.topMargin = 2 * g + dp(Dims.SEARCH_H);
         rcp.rightMargin = g;
-        rcp.bottomMargin = dockH + g + dp(12);
         outer.addView(rightCol, rcp);
         addMapModeButton(outer, g);
         gpsBadge = new GpsBadge(this);
@@ -149,7 +148,7 @@ public class MainActivity extends Activity {
             android.util.Log.e("RXSES", "tuş alıcısı", t);
         }
 
-        setContentView(outer);
+        setContentView(LeftBar.wrap(this, outer, LeftBar.LEXUS));
         places.handleExtras(getIntent());
         Perf.mark("ana ekran onCreate", tCreate);
     }

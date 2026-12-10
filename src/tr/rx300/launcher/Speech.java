@@ -50,6 +50,10 @@ final class Speech {
     private Runnable initTimeout, timeout;
     private MediaPlayer player;
     private File wave;
+    private android.media.AudioFocusRequest focusReq;
+    private final AudioManager.OnAudioFocusChangeListener focusL = new AudioManager.OnAudioFocusChangeListener() {
+        @Override public void onAudioFocusChange(int change) { }
+    };
     private String engineInfo = "başlamadı";
     String last = "henüz konuşmadı";
 
@@ -122,7 +126,20 @@ final class Speech {
         } else if (ready) {
             synthesize(job);
         } else if (!ensureEngine()) {
-            finish(job.id, engineInfo);
+            long wait = retryAt - SystemClock.elapsedRealtime();
+            if (wait > 0 && wait <= 6000) {
+                main.postDelayed(new Runnable() {
+                    @Override public void run() {
+                        SpeechQueue.Job a = queue.active();
+                        if (a != null && queue.at(a.id, Stage.ENGINE)) {
+                            if (ready) synthesize(a);
+                            else if (!ensureEngine()) finish(a.id, engineInfo);
+                        }
+                    }
+                }, wait + 50);
+            } else {
+                finish(job.id, engineInfo);
+            }
         }
     }
 
@@ -321,9 +338,10 @@ final class Speech {
                 finish(job.id, "TTS ses süresi sıfır");
                 return;
             }
-            // NWD odağı MAY_DUCK için de müziği durdurabiliyor. Anons odağı ve kaynak değiştirmez.
-            mp.start();
             AudioManager audio = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
+            requestFocus(audio);
+            mp.setVolume(1.0f, 1.0f);
+            mp.start();
             int volume = -1;
             if (audio != null) {
                 try {
@@ -374,6 +392,7 @@ final class Speech {
             player.release();
             player = null;
         }
+        abandonFocus();
         if (wave != null) {
             wave.delete();
             wave = null;
@@ -383,6 +402,41 @@ final class Speech {
         BtSource.record(app, last);
         notifyDone(callbacks.remove(id), error == null);
         pump();
+    }
+
+    private void requestFocus(AudioManager audio) {
+        if (audio == null) return;
+        try {
+            int usage = app.getSharedPreferences("rx", 0).getBoolean(MEDIA_OUTPUT, false)
+                    ? AudioAttributes.USAGE_MEDIA : AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE;
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                focusReq = new android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                        .setAudioAttributes(new AudioAttributes.Builder()
+                                .setUsage(usage).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                        .setOnAudioFocusChangeListener(focusL)
+                        .build();
+                audio.requestAudioFocus(focusReq);
+            } else {
+                audio.requestAudioFocus(focusL, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK);
+            }
+        } catch (RuntimeException e) {
+            RxLog.w(e);
+        }
+    }
+
+    private void abandonFocus() {
+        try {
+            AudioManager audio = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
+            if (audio == null) return;
+            if (android.os.Build.VERSION.SDK_INT >= 26 && focusReq != null) {
+                audio.abandonAudioFocusRequest(focusReq);
+                focusReq = null;
+            } else {
+                audio.abandonAudioFocus(focusL);
+            }
+        } catch (RuntimeException e) {
+            RxLog.w(e);
+        }
     }
 
     private static void notifyDone(Done done, boolean completed) {

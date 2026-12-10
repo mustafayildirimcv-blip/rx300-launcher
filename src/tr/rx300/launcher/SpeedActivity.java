@@ -58,7 +58,7 @@ public class SpeedActivity extends Activity implements Drive.Listener {
         getWindow().setStatusBarColor(0xFF000000);
         getWindow().setNavigationBarColor(0xFF000000);
         g = new Gauge(this);
-        setContentView(g);
+        setContentView(LeftBar.wrap(this, g, -1));
     }
 
     @Override

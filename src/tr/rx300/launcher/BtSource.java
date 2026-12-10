@@ -34,6 +34,7 @@ final class BtSource {
     private static int lastSrc = Integer.MIN_VALUE, lastArm = Integer.MIN_VALUE;
     private static boolean playing;
     private static long lastRequest = -3000;
+    private static int verifyRetries;
     private static final Runnable VERIFY = new Runnable() {
         @Override public void run() {
             verify();
@@ -102,17 +103,22 @@ final class BtSource {
         watch(context);
         playing = true;
         long now = SystemClock.elapsedRealtime();
-        if (now - lastRequest < 3000 || !ATTEMPT.request(setting(app, SOURCE), now)) return;
+        if (now - lastRequest < 1500 || !ATTEMPT.request(setting(app, SOURCE), now)) return;
         lastRequest = now;
+        verifyRetries = 0;
+        sendSourceChange("Bluetooth kaynağı istendi");
+        MAIN.postDelayed(VERIFY, 1400);
+    }
+
+    private static void sendSourceChange(String label) {
         try {
             Intent intent = new Intent("com.nwd.action.ACTION_REQUEST_CHANGE_SOURCE");
             intent.putExtra("extra_source_id", SRC_BT);
             app.sendBroadcast(intent);
-            record(app, "Bluetooth kaynağı istendi");
+            record(app, label);
         } catch (RuntimeException e) {
             record(app, "Bluetooth kaynak isteği hatası: " + e.getClass().getSimpleName());
         }
-        MAIN.postDelayed(VERIFY, 1400);
     }
 
     static void paused(Context context) {
@@ -132,43 +138,14 @@ final class BtSource {
             record(app, "BT kaynak geçişi doğrulandı");
             return;
         }
-        Activity screen = foreground.get();
-        boolean visible = screen != null && screen.hasWindowFocus() && !screen.isFinishing();
-        if (ATTEMPT.fallback(source, SystemClock.elapsedRealtime(), visible, Speech.get(app).busy())) {
-            openVendor(screen);
-        } else if (ATTEMPT.pending()) {
-            MAIN.postDelayed(VERIFY, 500);
+        if (playing && verifyRetries < 5) {
+            verifyRetries++;
+            sendSourceChange("BT kaynağı yeniden istendi (" + verifyRetries + ")");
+            MAIN.postDelayed(VERIFY, 1500);
         } else {
+            ATTEMPT.pause();
             record(app, "BT kaynak geçişi doğrulanamadı");
         }
-    }
-
-    private static void openVendor(Activity screen) {
-        Intent vendor = app.getPackageManager().getLaunchIntentForPackage(MusicCard.BT_PKG);
-        if (vendor == null) {
-            record(app, "BT Müzik uygulaması bulunamadı");
-            return;
-        }
-        final int returnTask = screen.getTaskId();
-        try {
-            screen.startActivity(vendor.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
-            record(app, "doğrudan geçiş doğrulanmadı, BT Müzik kısa açıldı");
-        } catch (RuntimeException e) {
-            record(app, "BT Müzik açılamadı: " + e.getClass().getSimpleName());
-            return;
-        }
-        MAIN.postDelayed(new Runnable() {
-            @Override public void run() {
-                try {
-                    ActivityManager manager = (ActivityManager) app.getSystemService(Context.ACTIVITY_SERVICE);
-                    manager.moveTaskToFront(returnTask, ActivityManager.MOVE_TASK_NO_USER_ACTION);
-                } catch (RuntimeException e) {
-                    record(app, "ekrana otomatik dönülemedi: " + e.getClass().getSimpleName());
-                }
-                record(app, BtRouteAttempt.isBluetooth(setting(app, SOURCE))
-                        ? "BT Müzik sonrası kaynak doğrulandı" : "BT Müzik sonrası kaynak doğrulanamadı");
-            }
-        }, 1500);
     }
 
     private static void note() {

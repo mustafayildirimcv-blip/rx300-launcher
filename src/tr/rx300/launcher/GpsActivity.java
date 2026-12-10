@@ -127,7 +127,7 @@ public class GpsActivity extends Activity {
                 return true;
             }
         };
-        setContentView(view);
+        setContentView(LeftBar.wrap(this, view, -1));
     }
 
     private void fill() {
