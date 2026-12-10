@@ -213,6 +213,26 @@ final class MapData {
         return kmh < 35 ? 16f : kmh < 70 ? 15f : kmh < 105 ? 14.5f : 14f;
     }
 
+    /**
+     * Dinamik takip yakınlığı: otoyolda (> 90 km/h) geniş açı, kavşağa 300 m kala yumuşak yakınlaşma.
+     * distToTurnM < 0 ise aktif dönüş yok.
+     */
+    static float autoZoom(float kmh, double distToTurnM) {
+        float base;
+        if (kmh <= 30f) base = 16.2f;
+        else if (kmh <= 70f) base = 16.2f - (kmh - 30f) / 40f * 1.0f;      // 16.2 -> 15.2
+        else if (kmh <= 90f) base = 15.2f - (kmh - 70f) / 20f * 0.6f;      // 15.2 -> 14.6
+        else base = Math.max(13.7f, 14.6f - (kmh - 90f) / 40f * 0.9f);     // >90 km/h: 14.6 -> 13.7 (geniş açı)
+
+        if (distToTurnM >= 0 && distToTurnM < 300.0) {
+            float t = (float) ((300.0 - distToTurnM) / 300.0);
+            float smooth = t * t * (3f - 2f * t);
+            float junctionZ = 16.4f;
+            if (junctionZ > base) base += (junctionZ - base) * smooth;
+        }
+        return base;
+    }
+
     // ---------------- Web Mercator (dünya 0..1)
 
     static double mx(double lon) {

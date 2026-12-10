@@ -270,7 +270,7 @@ final class MapView extends View {
         rot1 = headingUp() ? heading : 0;
         if (follow) {
             float tz = zoom;
-            if (now > manualZoomUntil) tz = MapData.autoZoom(l.hasSpeed() ? l.getSpeed() * 3.6f : 0);
+            if (now > manualZoomUntil) tz = MapData.autoZoom(l.hasSpeed() ? l.getSpeed() * 3.6f : 0, junctionDist());
             if (first) {
                 cx = MapData.mx(l.getLongitude());
                 cy = MapData.my(l.getLatitude());
@@ -341,6 +341,10 @@ final class MapView extends View {
 
     private String rowName(Object[] r) {
         return fuel ? FuelData.title(r) : (String) r[1];
+    }
+
+    private double junctionDist() {
+        return ns != null && !ns.arrived && ns.nextMan() != null ? ns.distToNext() : -1;
     }
 
     void setSession(NavSession s) {
@@ -454,7 +458,7 @@ final class MapView extends View {
             follow = true;
             manualZoomUntil = 0;
             if (loc != null) animateTo(MapData.mx(loc.getLongitude()), MapData.my(loc.getLatitude()),
-                    MapData.autoZoom(loc.hasSpeed() ? loc.getSpeed() * 3.6f : 0));
+                    MapData.autoZoom(loc.hasSpeed() ? loc.getSpeed() * 3.6f : 0, junctionDist()));
             invalidate();
             return;
         }
