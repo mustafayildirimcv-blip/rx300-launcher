@@ -27,7 +27,7 @@ final class BtMusic {
 
     static final int PLAY = 0, PAUSE = 1, NEXT = 2, PREV = 3;
     private static final String DESC = "com.bt.BTFeature";
-    private static final int T_PLAY_CONTROL = 0x17, T_IS_PLAYING = 0x18, T_QUERY_ID3 = 0x3c, T_IS_A2DP = 0x24;
+    private static final int T_PLAY_CONTROL = 0x17, T_IS_PLAYING = 0x18, T_QUERY_ID3 = 0x3c, T_IS_A2DP = 0x24, T_SET_BT_MUTE = 39;
 
     private final Context ctx;
     private final Listener ls;
@@ -40,7 +40,10 @@ final class BtMusic {
         @Override public void run() {
             if (svc == null) return;
             playing = isPlaying();
-            if (playing) BtSource.request(ctx);
+            if (playing) {
+                unmute();
+                BtSource.request(ctx);
+            }
             notifyL();
         }
     };
@@ -56,7 +59,10 @@ final class BtMusic {
             svc = b;
             android.util.Log.i("RX", "bt servisi bağlandı: " + n);
             playing = isPlaying();
-            if (playing) BtSource.request(ctx);
+            if (playing) {
+                unmute();
+                BtSource.request(ctx);
+            }
             query();
             notifyL();
         }
@@ -79,6 +85,7 @@ final class BtMusic {
                 if (artUri != null) android.util.Log.i("RX", "bt kapak: " + artUri);
             } else if ("com.bt.ACTION_BT_MUSIC_PLAY".equals(a)) {
                 playing = true;
+                unmute();
             } else if ("com.bt.ACTION_BT_MUSIC_PAUSE".equals(a) || "com.bt.ACTION_A2DP_RELEASE".equals(a)) {
                 main.removeCallbacks(checkPlayback);
                 playing = false;
@@ -111,7 +118,10 @@ final class BtMusic {
             }
         }
         if (bound) {
-            if (isPlaying()) BtSource.request(ctx);
+            if (isPlaying()) {
+                unmute();
+                BtSource.request(ctx);
+            }
             query();
             return svc != null;
         }
@@ -168,11 +178,13 @@ final class BtMusic {
             if (accepted) {
                 if (c == PLAY) {
                     playing = true;
+                    unmute();
                     BtSource.request(ctx);
                 } else if (c == PAUSE) {
                     playing = false;
                     BtSource.paused(ctx);
                 } else if (isPlaying()) {
+                    unmute();
                     BtSource.request(ctx);
                 }
                 notifyL();
@@ -221,6 +233,29 @@ final class BtMusic {
         } finally {
             d.recycle();
             r.recycle();
+        }
+    }
+
+    /** BT Müzik uygulamasını açmadan A2DP sesini açar (BTFeature.setBtMusicMute(false), tx 39). */
+    void unmute() {
+        Parcel d = Parcel.obtain(), r = Parcel.obtain();
+        try {
+            if (svc != null) {
+                d.writeInterfaceToken(DESC);
+                d.writeInt(0);
+                svc.transact(T_SET_BT_MUTE, d, r, 0);
+                r.readException();
+                android.util.Log.i("RXSES", "BT ses açıldı (setBtMusicMute=false)");
+            }
+        } catch (Throwable t) {
+            RxLog.w(t);
+        } finally {
+            d.recycle();
+            r.recycle();
+        }
+        try {
+            ctx.sendBroadcast(new Intent("com.bt.ACTION_A2DP_UNMUTE"));
+        } catch (Throwable ignored) {
         }
     }
 
