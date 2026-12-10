@@ -120,7 +120,7 @@ final class MapView extends View {
     private final Rect src = new Rect();
     private final RectF dst = new RectF(), half = new RectF();
     private final Path arrow = new Path();
-    private final RectF btnPlus = new RectF(), btnMinus = new RectF(), btnCenter = new RectF(), btnExitFuel = new RectF(), btnRadar = new RectF();
+    private final RectF btnPlus = new RectF(), btnMinus = new RectF(), btnCenter = new RectF(), btnExitFuel = new RectF(), btnRadar = new RectF(), btnSpeed = new RectF();
     private final GestureDetector gd;
     private final ScaleGestureDetector sgd;
 
@@ -461,6 +461,12 @@ final class MapView extends View {
             return;
         }
         if (route != null && btnStop.contains(lx, ly)) { ls.onStopNav(); return; }
+        if (!fuel && !btnSpeed.isEmpty() && btnSpeed.contains(lx, ly)) {
+            if (getContext() instanceof MainActivity) {
+                ((MainActivity) getContext()).openSpeed();
+                return;
+            }
+        }
         if (rot != 0) {                       // harita dönükken dokunulan noktayı düz haritaya çevir
             float ay = anchorY(), ox = x - cxs(), oy = y - ay;
             double r = Math.toRadians(rot);
@@ -883,15 +889,15 @@ final class MapView extends View {
 
     /** Hız ve hız sınırı rozeti (sol alt, cam kart). Konum yoksa çizilmez. */
     private void drawSpeed(Canvas c, float visibleHeight) {
-        if (loc == null) return;
+        if (loc == null) { btnSpeed.setEmpty(); return; }
         Drive dr = Drive.get(getContext());
         RoadIndex.Result rd = dr.road;
         int lim = rd != null ? rd.limit : 0;
         boolean hasLim = lim > 0 && lim < 255;
         float bw = hasLim ? SPEED_MAX_WIDTH : 116, bh = SPEED_HEIGHT, l = SPEED_LEFT;
         float b = visibleHeight - BOTTOM_MARGIN;
-        tmpR.set(l, b - bh, l + bw, b);
-        Theme.glass(c, p, tmpR, Theme.R_CARD, 1, false);
+        btnSpeed.set(l, b - bh, l + bw, b);
+        Theme.glass(c, p, btnSpeed, Theme.R_CARD, 1, false);
         int kmh = (int) Math.round(Math.max(0, dr.kmh));
         boolean over = hasLim && kmh > lim + 3;
         p.setTextAlign(Paint.Align.CENTER);
