@@ -91,6 +91,9 @@ final class Drive {
                 noteGpsFix(last);
             }
             lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, gps, Looper.getMainLooper());
+            try {
+                lm.registerGnssStatusCallback(new android.location.GnssStatus.Callback() { });
+            } catch (Throwable ignored) { }
             started = true;
             // içeride GPS yokken kaba konum (hız yok, sadece yol adı/sınır) — ünitede ağ sağlayıcısı yok, varsa kullan
             boolean net = lm.getAllProviders().contains(LocationManager.NETWORK_PROVIDER);
@@ -192,6 +195,7 @@ final class Drive {
         tripLast = now;
         loc = l;
         kmh = v;
+        for (Listener x : new ArrayList<>(listeners)) x.onDrive(Drive.this);
 
         // --- yol sorgusu arka planda
         if (thread == null) {
@@ -241,7 +245,7 @@ final class Drive {
     private void loadRoads() {
         if (roads != null || System.currentTimeMillis() - roadsTry < 20000) return;
         roadsTry = System.currentTimeMillis();
-        File any = DataFiles.find(ctx, "roads.bin");
+        File any = DataFiles.findCached(ctx, "roads.bin", "roads.bin");
         File[] cands = {
                 any != null ? any : new File(ctx.getExternalFilesDir(null), "roads.bin"),
                 new File("/sdcard/roads.bin"),
