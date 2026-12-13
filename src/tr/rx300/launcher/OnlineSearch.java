@@ -205,8 +205,14 @@ final class OnlineSearch {
                     if (sl > 0) rest = rest.substring(0, sl);
                     String place = URLDecoder.decode(rest.replace('+', ' '), "UTF-8").trim();
                     if (!place.isEmpty()) {
-                        List<AddressIndex.Hit> hits = search(place, 48.137, 11.575, 1);
-                        if (!hits.isEmpty()) return new double[]{hits.get(0).lat, hits.get(0).lon};
+                        String cand = place;
+                        while (!cand.isEmpty()) {
+                            List<AddressIndex.Hit> hits = search(cand, 48.137, 11.575, 1);
+                            if (!hits.isEmpty()) return new double[]{hits.get(0).lat, hits.get(0).lon};
+                            int comma = cand.indexOf(',');
+                            if (comma < 0) break;
+                            cand = cand.substring(comma + 1).trim();
+                        }
                     }
                 }
                 return extractLatLon(sb.toString(), true);
