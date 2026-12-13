@@ -25,3 +25,12 @@
 
 ## Henüz eski görünümde
 GPS ve Performans (tanılama sayfaları).
+
+## v172–v189
+- Rota ufuk perspektifinde ekran uzayında çizilir; tasarım 1280×720, `u = min(w/1280, h/720)` ile ölçeklenir
+- MENÜ halkası (alt orta), yeni radyo ve adres sayfaları, belirgin geri düğmeleri, Park sayfası Ufuk görünümünde
+- Solda (sürücü tarafı) çalan şarkı / radyo, önceki · oynat · sonraki
+- Rota kartı ve varış saati kalın, okunaklı; rota varken radar anında manevra kartı yerine büyük "Radar" (v185)
+- Ufuk çizgisi yaklaşan virajla kıvrılır (`HorizonBend.java`, testli) (v186)
+- Tanıtım modu (`Demo.java`): `am start -n tr.rx300.launcher/.MainActivity --ez demo true` ile ≈110 sn kendi kendini gösterir; konum, klima ve şarkı taklit edilir, araca komut gitmez (v183)
+- Açılış: `res/raw/ufuk_intro_video.mp4` (6 sn, Google Flow ile üretildi, yüzde etiketleri temizlendi) `UfukVideoIntro` ile donanım çözücüde oynar, sonda ana ekrana erir, dokununca geçilir; video yoksa fotoğraflı `UfukIntro` (v188–v189). mp4 APK'da sıkıştırılmadan paketlenir (`apktool.yml` → `doNotCompress: mp4`)
