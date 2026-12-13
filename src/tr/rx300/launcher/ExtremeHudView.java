@@ -172,9 +172,9 @@ final class ExtremeHudView extends View {
                 if (dStr.length() > 26) dStr = dStr.substring(0, 25) + "…";
                 p.setTextAlign(Paint.Align.CENTER);
                 p.setTypeface(Theme.bold());
-                p.setTextSize(17 * d);
+                p.setTextSize(22 * d);
                 p.setColor(0xFFE2C478);
-                c.drawText("→ " + dStr, rightCx, h * 0.17f, p);
+                c.drawText("→ " + dStr, rightCx, h * 0.16f, p);
             }
             drawCyanArrow(c, rightCx, h * 0.34f, 64 * d, m == null || m.right);
             p.setTextAlign(Paint.Align.CENTER);

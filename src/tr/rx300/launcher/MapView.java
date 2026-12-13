@@ -817,8 +817,8 @@ final class MapView extends View {
         double dist = ns != null ? ns.distToNext() : (m != null ? m.at : 0);
         // dönüş kartı
         boolean hasDest = route.destName != null && !route.destName.trim().isEmpty();
-        float L = 16, T = 16, W = Math.min(540, w * 0.56f), H = hasDest ? 174 : 148;
-        float topPad = hasDest ? 26 : 0;
+        float L = 16, T = 16, W = Math.min(540, w * 0.56f), H = hasDest ? 182 : 148;
+        float topPad = hasDest ? 34 : 0;
         tmpR.set(L, T, L + W, T + H);
         if (!extreme) {
             Theme.glass(c, p, tmpR, Theme.R_CARD, 1, false);
@@ -831,8 +831,8 @@ final class MapView extends View {
             p.setColor(0xFFE2C478);
             p.setTextAlign(Paint.Align.LEFT);
             p.setTypeface(Theme.bold());
-            p.setTextSize(18);
-            c.drawText(ellipsize("Hedef: " + route.destName.trim(), W - 36), L + 18, T + 26, p);
+            p.setTextSize(22);
+            c.drawText(ellipsize("Hedef: " + route.destName.trim(), W - 36), L + 18, T + 31, p);
         }
         if (m != null) {
             drawManIcon(c, m, L + 64, T + topPad + (H - topPad) / 2, 108);
