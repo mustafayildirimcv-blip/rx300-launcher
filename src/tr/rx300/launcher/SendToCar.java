@@ -147,6 +147,11 @@ final class SendToCar {
                     if (upd == null) continue;
                     long uid = upd.optLong("update_id", 0L);
                     if (uid >= nextOffset) nextOffset = uid + 1;
+                    JSONObject cb = upd.optJSONObject("callback_query");
+                    if (cb != null) {
+                        handleTelegramCallback(token, sp, cb);
+                        continue;
+                    }
                     JSONObject msg = upd.optJSONObject("message");
                     if (msg == null) continue;
                     handleTelegramMessage(token, sp, msg);
@@ -197,16 +202,8 @@ final class SendToCar {
         if (text.isEmpty()) return;
         String lower = text.toLowerCase(Locale.US);
 
-        if ("/start".equals(lower) || "/help".equals(lower)) {
-            replyTelegram(token, chatId,
-                    "RX300 Yolcu & Kumanda Modu:\n"
-                            + "• Adres, mekan veya Google Maps linki → rota başlar\n"
-                            + "• /nerede → aracın anlık konumu\n"
-                            + "• /durum → km, hız, klima ve radyo özeti\n"
-                            + "• /klima, /bugu, /auto, /ic\n"
-                            + "• /sicaklik 22, /fan 3\n"
-                            + "• /radyo <isim> veya /radyo dur\n"
-                            + (isOwner ? "• /yolcu ac | kapat (diğer yolculara izin)" : ""));
+        if ("/start".equals(lower) || "/help".equals(lower) || "/menu".equals(lower)) {
+            sendMenuTelegram(token, chatId, isOwner);
             return;
         }
         if (lower.startsWith("/yolcu")) {
@@ -317,6 +314,136 @@ final class SendToCar {
         }
         sb.append("• Yolcu Modu: ").append(sp.getBoolean("tg_passenger", false) ? "Açık" : "Kapalı");
         return sb.toString().trim();
+    }
+
+    private void handleTelegramCallback(String token, SharedPreferences sp, JSONObject cb) {
+        String cbId = cb.optString("id", "");
+        String data = cb.optString("data", "");
+        JSONObject m = cb.optJSONObject("message");
+        JSONObject chat = m != null ? m.optJSONObject("chat") : null;
+        if (chat == null) return;
+        long chatId = chat.optLong("id", 0L);
+        if (chatId == 0L) return;
+
+        long allowedChat = sp.getLong("tg_chat_id", 0L);
+        boolean passengerMode = sp.getBoolean("tg_passenger", false);
+        if (allowedChat != 0L && allowedChat != chatId && !passengerMode) {
+            answerCallback(token, cbId, "Yolcu modu kapalı");
+            return;
+        }
+
+        String feedback = "Tamam";
+        if ("cmd:power".equals(data)) feedback = handleClimate("power");
+        else if ("cmd:defog".equals(data)) feedback = handleClimate("defog");
+        else if ("cmd:auto".equals(data)) feedback = handleClimate("auto");
+        else if ("cmd:temp20".equals(data)) feedback = setTemp(20f);
+        else if ("cmd:temp22".equals(data)) feedback = setTemp(22f);
+        else if ("cmd:temp24".equals(data)) feedback = setTemp(24f);
+        else if ("cmd:fan2".equals(data)) feedback = setFan(2);
+        else if ("cmd:fan4".equals(data)) feedback = setFan(4);
+        else if ("cmd:radio_kral".equals(data)) feedback = playRadioQuery("kral pop");
+        else if ("cmd:radio_bayern".equals(data)) feedback = playRadioQuery("bayern 3");
+        else if ("cmd:radio_stop".equals(data)) {
+            ui.post(new Runnable() { @Override public void run() { RadioService.stop(a); } });
+            feedback = "Radyo durduruldu";
+        } else if ("cmd:loc".equals(data)) {
+            android.location.Location cur = Drive.get(a).loc;
+            if (cur == null) feedback = "GPS henüz hazır değil";
+            else {
+                sendLocationTelegram(token, chatId, cur.getLatitude(), cur.getLongitude());
+                feedback = "Konum gönderildi";
+            }
+        } else if ("cmd:status".equals(data)) {
+            replyTelegram(token, chatId, buildStatusText(sp));
+            feedback = "Durum gönderildi";
+        }
+        answerCallback(token, cbId, feedback);
+    }
+
+    private String setTemp(final float temp) {
+        ui.post(new Runnable() {
+            @Override
+            public void run() {
+                if (a.ctl != null) {
+                    a.ctl.tempTo(true, temp);
+                    a.ctl.tempTo(false, temp);
+                }
+            }
+        });
+        return String.format(Locale.GERMANY, "Klima %.0f °C", temp);
+    }
+
+    private String setFan(final int fan) {
+        ui.post(new Runnable() {
+            @Override
+            public void run() {
+                if (a.ctl != null) a.ctl.fanTo(fan);
+            }
+        });
+        return "Fan " + fan;
+    }
+
+    private String playRadioQuery(String q) {
+        java.util.List<RadioApi.Station> st = RadioApi.search(q, "", "");
+        if (st.isEmpty()) return "Radyo bulunamadı: " + q;
+        final RadioApi.Station pick = st.get(0);
+        ui.post(new Runnable() {
+            @Override public void run() { RadioService.play(a, pick.name, pick.sub, pick.url); }
+        });
+        return "Çalıyor: " + pick.name;
+    }
+
+    private void sendMenuTelegram(String token, long chatId, boolean isOwner) {
+        try {
+            JSONArray rows = new JSONArray();
+            rows.put(btnRow(new String[][]{
+                    {"Klima Aç/Kapa", "cmd:power"}, {"Ön Buğu", "cmd:defog"}, {"AUTO", "cmd:auto"}
+            }));
+            rows.put(btnRow(new String[][]{
+                    {"20°C", "cmd:temp20"}, {"22°C", "cmd:temp22"}, {"24°C", "cmd:temp24"}, {"Fan 2", "cmd:fan2"}, {"Fan 4", "cmd:fan4"}
+            }));
+            rows.put(btnRow(new String[][]{
+                    {"Kral Pop", "cmd:radio_kral"}, {"Bayern 3", "cmd:radio_bayern"}, {"Radyo Dur", "cmd:radio_stop"}
+            }));
+            rows.put(btnRow(new String[][]{
+                    {"Konum", "cmd:loc"}, {"Durum", "cmd:status"}
+            }));
+            JSONObject markup = new JSONObject().put("inline_keyboard", rows);
+            String caption = "RX300 Kokpit Menüsü\nAdres veya Google Maps linki de gönderebilirsiniz."
+                    + (isOwner ? "\n(/yolcu ac | kapat)" : "");
+            String url = "https://api.telegram.org/bot" + token + "/sendMessage?chat_id=" + chatId
+                    + "&text=" + URLEncoder.encode(caption, "UTF-8")
+                    + "&reply_markup=" + URLEncoder.encode(markup.toString(), "UTF-8");
+            HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setConnectTimeout(4000);
+            conn.setReadTimeout(4000);
+            conn.getResponseCode();
+            conn.disconnect();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static JSONArray btnRow(String[][] pairs) throws Exception {
+        JSONArray r = new JSONArray();
+        for (String[] p : pairs) {
+            r.put(new JSONObject().put("text", p[0]).put("callback_data", p[1]));
+        }
+        return r;
+    }
+
+    private void answerCallback(String token, String cbId, String text) {
+        if (cbId == null || cbId.isEmpty()) return;
+        try {
+            String url = "https://api.telegram.org/bot" + token + "/answerCallbackQuery?callback_query_id="
+                    + URLEncoder.encode(cbId, "UTF-8")
+                    + "&text=" + URLEncoder.encode(text, "UTF-8");
+            HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setConnectTimeout(3000);
+            conn.setReadTimeout(3000);
+            conn.getResponseCode();
+            conn.disconnect();
+        } catch (Throwable ignored) {
+        }
     }
 
     private void sendLocationTelegram(String token, long chatId, double lat, double lon) {
