@@ -235,7 +235,14 @@ final class SendToCar {
             replyTelegram(token, chatId, buildStatusText(sp));
             return;
         }
-        if ("/klima".equals(lower)) { replyTelegram(token, chatId, handleClimate("power")); return; }
+        if ("klima".equals(lower) || "/klima".equals(lower)) {
+            sendClimateMenuTelegram(token, chatId);
+            return;
+        }
+        if ("/klima ac".equals(lower) || "/klima aç".equals(lower) || "/klima kapat".equals(lower)) {
+            replyTelegram(token, chatId, handleClimate("power"));
+            return;
+        }
         if ("/bugu".equals(lower))  { replyTelegram(token, chatId, handleClimate("defog")); return; }
         if ("/auto".equals(lower))  { replyTelegram(token, chatId, handleClimate("auto")); return; }
         if ("/ic".equals(lower))    { replyTelegram(token, chatId, handleClimate("recirc")); return; }
@@ -360,6 +367,9 @@ final class SendToCar {
         } else if ("cmd:menu".equals(data)) {
             sendMenuTelegram(token, chatId, allowedChat == chatId);
             feedback = "Ana menü";
+        } else if ("cmd:climate_menu".equals(data)) {
+            sendClimateMenuTelegram(token, chatId);
+            feedback = "Klima menüsü";
         } else if (data.startsWith("rc:")) {
             sendRadioListTelegram(token, chatId, data.substring(3), "");
             feedback = "Kanallar yüklendi";
@@ -462,6 +472,30 @@ final class SendToCar {
                     .put("text", caption)
                     .put("reply_markup", markup);
             telegramPost(url, body);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void sendClimateMenuTelegram(String token, long chatId) {
+        try {
+            JSONArray rows = new JSONArray();
+            rows.put(btnRow(new String[][]{
+                    {"❄️ Klima Aç/Kapa", "cmd:power"}, {"🌫 Ön Buğu", "cmd:defog"}, {"⚙️ AUTO", "cmd:auto"}
+            }));
+            rows.put(btnRow(new String[][]{
+                    {"🌡 20°C", "cmd:temp20"}, {"🌡 22°C", "cmd:temp22"}, {"🌡 24°C", "cmd:temp24"}
+            }));
+            rows.put(btnRow(new String[][]{
+                    {"💨 Fan 2", "cmd:fan2"}, {"💨 Fan 3", "cmd:fan3"}, {"💨 Fan 4", "cmd:fan4"}
+            }));
+            rows.put(btnRow(new String[][]{
+                    {"📊 Durum", "cmd:status"}, {"⬅️ Ana Menü", "cmd:menu"}
+            }));
+            JSONObject body = new JSONObject()
+                    .put("chat_id", chatId)
+                    .put("text", "❄️ Klima Kontrolü\nSıcaklık, fan hızı ve modları aşağıdan seçin:")
+                    .put("reply_markup", new JSONObject().put("inline_keyboard", rows));
+            telegramPost("https://api.telegram.org/bot" + token + "/sendMessage", body);
         } catch (Throwable ignored) {
         }
     }
