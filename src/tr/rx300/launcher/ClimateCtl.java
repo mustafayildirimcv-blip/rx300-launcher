@@ -35,6 +35,7 @@ final class ClimateCtl {
     }
 
     void tempTo(final boolean left, final float target) {
+        ensureMinFan(2);
         final Object tok = left ? "L" : "R";
         h.removeCallbacksAndMessages(tok);
         h.postAtTime(new Runnable() {
@@ -98,7 +99,20 @@ final class ClimateCtl {
         }, tok, SystemClock.uptimeMillis() + 1500);
     }
 
-    /** Klimayı aç: AUTO, ardından fan 2. */
+    /** Klima kapaliysa veya fan minFan altindaysa fan'i en az minFan yapar. */
+    void ensureMinFan(final int minFan) {
+        if (st != null && st.power && st.fan >= minFan) return;
+        final Object tok = "MINF";
+        h.removeCallbacksAndMessages(tok);
+        h.postAtTime(new Runnable() {
+            @Override
+            public void run() {
+                if (st == null || !st.power || st.fan < minFan) fanTo(minFan);
+            }
+        }, tok, SystemClock.uptimeMillis() + 900);
+    }
+
+    /** Klimayı aç: AUTO, ardından fan en az 2. */
     void powerOnFan2() {
         send(Climate.AUTO);
         final Object tok = "P";
@@ -106,8 +120,8 @@ final class ClimateCtl {
         h.postAtTime(new Runnable() {
             @Override
             public void run() {
-                fanTo(2);
+                if (st == null || !st.power || st.fan < 2) fanTo(2);
             }
-        }, tok, SystemClock.uptimeMillis() + 2500);
+        }, tok, SystemClock.uptimeMillis() + 1200);
     }
 }

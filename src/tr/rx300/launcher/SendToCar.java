@@ -765,10 +765,18 @@ final class SendToCar {
             public void run() {
                 MainActivity m = MainActivity.current;
                 if (m == null || m.climate == null) return;
-                if ("power".equals(cmd)) m.climate.send(Climate.POWER, 0);
-                else if ("defog".equals(cmd)) m.climate.send(Climate.FRONT_DEFOG, 0);
-                else if ("auto".equals(cmd)) m.climate.send(Climate.AUTO, 0);
-                else if ("recirc".equals(cmd)) m.climate.send(Climate.RECIRC, 0);
+                if ("power".equals(cmd)) {
+                    boolean isOff = m.climate.last == null || !m.climate.last.power;
+                    m.climate.send(Climate.POWER, 0);
+                    if (isOff && m.ctl != null) m.ctl.ensureMinFan(2);
+                } else if ("defog".equals(cmd)) {
+                    m.climate.send(Climate.FRONT_DEFOG, 0);
+                } else if ("auto".equals(cmd)) {
+                    if (m.ctl != null) m.ctl.powerOnFan2();
+                    else m.climate.send(Climate.AUTO, 0);
+                } else if ("recirc".equals(cmd)) {
+                    m.climate.send(Climate.RECIRC, 0);
+                }
             }
         });
         return "Klima komutu gönderildi (" + cmd + ")";
