@@ -32,6 +32,8 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
     private final RectF bPrev = new RectF(), bPlay = new RectF(), bNext = new RectF(), info = new RectF();
     private final RectF tmp = new RectF(), cov = new RectF();
     private final Path tmpPath = new Path();
+    private LinearGradient cardShader;
+    private int cardShaderH;
     private int down = -1;
     private MediaSessionManager msm;
     private MediaController ctl;
@@ -212,8 +214,18 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         bt.release();
     }
 
+    private boolean isRadioActive() {
+        return RadioService.playing || RadioService.loading
+                || (!bt.playing && !playing && RadioService.curName != null && !RadioService.curName.isEmpty());
+    }
+
     private void key(int code) {
         touchedAt = System.currentTimeMillis();
+        if (isRadioActive() && (code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || code == KeyEvent.KEYCODE_MEDIA_PLAY || code == KeyEvent.KEYCODE_MEDIA_PAUSE)) {
+            RadioService.toggle(a);
+            postInvalidateDelayed(200);
+            return;
+        }
         if (bluetoothKey(code)) return;
         if (ctl != null) {
             MediaController.TransportControls t = ctl.getTransportControls();
@@ -226,9 +238,9 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         a.mediaKey(code);
     }
 
-    /** Karta dokununca: kendi tam ekran müzik sayfamız (ünitenin müzik uygulaması "Bluetooth ayarları"ndan açılır). */
+    /** Karta dokununca: Online Radyo aktifse Radyo sayfasını, değilse Müzik sayfasını açar. */
     private void openApp() {
-        Intent i = new Intent(a, MusicActivity.class);
+        Intent i = new Intent(a, isRadioActive() ? RadioActivity.class : MusicActivity.class);
         try {
             a.startActivity(i);
             a.overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
@@ -252,7 +264,11 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         c.drawRoundRect(tmp.left, tmp.top + 3 * d, tmp.right, tmp.bottom + 4 * d, rad, rad, p);
         p.setColor(0x66141922);
         c.drawRoundRect(tmp, rad, rad, p);
-        p.setShader(new LinearGradient(0, 0, 0, h, 0x26FFFFFF, 0x06FFFFFF, Shader.TileMode.CLAMP));
+        if (cardShader == null || cardShaderH != h) {
+            cardShaderH = h;
+            cardShader = new LinearGradient(0, 0, 0, h, 0x26FFFFFF, 0x06FFFFFF, Shader.TileMode.CLAMP);
+        }
+        p.setShader(cardShader);
         c.drawRoundRect(tmp, rad, rad, p);
         p.setShader(null);
         p.setStyle(Paint.Style.STROKE);
@@ -283,21 +299,24 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
             p.setColor(0x8CFFFFFF);
             c.drawCircle(cov.centerX(), cov.centerY(), cs * 0.04f, p);
         }
+        boolean radio = isRadioActive();
         float tx = cov.right + 22 * d, tw = w - tx - pad;
         p.setTypeface(Typeface.DEFAULT_BOLD);
         p.setTextSize(13 * d);
         p.setTextAlign(Paint.Align.LEFT);
-        p.setColor(0xFF96AAFF);
-        c.drawText("BLUETOOTH", tx, cov.top + 14 * d, p);
+        p.setColor(radio ? 0xFF34D399 : 0xFF96AAFF);
+        c.drawText(radio ? "ONLINE RADYO" : "BLUETOOTH", tx, cov.top + 14 * d, p);
         p.setTextSize(27 * d);
         p.setColor(0xFFF4F6FA);
-        String tt = bt.title != null && !bt.title.isEmpty() ? bt.title : title;
-        String aa = bt.title != null && !bt.title.isEmpty() ? bt.artist : artist;
+        String tt = radio ? RadioService.curName : (bt.title != null && !bt.title.isEmpty() ? bt.title : title);
+        String aa = radio
+                ? (RadioService.loading ? "Bağlanıyor…" : (RadioService.playing ? (RadioService.curSub.isEmpty() ? "Canlı Yayın" : RadioService.curSub) : "Duraklatıldı"))
+                : (bt.title != null && !bt.title.isEmpty() ? bt.artist : artist);
         c.drawText(fit(tt != null && !tt.isEmpty() ? tt : "Bluetooth müzik", tw), tx, cov.top + 52 * d, p);
         p.setTypeface(Typeface.DEFAULT);
         p.setTextSize(18 * d);
         p.setColor(0xFFAAB2C3);
-        c.drawText(fit(aa != null && !aa.isEmpty() ? aa : (ctl == null && !bt.available() ? "Telefonu bağla, çalmaya başla" : ""), tw), tx, cov.top + 84 * d, p);
+        c.drawText(fit(aa != null && !aa.isEmpty() ? aa : (ctl == null && !bt.available() && !radio ? "Telefonu bağla, çalmaya başla" : ""), tw), tx, cov.top + 84 * d, p);
         // ilerleme
         float py = cov.bottom + 22 * d;
         p.setColor(0x28FFFFFF);
@@ -326,7 +345,7 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         int dark = 0xFF141622;
         p.setColor(dark);
         float s = r * 0.36f;
-        boolean pl = bt.available() ? bt.playing : playing;
+        boolean pl = radio ? RadioService.playing : (bt.available() ? bt.playing : playing);
         if (pl) {
             c.drawRect(cx - s * 0.85f, by - s, cx - s * 0.3f, by + s, p);
             c.drawRect(cx + s * 0.3f, by - s, cx + s * 0.85f, by + s, p);
