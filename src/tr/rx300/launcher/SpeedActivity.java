@@ -154,7 +154,7 @@ public class SpeedActivity extends Activity implements Drive.Listener {
                 shown += diff * 0.22f;
                 postInvalidateOnAnimation();
             } else shown = target;
-            float u = w / 1280f, hz = 360 * u;
+            float u = Math.min(w / 1280f, h / 720f), gx = (w - 1280 * u) / 2f, gy = (h - 720 * u) / 2f, hz = gy + 360 * u;
             boolean ov = over();
             ua.prepare(getContext(), w, h, hz, ov ? 0xFFEF4444 : 0);
             Ufuk.Pal pl = ua.pal;
@@ -163,8 +163,8 @@ public class SpeedActivity extends Activity implements Drive.Listener {
             // şerit çizgileri: kenarlar ufukta birleşir, orta kesik çizgi hızla akar
             int lane = pl.dark ? 0xCCFFFFFF : 0xCC1E293B;
             ua.stroke(lane, 4 * u);
-            c.drawLine(610 * u, hz, 310 * u, h, ua.p);
-            c.drawLine(670 * u, hz, 970 * u, h, ua.p);
+            c.drawLine(gx + 610 * u, hz, gx + 310 * u, h, ua.p);
+            c.drawLine(gx + 670 * u, hz, gx + 970 * u, h, ua.p);
             float phase = (android.os.SystemClock.uptimeMillis() % 100000) / 1000f * Math.max(0, shown) / 40f;
             for (int k = 0; k < 7; k++) {
                 float t = ((k + phase) % 7) / 7f;
@@ -173,6 +173,8 @@ public class SpeedActivity extends Activity implements Drive.Listener {
                 c.drawLine(w / 2f, y0, w / 2f, y1, ua.p);
             }
             if (shown > 1) postInvalidateDelayed(33);
+            c.save();
+            c.translate(gx, gy);
             // yay ve hız
             arcR.set(340 * u, 40 * u, 940 * u, 640 * u);
             ua.stroke(pl.line, 2 * u);
@@ -207,6 +209,7 @@ public class SpeedActivity extends Activity implements Drive.Listener {
             }
             ua.text(c, "basılı tut (kenarda): yolculuğu sıfırla", 1220 * u, 360 * u, 12 * u, ua.light, pl.faint, Paint.Align.RIGHT);
             ua.back(c, "Gösterge", u);
+            c.restore();
         }
 
         boolean over() {

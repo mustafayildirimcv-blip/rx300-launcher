@@ -36,7 +36,7 @@ final class UfukClimate extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
     private final RectF r = new RectF();
-    private float u = 1;
+    private float u = 1, ox, oy;
     private Ufuk.Pal pal;
     private Climate.State st;
     private final Typeface thin = Typeface.create("sans-serif-thin", Typeface.NORMAL);
@@ -64,7 +64,9 @@ final class UfukClimate extends View {
 
     @Override
     protected void onSizeChanged(int w, int h, int ow, int oh) {
-        u = w / 1280f;
+        u = Math.min(w / 1280f, h / 720f);
+        ox = (w - 1280 * u) / 2f;
+        oy = (h - 720 * u) / 2f;
         key = 0;
     }
 
@@ -83,9 +85,9 @@ final class UfukClimate extends View {
         }
         if (key == 0) {
             key = 1;
-            float hz = 380 * u;
+            float hz = oy + 380 * u;
             sky = new LinearGradient(0, 0, 0, hz, pal.skyTop, pal.dark ? pal.skyBot : pal.skyBot, Shader.TileMode.CLAMP);
-            glow = new RadialGradient(640 * u, 470 * u, 260 * u, new int[]{Ufuk.alpha(pal.acc, pal.dark ? 0x40 : 0x2C), Ufuk.alpha(pal.acc, 0)}, null, Shader.TileMode.CLAMP);
+            glow = new RadialGradient(ox + 640 * u, oy + 470 * u, 260 * u, new int[]{Ufuk.alpha(pal.acc, pal.dark ? 0x40 : 0x2C), Ufuk.alpha(pal.acc, 0)}, null, Shader.TileMode.CLAMP);
             body = pal.dark
                     ? new LinearGradient(30, 0, 330, 0, new int[]{0xFF161E2C, 0xFF0A0E16, 0xFF161E2C}, null, Shader.TileMode.CLAMP)
                     : new LinearGradient(30, 0, 330, 0, new int[]{0xFFE2E8F0, 0xFFFCFDFF, 0xFFE2E8F0}, null, Shader.TileMode.CLAMP);
@@ -94,15 +96,17 @@ final class UfukClimate extends View {
         // zemin
         c.drawColor(pal.dark ? pal.ground : pal.skyBot);
         p.setShader(sky);
-        c.drawRect(0, 0, w, 380 * u, p);
+        float hz = oy + 380 * u;
+        c.drawRect(0, 0, w, hz, p);
         p.setShader(null);
         p.setColor(Ufuk.alpha(pal.acc, 0x80));
-        c.drawRect(0, 380 * u - Math.max(1, u * .5f), w, 380 * u + Math.max(1, u * .5f), p);
+        c.drawRect(0, hz - Math.max(1, u * .5f), w, hz + Math.max(1, u * .5f), p);
         p.setShader(glow);
         c.drawRect(0, 150 * u, w, h, p);
         p.setShader(null);
 
         c.save();
+        c.translate(ox, oy);
         c.scale(u, u);
         long t = SystemClock.uptimeMillis();
         drawCar(c, t);
@@ -418,7 +422,8 @@ final class UfukClimate extends View {
     }
 
     private int find(float x, float y) {
-        for (int i = hn - 1; i >= 0; i--) if (hr[i].contains(x / u, y / u)) return hid[i];
+        float lx = (x - ox) / u, ly = (y - oy) / u;
+        for (int i = hn - 1; i >= 0; i--) if (hr[i].contains(lx, ly)) return hid[i];
         return -1;
     }
 
@@ -434,7 +439,7 @@ final class UfukClimate extends View {
 
     /** Bu dokunma alt şeritte mi (kaydırma ile karışmasın). */
     boolean inControls(float y) {
-        return y > 600 * u;
+        return y > oy + 600 * u;
     }
 
     @Override

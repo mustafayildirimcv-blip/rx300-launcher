@@ -29,7 +29,7 @@ final class UfukHome extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
     private final RectF r = new RectF();
-    private float u = 1;
+    private float u = 1, ox, offX, offY;
     private Ufuk.Pal pal;
     private Shader skyShader, glowShader, fadeShader, alertShader;
     private int shaderKey;
@@ -82,7 +82,9 @@ final class UfukHome extends View {
 
     @Override
     protected void onSizeChanged(int w, int h, int ow, int oh) {
-        u = w / 1280f;
+        // durum ve gezinme çubukları görünürse yükseklik 720'den az kalır: küçük olan ölçek, yatayda ortala
+        u = Math.min(w / 1280f, h / 720f);
+        ox = (w - 1280 * u) / 2f;
         shaderKey = 0;
         if (a.map != null) a.map.setUfuk(true, horizonPx());
     }
@@ -132,7 +134,10 @@ final class UfukHome extends View {
         c.drawRect(0, hz - Math.max(1, u * 0.5f), w, hz + Math.max(1, u * 0.5f), p);
 
         c.save();
+        c.translate(ox, 0);
         c.scale(u, u);
+        offX = ox / u;
+        offY = 0;
         if (page == PAGE_MENU) {
             drawMenu(c);
         } else if (page == PAGE_PALETTE) {
@@ -147,7 +152,11 @@ final class UfukHome extends View {
         c.drawRect(0, h - 150 * u, w, h, p);
         p.setShader(null);
         c.save();
+        float oy = h - 720 * u;
+        c.translate(ox, oy);
         c.scale(u, u);
+        offX = ox / u;
+        offY = oy / u;
         drawStrip(c);
         c.restore();
     }
@@ -187,7 +196,7 @@ final class UfukHome extends View {
     private void hit(int id, float l, float t, float rr, float b) {
         if (hits >= hitR.length) return;
         hitId[hits] = id;
-        hitR[hits].set(l, t, rr, b);
+        hitR[hits].set(l + offX, t + offY, rr + offX, b + offY);
         hits++;
     }
 

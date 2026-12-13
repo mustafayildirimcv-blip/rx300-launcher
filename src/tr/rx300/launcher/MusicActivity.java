@@ -74,11 +74,15 @@ public class MusicActivity extends Activity {
 
     /** Ufuk tasarımı: kapak ufkun üstünde parlar, zeminde yansıması; ilerleme ufuk çizgisi; ince oynatma düğmeleri. */
     private void drawUfuk(Canvas c, int w, int h, int st) {
-        float u = w / 1280f, hz = 380 * u;
+        float u = Math.min(w / 1280f, h / 720f), gx = (w - 1280 * u) / 2f, gy = (h - 720 * u) / 2f;
+        float hz = gy + 380 * u;
         ua.prepare(this, w, h, hz, 0);
         Ufuk.Pal pl = ua.pal;
         ua.sky(c, w, h, hz);
         ua.grid(c, w, h, hz, pl.acc);
+        c.save();
+        c.translate(gx, gy);
+        hz = 380 * u;                    // bundan sonrası tasarım koordinatında (kaydırılmış tuval)
         // kapak
         cr.set(530 * u, 120 * u, 750 * u, 340 * u);
         android.graphics.Paint p = ua.p;
@@ -165,11 +169,12 @@ public class MusicActivity extends Activity {
         ua.text(c, "sola / sağa kaydır: sonraki · önceki", 640 * u, 660 * u, 14 * u, ua.light, pl.faint, android.graphics.Paint.Align.CENTER);
         ua.back(c, "Müzik", u);
         ua.text(c, "Bluetooth ayarları", 1232 * u, 52 * u, 15 * u, ua.light, art.down == MusicArt.B_PHONE ? pl.acc : pl.dim, android.graphics.Paint.Align.RIGHT);
-        art.hit[MusicArt.B_BACK].set(0, 0, 260 * u, 80 * u);
-        art.hit[MusicArt.B_PHONE].set(1040 * u, 0, w, 80 * u);
-        art.hit[MusicArt.B_PLAY].set(580 * u, cy - 60 * u, 700 * u, cy + 60 * u);
-        art.hit[MusicArt.B_PREV].set(380 * u, cy - 60 * u, 520 * u, cy + 60 * u);
-        art.hit[MusicArt.B_NEXT].set(760 * u, cy - 60 * u, 900 * u, cy + 60 * u);
+        c.restore();
+        art.hit[MusicArt.B_BACK].set(0, 0, gx + 260 * u, gy + 80 * u);
+        art.hit[MusicArt.B_PHONE].set(gx + 1040 * u, 0, w, gy + 80 * u);
+        art.hit[MusicArt.B_PLAY].set(gx + 580 * u, gy + cy - 60 * u, gx + 700 * u, gy + cy + 60 * u);
+        art.hit[MusicArt.B_PREV].set(gx + 380 * u, gy + cy - 60 * u, gx + 520 * u, gy + cy + 60 * u);
+        art.hit[MusicArt.B_NEXT].set(gx + 760 * u, gy + cy - 60 * u, gx + 900 * u, gy + cy + 60 * u);
     }
 
     private final Runnable poll = new Runnable() {

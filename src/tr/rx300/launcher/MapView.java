@@ -507,6 +507,68 @@ final class MapView extends View {
         return Math.abs(fx - qa) <= half + r;
     }
 
+    private boolean ufukRoute;
+    private final Path ufukPath = new Path();
+    private final android.graphics.Matrix ufukM = new android.graphics.Matrix();
+    private final float[] ufukPt = new float[2];
+
+    /**
+     * Rota ve araç işareti perspektifli tuvale değil, ekrana çizilir: noktalar aynı dönüş + perspektif
+     * matrisiyle taşınır (bazı sürücülerde perspektifli tuvalde kalın çizgi görünmüyordu).
+     */
+    private void ufukOverlay(Canvas c, float ay) {
+        ufukM.set(persp);
+        if (rot != 0) ufukM.preRotate(-rot, cxs(), ay);
+        c.save();
+        c.clipRect(0, ufukHz, getWidth(), getHeight());
+        if (ufukRoute && upal != null) {
+            routePath.transform(ufukM, ufukPath);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeJoin(Paint.Join.ROUND);
+            p.setColor(Ufuk.alpha(upal.route, 0x50));
+            p.setStrokeWidth(24 * d);
+            c.drawPath(ufukPath, p);
+            p.setColor(upal.route);
+            p.setStrokeWidth(9 * d);
+            c.drawPath(ufukPath, p);
+            p.setColor(upal.routeHi);
+            p.setStrokeWidth(3 * d);
+            c.drawPath(ufukPath, p);
+            p.setStyle(Paint.Style.FILL);
+        }
+        if (loc != null && upal != null) {
+            ufukPt[0] = sx(MapData.mx(meLon()));
+            ufukPt[1] = sy(MapData.my(meLat()));
+            ufukM.mapPoints(ufukPt);
+            c.save();
+            c.translate(ufukPt[0], ufukPt[1]);
+            c.rotate(heading - rot);
+            c.scale(1.7f * d, 1.7f * d);
+            arrow.rewind();
+            arrow.moveTo(0, -17);
+            arrow.lineTo(12, 13);
+            arrow.lineTo(0, 6);
+            arrow.lineTo(-12, 13);
+            arrow.close();
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0x33000000);
+            c.translate(0, 2);
+            c.drawPath(arrow, p);
+            c.translate(0, -2);
+            p.setColor(upal.txt);
+            c.drawPath(arrow, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(2f);
+            p.setStrokeJoin(Paint.Join.ROUND);
+            p.setColor(upal.dark ? 0xFF000000 : 0xFFFFFFFF);
+            c.drawPath(arrow, p);
+            p.setStyle(Paint.Style.FILL);
+            c.restore();
+        }
+        c.restore();
+    }
+
     /** Ufka doğru sis: zemin rengi uzakta haritayı örter. */
     private void ufukFog(Canvas c, int w, int h) {
         int g = style.land;
@@ -736,13 +798,15 @@ final class MapView extends View {
         }
         wanted = now == null ? java.util.Collections.<Long>emptySet() : now;
         if (miss != null) for (long[] m : miss) request((int) m[0], (int) m[1], (int) m[2]);
+        ufukRoute = false;
         drawRoute(c);
         if (route == null) drawPins(c);
         else drawDestOnly(c);
-        drawMe(c);
+        if (!ufuk) drawMe(c);
         c.restore();                         // döndürme sonu
         if (ufuk) {
             ufukFog(c, w, h);
+            ufukOverlay(c, ay);
             c.restore();
             return;                          // yazılar ve düğmeler UfukHome'da
         }
@@ -940,7 +1004,12 @@ final class MapView extends View {
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeJoin(Paint.Join.ROUND);
-        if ((ufuk || ufukFlat) && upal != null) {
+        if (ufuk) {                       // perspektifte çizgi ekranda ayrıca çizilir (ufukOverlay)
+            ufukRoute = true;
+            p.setStyle(Paint.Style.FILL);
+            return;
+        }
+        if (ufukFlat && upal != null) {
             p.setColor(Ufuk.alpha(upal.route, 0x50));
             p.setStrokeWidth(26 * d);
             c.drawPath(routePath, p);
