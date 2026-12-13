@@ -182,14 +182,27 @@ final class OnlineSearch {
                     cur = loc;
                     continue;
                 }
-                // Sayfa gövdesinin ilk 16 KB'ında koordinat ara
+                // Sayfa gövdesinin ilk 128 KB'ında koordinat ara (yönlendirme URL'sinde /maps/place/<isim>/ varsa metin olarak da kullan)
                 StringBuilder sb = new StringBuilder();
                 try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"))) {
                     char[] buf = new char[4096];
                     int n;
-                    while (sb.length() < 16384 && (n = br.read(buf)) > 0) sb.append(buf, 0, n);
+                    while (sb.length() < 131072 && (n = br.read(buf)) > 0) sb.append(buf, 0, n);
                 }
-                return extractLatLon(sb.toString());
+                double[] bodyLl = extractLatLon(sb.toString());
+                if (bodyLl != null) return bodyLl;
+                int mp = cur.indexOf("/maps/place/");
+                if (mp >= 0) {
+                    String rest = cur.substring(mp + 12);
+                    int sl = rest.indexOf('/');
+                    if (sl > 0) rest = rest.substring(0, sl);
+                    String place = URLDecoder.decode(rest.replace('+', ' '), "UTF-8").trim();
+                    if (!place.isEmpty()) {
+                        List<AddressIndex.Hit> hits = search(place, 48.137, 11.575, 1);
+                        if (!hits.isEmpty()) return new double[]{hits.get(0).lat, hits.get(0).lon};
+                    }
+                }
+                return null;
             } catch (Throwable ignored) {
                 return null;
             } finally {

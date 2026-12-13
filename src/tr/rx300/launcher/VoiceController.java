@@ -114,6 +114,11 @@ final class VoiceController {
     // Sadece o anki kaynak radyoysa (mcu_current_source = 14) yapılır.
     static final int SRC_RADIO = 14;
     private boolean radioMuted;
+    private android.media.AudioFocusRequest voiceFocusReq;
+    private final android.media.AudioManager.OnAudioFocusChangeListener voiceFocusL =
+            new android.media.AudioManager.OnAudioFocusChangeListener() {
+                @Override public void onAudioFocusChange(int change) { }
+            };
     private final Runnable unduck = new Runnable() {
         @Override
         public void run() {
@@ -125,6 +130,24 @@ final class VoiceController {
         try {
             if (on) {
                 a.handler.removeCallbacks(unduck);
+                RadioService.duck(true);
+                try {
+                    android.media.AudioManager am = (android.media.AudioManager) a.getSystemService(android.content.Context.AUDIO_SERVICE);
+                    if (am != null) {
+                        if (voiceFocusReq == null) {
+                            voiceFocusReq = new android.media.AudioFocusRequest.Builder(
+                                    android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+                                    .setAudioAttributes(new android.media.AudioAttributes.Builder()
+                                            .setUsage(android.media.AudioAttributes.USAGE_ASSISTANT)
+                                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)
+                                            .build())
+                                    .setOnAudioFocusChangeListener(voiceFocusL)
+                                    .build();
+                        }
+                        am.requestAudioFocus(voiceFocusReq);
+                    }
+                } catch (Throwable ignored) {
+                }
                 if (!radioMuted && android.provider.Settings.System.getInt(a.getContentResolver(), "mcu_current_source", -1) == SRC_RADIO) {
                     String nav = android.provider.Settings.System.getString(a.getContentResolver(), "navigation_packagename");
                     if (nav == null || nav.isEmpty()) nav = "none";
@@ -135,7 +158,15 @@ final class VoiceController {
                     android.util.Log.i("RXSES", "radyo susturuldu (CAN kaynak → navigasyon)");
                 }
                 a.handler.postDelayed(unduck, 15000); // emniyet: ne olursa olsun 15 sn sonra geri aç
-            } else if (radioMuted) {
+            } else {
+                a.handler.removeCallbacks(unduck);
+                RadioService.duck(false);
+                try {
+                    android.media.AudioManager am = (android.media.AudioManager) a.getSystemService(android.content.Context.AUDIO_SERVICE);
+                    if (am != null && voiceFocusReq != null) am.abandonAudioFocusRequest(voiceFocusReq);
+                } catch (Throwable ignored) {
+                }
+                if (radioMuted) {
                 a.handler.removeCallbacks(unduck);
                 radioMuted = false;
                 // Bu araç tipinde CAN servisi "kaynak = radyo"yu araca iletmiyor; radyoyu araçta yeniden açan komutu
@@ -153,6 +184,7 @@ final class VoiceController {
                     }
                 }, 900);
                 android.util.Log.i("RXSES", "radyo geri açıldı (radyo ekranı kısa açıldı)");
+                }
             }
         } catch (Throwable t) {
             RxLog.w(t);
