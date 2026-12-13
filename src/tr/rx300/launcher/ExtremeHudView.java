@@ -62,13 +62,13 @@ final class ExtremeHudView extends View {
         boolean over = hasLim && kmh > lim + 3;
         boolean tunnel = rd != null && rd.tunnel;
 
-        // 1. Koyu obsidyen atmosferik geçiş + ortada minimalist perspektif yol çizgileri
+        // 1. Koyu obsidyen atmosferik katman (gerçek harita + camgöbeği rota alttan net ama sakin görünür)
         p.setStyle(Paint.Style.FILL);
         p.setShader(null);
-        p.setColor(0xD804070D);
+        p.setColor(0xA603060B);
         c.drawRect(0, 0, w, h, p);
 
-        drawPerspectiveRoad(c, w, h, tunnel);
+        if (a.map == null || dr.loc == null) drawPerspectiveRoad(c, w, h, tunnel);
 
         // 2. Kenar Ambient Glow (hız aşımında üstte kehribar, normal/tünelde buz mavisi neon çerçeve)
         if (over) {
@@ -192,7 +192,19 @@ final class ExtremeHudView extends View {
             c.drawText(title, rightCx, h * 0.51f, p);
         }
 
-        // 5. ALT ORTA: Kutusuz "21.5° / 22.0°" klima derecesi
+        // 5. ALT ORTA: Kutusuz "21.5° / 22.0°" klima derecesi (+ rota varsa sade ETA satırı)
+        if (route != null) {
+            double remS = ns != null ? ns.remainingS() : route.timeS, remM = ns != null ? ns.remainingM() : route.length;
+            long etaMs = System.currentTimeMillis() + (long) (remS * 1000);
+            java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault());
+            String eta = fmt.format(new java.util.Date(etaMs));
+            String dur = remS >= 3600 ? (long) (remS / 3600) + " sa " + Math.round((remS % 3600) / 60) + " dk" : Math.max(1, Math.round(remS / 60)) + " dk";
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setTypeface(Theme.medium());
+            p.setTextSize(18 * d);
+            p.setColor(0xFF67E8F9);
+            c.drawText(eta + "  ·  " + dur + "  ·  " + RoutePlan.distShort(remM), w * 0.5f, h - 54 * d, p);
+        }
         Climate.State cst = a.climate != null ? a.climate.last : null;
         String tL = ClimateArt.tempText(ClimateArt.tempOf(cst != null ? cst.tempL : -1));
         String tR = ClimateArt.tempText(ClimateArt.tempOf(cst != null ? cst.tempR : -1));

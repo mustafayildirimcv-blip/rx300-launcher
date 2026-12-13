@@ -597,22 +597,25 @@ final class MapView extends View {
         c.save();
         c.scale(d, d);                       // düğmeler, kartlar ve baloncuk tasarım birimiyle çizilir
         float vw = (w - coverR) / d;        // sağdaki yüzen sütunun açık bıraktığı genişlik
-        drawButtons(c, vw, h / d);
-        drawBubble(c, w / d);
+        if (!extreme) {
+            drawButtons(c, vw, h / d);
+            drawBubble(c, w / d);
+        }
         float visibleHeight = h / d - cover / d;
-        if (route != null) drawNavCards(c, vw, visibleHeight);
+        if (!extreme && route != null) drawNavCards(c, vw, visibleHeight);
         String mapDescription = route == null ? "Harita" : "Harita · Rota açık";
         if (!mapDescription.contentEquals(getContentDescription() == null ? "" : getContentDescription())) {
             setContentDescription(mapDescription);
         }
-        drawSpeed(c, visibleHeight);
+        if (!extreme) drawSpeed(c, visibleHeight);
         c.restore();
-        if (extreme) drawAmbientEdge(c, w, h);
-        p.setTypeface(Typeface.DEFAULT);
-        p.setTextSize(10f * d);
-        p.setTextAlign(Paint.Align.RIGHT);
-        p.setColor(style == MapRender.DAY ? 0x99000000 : 0x99FFFFFF);
-        c.drawText("© OpenStreetMap", w - coverR - 8 * d, h - cover - 6 * d, p);
+        if (!extreme) {
+            p.setTypeface(Typeface.DEFAULT);
+            p.setTextSize(10f * d);
+            p.setTextAlign(Paint.Align.RIGHT);
+            p.setColor(style == MapRender.DAY ? 0x99000000 : 0x99FFFFFF);
+            c.drawText("© OpenStreetMap", w - coverR - 8 * d, h - cover - 6 * d, p);
+        }
         c.restore();
     }
 
