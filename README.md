@@ -10,7 +10,8 @@
 
 ### 1. Ana Kokpit & Liquid Glass Arayüz (`MainActivity`, `Theme`, `LeftBar`)
 - **Sabit Sol Bar (`LeftBar`):** Her ekrandan tek dokunuşla Ana Ekran, Klima, Müzik, Uygulamalar ve Hızlı Kısayollara geçiş.
-- **Bölünmüş / Tam Ekran Harita:** Solda canlı vektör harita ve navigasyon, sağda Liquid Glass müzik kartı (`MusicCard`) ve 6 büyük kısayol (`HomeTiles`), altta ince CAN klima çubuğu (`HomeClimateBar`).
+- **Bölünmüş / Tam Ekran Harita (`Layout` İkonu):** Sağ üstteki tek dokunuşluk düzen ikonu ile `%100 Tam Harita` ↔ `3/4 Harita + Medya` (`MusicCard`) arasında animasyonlu geçiş; altta simetrik Liquid Glass CAN klima çubuğu (`HomeClimateBar`: kompakt `⏻` güç ikonu, yazısız fan butonu, sürücü/yolcu sıcaklık kapsülleri).
+- **Online Radyo & Bluetooth Medya Kartı (`MusicCard`):** İnternet radyosu çalarken yeşil **`ONLINE RADYO`** rozetiyle istasyon adını ve Play/Pause kontrolünü gösterir; Bluetooth aktifken **`BLUETOOTH`** moduna döner.
 - **Gündüz / Gece Modu (`Sun`, `Theme`):** Harita ve kartlar için tek dokunuşla gündüz/karanlık mod geçişi.
 - **Hız & Hız Limiti Kartı:** Konumdan bağımsız sol altta sabit hız göstergesi ve `roads.bin` üzerinden anlık yol hız limiti.
 - **Recenter Butonu:** Harita kaydırıldığında tek dokunuşla mevcut konuma ve gidiş yönüne dönüş.
@@ -20,7 +21,7 @@
 - **Çevrimdışı Rota Motoru (`route.bin`):** İnternetsiz rota hesaplama (`RouteGraph`, `RoutePlan`), sapma halinde otomatik yeniden rota (`NavController`, `NavSession`).
 - **Büyük Dönüş Kartı & ETA Çubuğu:** `540×148` boyutunda Liquid Glass dönüş kartı (büyük manevra oku, mesafe ve kalın sokak adı) + altta varış saati (ETA), kalan süre, mesafe ve durdurma butonu.
 - **Sesli Yönlendirme (`Speech`, `SpeechQueue`):** Android TTS üzerinden dönüş anonsları.
-- **Gizli Rehber / Audio Tour (`AudioTour`, `DriveAlerts`):** Münih, Oberbayern ve Alp güzergahlarındaki göl, şato, manastır ve dağ geçitlerinin (Andechs, Tegernsee, Starnberger See, Zugspitze/Eibsee, Neuschwanstein, Walchensee, Sylvenstein vb.) 500–900 m yakınından geçerken çalan radyoyu (`RadioService.duck`) kısarak gidiş yönüne göre (*"Sağınızda 12. yüzyıldan kalma Andechs Manastırı var."*) 1 cümlelik sesli bilgi verir.
+- **Gizli Rehber / Audio Tour (`AudioTour`, `DriveAlerts`):** Varsayılan olarak kapalıdır; sağ alttaki **`Rehber: Kapalı/Açık`** butonuyla açılıp kapatılır. Münih, Oberbayern ve Alp güzergahlarındaki göl, şato, manastır ve dağ geçitlerinin (Andechs, Tegernsee, Starnberger See, Zugspitze/Eibsee, Neuschwanstein, Walchensee, Sylvenstein vb.) 500–900 m yakınından geçerken çalan radyoyu (`RadioService.duck`) kısarak gidiş yönüne göre (*"Sağınızda 12. yüzyıldan kalma Andechs Manastırı var."*) 1 cümlelik sesli bilgi verir.
 
 ### 3. Akıllı Adres & Mekan Arama (`NereyeActivity`, `AddressIndex`, `OnlineSearch`)
 - **Çevrimdışı `RXA2` İndeksi (`adres_oberbayern_v2.bin`):** Oberbayern bölgesi için 80.000+ sokak ve kapı numarası (`< 5 ms` arama, `ISO-8859-1` bayt dizisi + ikili arama).
@@ -28,16 +29,17 @@
 - **Ara Yazım & Önce Numara Desteği:**
   - `Senefelderstra` / `Senefelderstrass` gibi yarım bırakılan `-straße` eklerinde sonuç kaybolmaz (`trimPartialStr`).
   - **Önce numara, sonra sokak** yazılabilir (`7 senef` → `Senefelderstraße 7`, `15 franz` → `Franz-Joseph-Strauß-Ring 15`).
-- **2 Sütunlu Ekran & Özel Klavye:** Solda arama sonuçları / Ev & İş / Son Gidilenler, sağda Yıldızlı Yerler (`★`). Her satırda konuma uzaklık (`m` / `km`) ve sokağı kutuya aktaran **`↘`** butonu bulunur.
+- **2 Sütunlu Ekran & Akıllı Klavye:** Solda arama sonuçları / Ev & İş / Son Gidilenler, sağda Yıldızlı Yerler (`★`). Her satırda konuma uzaklık (`m` / `km`) ve sokağı kutuya aktaran **`↘`** butonu bulunur. Klavyede rakam/harf ton ayrımı, dokunsal geri bildirim ve eşleşen olası sonraki harfleri **`bold` camgöbeği (`#67E8F9`)** renkle aydınlatma vardır.
 - **Online POI Yedeği (`OnlineSearch`):** Çevrimdışı indekste sonuç 4'ten azsa arka planda ücretsiz **Photon (OSM)** API'sinden konum öncelikli işletme/mekân araması yapılır; seçilen nokta yine çevrimdışı rota motoruyla açılır.
 
 ### 4. Telefondan Arabaya Adres, Kokpit Menüsü & Yolcu Modu (`SendToCar`)
 - **Telegram Bot (IP'den Bağımsız):** `Nereye → Bot` üzerinden `@BotFather` token'ı girildikten sonra long-polling (`getUpdates`) ile çalışır; ilk mesaj atan sohbet araç sahibi (`tg_chat_id`) olarak otomatik kilitlenir.
   - **Navigasyon:** Bota **adres, mekân adı, koordinat, Telegram konum pini** veya **Google Maps paylaşım linki** (`maps.app.goo.gl` kısa linkleri ve AB consent yönlendirmeleri dahil) gönderildiğinde rota anında başlar.
-  - **Butonlu Kokpit Menüsü (`/menu`, `menu`, `/start`, `/help`):** Mesajın altında tıklanabilir inline butonlar açılır:
-    - Klima: `Klima Aç/Kapa`, `Ön Buğu`, `AUTO`, `20°C`, `22°C`, `24°C`, `Fan 2`, `Fan 4`
-    - Radyo: `Kral Pop`, `Bayern 3`, `Radyo Dur`
-    - Araç: `Konum` (canlı GPS pini yollar), `Durum` (hız, bugün/bu ay km, klima, çalan radyo, yolcu modu)
+  - **Butonlu Kokpit Menüsü (`menu`, `/menu`, `/start`):** Simetrik 3 sütunlu inline butonlar:
+    - Klima: `❄️ Klima Aç/Kapa`, `🌫 Ön Buğu`, `⚙️ AUTO`, `🌡 20°C / 22°C / 24°C`, `💨 Fan 2 / 3 / 4` (`klima` / `/klima` yazınca da doğrudan klima menüsü açılır)
+    - Radyo: `📻 Radyo Seç` (ülke: `TR`, `DE`, `UA` ve kategori: `Rock`, `Chill/Road`, `Pop`, `Jazz`, `Haber` → 8 kanallı liste), `📻 Kral Pop`, `⏹ Radyo Dur` (`radyo` / `/radyo` yazınca da radyo menüsü açılır)
+    - Araç: `📍 Araç Konumu`, `📊 Araç Durumu`
+  - **Arka Plan Ağ Koruması (`BotService`):** Bot token kayıtlıyken hafif ön-plan servisiyle arka planda ağ bağlantısını canlı tutar.
   - **Metin Komutları:** `/klima`, `/bugu`, `/auto`, `/ic`, `/sicaklik 22` (`16–30 °C`), `/fan 3` (`1–5`), `/radyo <istasyon>` / `/radyo dur`, `/nerede`, `/durum`.
   - **Yolcu Modu (`/yolcu ac` | `/yolcu kapat`):** Varsayılan olarak kapalıdır (yalnızca araç sahibi komut verebilir). Araç sahibi `/yolcu ac` dediğinde araçtaki diğer yolcular da aynı bota `/menu`, klima, radyo ve adres gönderebilir.
 - **Yerel Ağ HTTP Sunucusu:** Hotspot/Wi-Fi üzerinde `8300` portunda mini web arayüzü + `NsdManager` (`rx300`) mDNS kaydı.
