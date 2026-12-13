@@ -493,36 +493,48 @@ public class MainActivity extends Activity {
             protected void onDraw(android.graphics.Canvas c) {
                 float d = getResources().getDisplayMetrics().density;
                 float w = getWidth(), h = getHeight();
+                float rad = h * 0.5f;
                 p.setStyle(android.graphics.Paint.Style.FILL);
-                p.setColor(0xE61A090E);
-                rf.set(0, 0, w, h);
-                c.drawRoundRect(rf, 28 * d, 28 * d, p);
+                p.setColor(0xEB15090E);
+                rf.set(2 * d, 2 * d, w - 2 * d, h - 2 * d);
+                c.drawRoundRect(rf, rad, rad, p);
+                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStrokeWidth(2f * d);
+                p.setColor(0xFFEF4444);
+                c.drawRoundRect(rf, rad, rad, p);
+
+                String pctStr = "%" + batteryPct;
+                p.setStyle(android.graphics.Paint.Style.FILL);
+                p.setTypeface(Theme.bold());
+                p.setTextSize(22 * d);
+                p.setTextAlign(android.graphics.Paint.Align.LEFT);
+                float tw = p.measureText(pctStr);
+                float bw = 38 * d, nub = 4 * d, gap = 12 * d, bh = 22 * d;
+                float totalW = bw + nub + gap + tw;
+                float bx = (w - totalW) * 0.5f;
+                float by = (h - bh) * 0.5f;
+
+                // Batarya ikonu (tam ortalı)
                 p.setStyle(android.graphics.Paint.Style.STROKE);
                 p.setStrokeWidth(2.2f * d);
-                p.setColor(0xFFEF4444);
-                c.drawRoundRect(rf, 28 * d, 28 * d, p);
-
-                // Batarya ikonu
-                float bx = 22 * d, by = (h - 24 * d) * 0.5f, bw = 40 * d, bh = 24 * d;
-                p.setStrokeWidth(2.4f * d);
                 p.setColor(0xFFFCA5A5);
                 rf.set(bx, by, bx + bw, by + bh);
                 c.drawRoundRect(rf, 4 * d, 4 * d, p);
                 p.setStyle(android.graphics.Paint.Style.FILL);
-                c.drawRect(bx + bw, by + 7 * d, bx + bw + 4 * d, by + bh - 7 * d, p);
+                rf.set(bx + bw, by + 6.5f * d, bx + bw + nub, by + bh - 6.5f * d);
+                c.drawRoundRect(rf, 1.5f * d, 1.5f * d, p);
                 p.setColor(0xFFEF4444);
-                rf.set(bx + 4 * d, by + 4 * d, bx + 12 * d, by + bh - 4 * d);
+                rf.set(bx + 4 * d, by + 4 * d, bx + 11 * d, by + bh - 4 * d);
                 c.drawRoundRect(rf, 2 * d, 2 * d, p);
 
-                p.setTypeface(Theme.bold());
-                p.setTextSize(22 * d);
-                p.setTextAlign(android.graphics.Paint.Align.LEFT);
+                android.graphics.Paint.FontMetrics fm = p.getFontMetrics();
+                float ty = h * 0.5f - (fm.ascent + fm.descent) * 0.5f;
                 p.setColor(0xFFFFFFFF);
-                c.drawText("%" + batteryPct, bx + bw + 14 * d, h * 0.5f + 7.5f * d, p);
+                c.drawText(pctStr, bx + bw + nub + gap, ty, p);
             }
         };
         batteryAlert.setVisibility(View.GONE);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(156), dp(64), Gravity.CENTER);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(164), dp(64), Gravity.CENTER);
         parent.addView(batteryAlert, lp);
     }
 
