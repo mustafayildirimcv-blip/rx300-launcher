@@ -5,11 +5,11 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
-import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
@@ -17,26 +17,27 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 
 /**
- * Açılış (≈3,6 sn). Araç fotoğrafı sabit durur; hareket eden yalnız ışık: araç karanlıktan belirir,
- * altında yumuşak ışık havuzu ve zeminde yansıması, gövdesinin üstünden ince bir parlama geçer,
- * yazı yok; sonra solar.
- * Açılış her zaman gece renginde (sinematik); bitince ana ekran kendi paletiyle görünür.
- * Dokununca hemen kapanır.
+ * Açılış (≈4 sn), dağ yolundaki RX300 fotoğrafıyla:
+ *  1) karanlıkta ortadan yanlara ince bir ufuk çizgisi çizilir,
+ *  2) çizgi ikiye ayrılıp yukarı ve aşağı açılır, fotoğraf bu "ufuk" aralığından belirir,
+ *  3) farlar yumuşakça yanar,
+ *  4) sona doğru ana ekrana erir.
+ * Bütün süre boyunca fotoğraf fark edilmeyecek kadar yavaş yakınlaşır. Yazı yok. Dokununca kapanır.
  */
 final class UfukIntro extends View {
-    private static final long TOTAL = 3600, FADE_OUT = 500;
-    // fotoğrafta tekerleklerin yere değdiği yükseklik (0..1) ve aracın yatay kapsamı
-    private static final float GROUND = 0.765f;
+    private static final long TOTAL = 4000, FADE_OUT = 650;
+    // farların fotoğraftaki yeri (0..1)
+    private static final float[][] LAMPS = {{0.4222f, 0.4995f}, {0.6250f, 0.4995f}};
+    private static final int LINE = 0xFF8EC5FF;
 
-    private Bitmap car;
+    private Bitmap photo;
     private final long t0 = SystemClock.uptimeMillis();
     private boolean done;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint img = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF dst = new RectF();
-    private final Typeface thin = Typeface.create("sans-serif-thin", Typeface.NORMAL);
-    private final Typeface light = Typeface.create("sans-serif-light", Typeface.NORMAL);
-    private Shader fade, floorFade;
+    private final Matrix m = new Matrix();
+    private Shader vignette, lamp;
     private int key;
 
     UfukIntro(Context c) {
@@ -45,8 +46,9 @@ final class UfukIntro extends View {
         try {
             BitmapFactory.Options o = new BitmapFactory.Options();
             o.inPreferredConfig = Bitmap.Config.RGB_565;
-            int id = c.getResources().getIdentifier("rx300_intro", "drawable", c.getPackageName());
-            if (id != 0) car = BitmapFactory.decodeResource(c.getResources(), id, o);
+            int id = c.getResources().getIdentifier("ufuk_intro", "drawable", c.getPackageName());
+            if (id == 0) id = c.getResources().getIdentifier("rx300_intro", "drawable", c.getPackageName());
+            if (id != 0) photo = BitmapFactory.decodeResource(c.getResources(), id, o);
         } catch (Throwable t) {
             RxLog.w(t);
         }
@@ -58,11 +60,12 @@ final class UfukIntro extends View {
         return true;
     }
 
+    /** a..b arasında 0→1, yumuşak başlayıp yumuşak biter. */
     private static float seg(long ms, long a, long b) {
         if (ms <= a) return 0;
         if (ms >= b) return 1;
         float t = (ms - a) / (float) (b - a);
-        return t * t * (3 - 2 * t);          // yumuşak başlayıp yumuşak biten
+        return t * t * (3 - 2 * t);
     }
 
     @Override
@@ -77,85 +80,93 @@ final class UfukIntro extends View {
             postInvalidateOnAnimation();
             return;
         }
-        Ufuk.Pal pl = Ufuk.NIGHT;
         float u = Math.min(w / 1280f, h / 720f);
-        float hz = h * 0.66f;
-        float all = ms > TOTAL - FADE_OUT ? (TOTAL - ms) / (float) FADE_OUT : 1f;
+        float all = ms > TOTAL - FADE_OUT ? seg(TOTAL - ms, 0, FADE_OUT) : 1f;   // sonda ana ekrana erir
         int A = Math.round(255 * all);
+        float cy = h * 0.5f;
 
-        // zemin
         p.setShader(null);
         p.setStyle(Paint.Style.FILL);
         p.setColor(Ufuk.alpha(0xFF000000, A));
         c.drawRect(0, 0, w, h, p);
 
-        // zeminde aracın altında yumuşak ışık havuzu
-        float pool = seg(ms, 500, 1600) * all;
-        if (pool > 0) {
-            RadialGradient pg = new RadialGradient(w / 2f, hz, w * 0.4f, new int[]{Ufuk.alpha(0xFF6E8CB4, (int) (90 * pool)), 0x006E8CB4}, null, Shader.TileMode.CLAMP);
-            android.graphics.Matrix m = new android.graphics.Matrix();
-            m.setScale(1f, 0.16f, w / 2f, hz);
-            pg.setLocalMatrix(m);
-            p.setShader(pg);
-            c.drawRect(0, hz - w * 0.1f, w, hz + w * 0.1f, p);
-            p.setShader(null);
-        }
+        // 1) ince ufuk çizgisi ortadan yanlara
+        float grow = seg(ms, 200, 750);
+        // 2) çizgi açılır: fotoğraf aralıktan belirir
+        float open = seg(ms, 750, 1900);
+        float half = open * (h / 2f + 2);
 
-        // araç: sabit, karanlıktan belirir; zeminde yansıması
-        float carA = seg(ms, 350, 1500) * all;
-        if (car != null && carA > 0) {
-            float iw = Math.min(w * 0.82f, 1050 * u), ih = iw * car.getHeight() / car.getWidth();
-            float top = hz - ih * GROUND;
-            dst.set((w - iw) / 2f, top, (w + iw) / 2f, top + ih);
-            img.setAlpha(Math.round(255 * carA));
+        if (photo != null && open > 0) {
+            // ekranı dolduracak şekilde kırp, çok yavaş yakınlaş (1,07 → 1,0)
+            float zoom = 1.07f - 0.07f * seg(ms, 0, TOTAL);
+            float sc = Math.max(w / (float) photo.getWidth(), h / (float) photo.getHeight()) * zoom;
+            float iw = photo.getWidth() * sc, ih = photo.getHeight() * sc;
+            dst.set((w - iw) / 2f, (h - ih) / 2f, (w + iw) / 2f, (h + ih) / 2f);
             c.save();
-            c.clipRect(0, 0, w, hz + 2 * u);
-            c.drawBitmap(car, null, dst, img);
-            // fotoğrafın kenarları siyaha erisin (stüdyo arka planı tam siyah değil)
-            float ew = dst.width() * 0.16f;
-            p.setShader(new LinearGradient(dst.left, 0, dst.left + ew, 0, 0xFF000000, 0x00000000, Shader.TileMode.CLAMP));
-            c.drawRect(dst.left - 1, dst.top, dst.left + ew, dst.bottom, p);
-            p.setShader(new LinearGradient(dst.right - ew, 0, dst.right, 0, 0x00000000, 0xFF000000, Shader.TileMode.CLAMP));
-            c.drawRect(dst.right - ew, dst.top, dst.right + 1, dst.bottom, p);
-            p.setShader(new LinearGradient(0, dst.top, 0, dst.top + dst.height() * 0.18f, 0xFF000000, 0x00000000, Shader.TileMode.CLAMP));
-            c.drawRect(dst.left, dst.top - 1, dst.right, dst.top + dst.height() * 0.18f, p);
-            p.setShader(null);
-            c.restore();
-            // yansıma: ufka göre aynalanmış, aşağı doğru sönen
-            c.save();
-            c.clipRect(0, hz, w, h);
-            c.translate(0, 2 * hz);
-            c.scale(1, -1);
-            img.setAlpha(Math.round(70 * carA));
-            c.drawBitmap(car, null, dst, img);
-            c.restore();
-            int k = (w * 31) ^ h;
-            if (floorFade == null || k != key) {
-                key = k;
-                floorFade = new LinearGradient(0, hz, 0, hz + (h - hz) * 0.7f, 0x00000000, 0xFF000000, Shader.TileMode.CLAMP);
-            }
-            p.setShader(floorFade);
-            p.setAlpha(A);
-            c.drawRect(0, hz, w, h, p);
+            c.clipRect(0, cy - half, w, cy + half);
+            // karanlıktan aydınlığa: açılırken fotoğraf da kararmış hâlden gelir
+            float light = seg(ms, 750, 2300);
+            img.setAlpha(Math.round(255 * all * (0.35f + 0.65f * light)));
+            c.drawBitmap(photo, null, dst, img);
+            prepare(w, h);
+            p.setShader(vignette);
+            p.setAlpha(Math.round(255 * all));
+            c.drawRect(0, 0, w, h, p);
             p.setShader(null);
             p.setAlpha(255);
+
+            // 3) farlar yanar: kısa bir parlama, sonra hafif kalıcı ışık
+            float on = seg(ms, 1700, 2150), settle = seg(ms, 2150, 2900);
+            float glow = on * (1f - 0.45f * settle) * all;
+            if (glow > 0) {
+                for (float[] l : LAMPS) {
+                    float lx = dst.left + l[0] * iw, ly = dst.top + l[1] * ih;
+                    float r = 120 * u * (0.7f + 0.3f * on) * zoom;
+                    m.reset();
+                    m.setScale(r, r * 0.55f);
+                    m.postTranslate(lx, ly);
+                    lamp.setLocalMatrix(m);
+                    p.setShader(lamp);
+                    p.setAlpha(Math.round(255 * glow));
+                    c.drawRect(lx - r, ly - r, lx + r, ly + r, p);
+                }
+                p.setShader(null);
+                p.setAlpha(255);
+            }
+            c.restore();
         }
 
-        // aracın üstünden soldan sağa geçen ince parlama (gövdede ışık yansıması gibi)
-        float sweep = seg(ms, 1400, 2700);
-        if (car != null && sweep > 0 && sweep < 1 && !dst.isEmpty()) {
-            float x = dst.left + dst.width() * (sweep * 1.2f - 0.1f);
-            c.save();
-            c.clipRect(dst.left, dst.top, dst.right, hz);
-            p.setShader(new LinearGradient(x - 90 * u, 0, x + 90 * u, 0, new int[]{0x00FFFFFF, Ufuk.alpha(0xFFFFFFFF, (int) (70 * all)), 0x00FFFFFF},
-                    null, Shader.TileMode.CLAMP));
-            c.rotate(18, x, (dst.top + hz) / 2f);
-            c.drawRect(x - 90 * u, dst.top - 200 * u, x + 90 * u, hz + 200 * u, p);
-            p.setShader(null);
-            c.restore();
+        // çizgi(ler): önce tek çizgi, açılınca iki kenar olur ve kaybolur
+        float lineA = grow * (1f - seg(ms, 1300, 1900)) * all;
+        if (lineA > 0) {
+            float hw = grow * w / 2f;
+            drawLine(c, w / 2f - hw, w / 2f + hw, cy - half, lineA, u);
+            if (half > 1) drawLine(c, 0, w, cy + half, lineA, u);
         }
 
         postInvalidateOnAnimation();
+    }
+
+    /** Işıltılı ince yatay çizgi (uçlara doğru sönen). */
+    private void drawLine(Canvas c, float x0, float x1, float y, float a, float u) {
+        if (x1 - x0 < 1) return;
+        int core = Ufuk.alpha(LINE, Math.round(230 * a)), halo = Ufuk.alpha(LINE, Math.round(60 * a));
+        p.setShader(new LinearGradient(x0, 0, x1, 0, new int[]{Ufuk.alpha(LINE, 0), halo, Ufuk.alpha(LINE, 0)}, null, Shader.TileMode.CLAMP));
+        c.drawRect(x0, y - 7 * u, x1, y + 7 * u, p);
+        p.setShader(new LinearGradient(x0, 0, x1, 0, new int[]{Ufuk.alpha(LINE, 0), core, Ufuk.alpha(LINE, 0)}, null, Shader.TileMode.CLAMP));
+        c.drawRect(x0, y - Math.max(1, u), x1, y + Math.max(1, u), p);
+        p.setShader(null);
+    }
+
+    private void prepare(int w, int h) {
+        int k = (w * 31) ^ h;
+        if (vignette != null && k == key) return;
+        key = k;
+        // kenarlarda hafif karartma: göz ortadaki araca gider
+        vignette = new RadialGradient(w / 2f, h * 0.55f, Math.max(w, h) * 0.75f,
+                new int[]{0x00000000, 0x00000000, 0x8C000000}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP);
+        // birim far ışığı (matrisle yerine taşınır): sıcak beyaz, yumuşak
+        lamp = new RadialGradient(0, 0, 1, new int[]{0xE6FFF4DC, 0x66FFE2B0, 0x00FFE2B0}, new float[]{0f, 0.25f, 1f}, Shader.TileMode.CLAMP);
     }
 
     void finish() {
@@ -168,9 +179,9 @@ final class UfukIntro extends View {
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
-        if (car != null) {
-            car.recycle();
-            car = null;
+        if (photo != null) {
+            photo.recycle();
+            photo = null;
         }
     }
 }
