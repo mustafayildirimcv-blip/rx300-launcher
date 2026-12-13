@@ -53,13 +53,13 @@ final class Tankerkoenig {
     private Tankerkoenig() {
     }
 
-    static synchronized Map<Integer, LiveInfo> fetch(double lat, double lon, String apiKey, List<Object[]> stations) {
+    static synchronized Map<Integer, LiveInfo> fetch(double lat, double lon, String apiKey, List<Object[]> stations, boolean force) {
         if (apiKey == null || apiKey.trim().isEmpty() || stations == null || stations.isEmpty()) {
             return new HashMap<>();
         }
         String cleanKey = apiKey.trim();
         long now = System.currentTimeMillis();
-        if (now - lastFetchMs < 180_000L && !lastMap.isEmpty()
+        if (!force && now - lastFetchMs < 180_000L && !lastMap.isEmpty()
                 && cleanKey.equals(lastKey)
                 && ParkData.dist(lastLat, lastLon, lat, lon) < 1.5) {
             return lastMap;

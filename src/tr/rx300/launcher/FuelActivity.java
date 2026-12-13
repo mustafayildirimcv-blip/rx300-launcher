@@ -74,11 +74,23 @@ public class FuelActivity extends Activity implements Drive.Listener {
         title.setTextSize(30);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         top.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView refreshBtn = new TextView(this);
+        refreshBtn.setText("Fiyat Yenile");
+        refreshBtn.setTextColor(0xFF8FE9FF);
+        refreshBtn.setTextSize(13);
+        refreshBtn.setPadding(dp(10), dp(4), dp(10), dp(4));
+        refreshBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                refreshPrices();
+            }
+        });
+        top.addView(refreshBtn);
         TextView keyBtn = new TextView(this);
-        keyBtn.setText("Fiyat Anahtarı");
+        keyBtn.setText("Anahtar");
         keyBtn.setTextColor(AMBER);
         keyBtn.setTextSize(13);
-        keyBtn.setPadding(dp(10), dp(4), dp(10), dp(4));
+        keyBtn.setPadding(dp(8), dp(4), dp(10), dp(4));
         keyBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -174,27 +186,6 @@ public class FuelActivity extends Activity implements Drive.Listener {
         }
         final List<Object[]> rows = FuelData.nearest(lat, lon, MAX_ROWS);
         rebuildRows(rows, lat, lon, gps);
-        final String apiKey = getSharedPreferences("rx", MODE_PRIVATE).getString("tk_api_key", "");
-        if (!apiKey.isEmpty() && !rows.isEmpty()) {
-            final int seq = ++fetchSeq;
-            final double fLat = lat, fLon = lon;
-            final boolean fGps = gps;
-            new Thread(new Runnable() {
-                @Override
-                public void run() {
-                    final java.util.Map<Integer, Tankerkoenig.LiveInfo> res = Tankerkoenig.fetch(fLat, fLon, apiKey, rows);
-                    if (res.isEmpty()) return;
-                    ui.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            if (seq != fetchSeq || isFinishing()) return;
-                            liveMap = res;
-                            rebuildRows(rows, fLat, fLon, fGps);
-                        }
-                    });
-                }
-            }, "tankerkoenig").start();
-        }
         if (!centered && !rows.isEmpty()) {
             // haritayı en yakın birkaç istasyonu gösterecek kadar uzaklaştır
             double far = ParkData.dist(lat, lon, (Double) rows.get(Math.min(4, rows.size() - 1))[4], (Double) rows.get(Math.min(4, rows.size() - 1))[5]);
@@ -202,6 +193,39 @@ public class FuelActivity extends Activity implements Drive.Listener {
             map.showPoint(lat, lon, z);
             centered = gps;
         }
+    }
+
+    private void refreshPrices() {
+        final String apiKey = getSharedPreferences("rx", MODE_PRIVATE).getString("tk_api_key", "").trim();
+        if (apiKey.isEmpty()) {
+            promptApiKey();
+            return;
+        }
+        final double lat = Double.isNaN(sLat) ? 48.137 : sLat;
+        final double lon = Double.isNaN(sLat) ? 11.575 : sLon;
+        final boolean gps = !Double.isNaN(sLat);
+        final List<Object[]> rows = FuelData.nearest(lat, lon, MAX_ROWS);
+        if (rows.isEmpty()) return;
+        status.setText("Fiyatlar güncelleniyor…");
+        final int seq = ++fetchSeq;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final java.util.Map<Integer, Tankerkoenig.LiveInfo> res = Tankerkoenig.fetch(lat, lon, apiKey, rows, true);
+                ui.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (seq != fetchSeq || isFinishing()) return;
+                        if (res.isEmpty()) {
+                            status.setText("Fiyat alınamadı (internet veya API anahtarını kontrol et)");
+                            return;
+                        }
+                        liveMap = res;
+                        rebuildRows(rows, lat, lon, gps);
+                    }
+                });
+            }
+        }, "tankerkoenig").start();
     }
 
     private void rebuildRows(List<Object[]> rows, double lat, double lon, boolean gps) {
@@ -215,7 +239,7 @@ public class FuelActivity extends Activity implements Drive.Listener {
         }
         String key = getSharedPreferences("rx", MODE_PRIVATE).getString("tk_api_key", "");
         String base = gps ? "Bulunduğun yere en yakın " + rows.size() + " istasyon" : "Konum bekleniyor · Münih merkezine göre";
-        status.setText(key.isEmpty() ? base + " · Canlı € için 'Fiyat Anahtarı' ekle" : base);
+        status.setText(key.isEmpty() ? base + " · Canlı € için 'Anahtar' ekle" : (liveMap.isEmpty() ? base + " · Fiyatlar için 'Fiyat Yenile'ye bas" : base));
     }
 
     private void promptApiKey() {
