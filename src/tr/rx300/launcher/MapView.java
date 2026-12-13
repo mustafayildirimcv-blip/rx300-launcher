@@ -246,7 +246,12 @@ final class MapView extends View {
         if (l == null || holdTunnelPosition(l)) return;
         boolean first = loc == null;
         loc = l;
-        if (l.hasBearing() && l.hasSpeed() && l.getSpeed() > 1.5f) heading = l.getBearing();
+        if (l.hasBearing() && l.hasSpeed() && l.getSpeed() > 1.5f) {
+            heading = l.getBearing();
+        } else if (l.hasSpeed() && l.getSpeed() > 1.5f) {
+            double dh = Drive.get(getContext()).heading;
+            if (dh >= 0) heading = (float) dh;
+        }
         long now = System.currentTimeMillis();
         if (now - sunCheck > 60000) {
             sunCheck = now;
@@ -357,7 +362,7 @@ final class MapView extends View {
     }
 
     private boolean headingUp() {
-        return false;
+        return follow;
     }
 
     void setDest(double lat, double lon, String name) {
