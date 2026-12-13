@@ -115,31 +115,36 @@ final class SendToCar {
                 SharedPreferences sp = a.getSharedPreferences("rx", Context.MODE_PRIVATE);
                 String token = sp.getString("tg_bot_token", "").trim();
                 if (token.isEmpty()) {
-                    android.util.Log.i("RXTG", "tg_bot_token bos");
                     Thread.sleep(5000);
                     continue;
                 }
                 BotService.ensure(a);
                 long offset = sp.getLong("tg_offset", 0L);
-                String url = "https://api.telegram.org/bot" + token + "/getUpdates?timeout=25&offset=" + offset;
-                HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-                conn.setConnectTimeout(5000);
-                conn.setReadTimeout(30000);
-                int code = conn.getResponseCode();
-                if (code != 200) {
-                    android.util.Log.w("RXTG", "getUpdates http=" + code);
-                    conn.disconnect();
-                    Thread.sleep(5000);
-                    continue;
+                String url = "https://api.telegram.org/bot" + token + "/getUpdates?timeout=15&offset=" + offset;
+                String resp = null;
+                HttpURLConnection conn = null;
+                try {
+                    conn = (HttpURLConnection) new URL(url).openConnection();
+                    conn.setConnectTimeout(5000);
+                    conn.setReadTimeout(20000);
+                    conn.setRequestProperty("Connection", "close");
+                    int code = conn.getResponseCode();
+                    if (code != 200) {
+                        android.util.Log.w("RXTG", "getUpdates http=" + code);
+                        Thread.sleep(5000);
+                        continue;
+                    }
+                    StringBuilder sb = new StringBuilder();
+                    try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                        String line;
+                        while ((line = br.readLine()) != null) sb.append(line);
+                    }
+                    resp = sb.toString();
+                } finally {
+                    if (conn != null) conn.disconnect();
                 }
-                StringBuilder sb = new StringBuilder();
-                try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
-                    String line;
-                    while ((line = br.readLine()) != null) sb.append(line);
-                }
-                conn.disconnect();
 
-                JSONObject root = new JSONObject(sb.toString());
+                JSONObject root = new JSONObject(resp);
                 if (!root.optBoolean("ok", false)) {
                     Thread.sleep(3000);
                     continue;
@@ -607,6 +612,7 @@ final class SendToCar {
             conn = (HttpURLConnection) new URL(url).openConnection();
             conn.setConnectTimeout(timeoutMs);
             conn.setReadTimeout(timeoutMs);
+            conn.setRequestProperty("Connection", "close");
             int rc = conn.getResponseCode();
             if (rc != 200) android.util.Log.w("RXTG", "tgGet http=" + rc);
         } catch (Throwable t) {
@@ -617,24 +623,28 @@ final class SendToCar {
     }
 
     private static void telegramPost(String url, JSONObject body) {
-        HttpURLConnection conn = null;
-        try {
-            byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
-            conn = (HttpURLConnection) new URL(url).openConnection();
-            conn.setRequestMethod("POST");
-            conn.setDoOutput(true);
-            conn.setConnectTimeout(4000);
-            conn.setReadTimeout(4000);
-            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-            try (OutputStream os = conn.getOutputStream()) {
-                os.write(bytes);
+        byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
+        for (int attempt = 0; attempt < 2; attempt++) {
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(url).openConnection();
+                conn.setRequestMethod("POST");
+                conn.setDoOutput(true);
+                conn.setConnectTimeout(4000);
+                conn.setReadTimeout(4000);
+                conn.setRequestProperty("Connection", "close");
+                conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(bytes);
+                }
+                int rc = conn.getResponseCode();
+                if (rc != 200) android.util.Log.w("RXTG", "tgPost http=" + rc);
+                return;
+            } catch (Throwable t) {
+                if (attempt == 1) android.util.Log.w("RXTG", "tgPost err: " + t);
+            } finally {
+                if (conn != null) conn.disconnect();
             }
-            int rc = conn.getResponseCode();
-            if (rc != 200) android.util.Log.w("RXTG", "tgPost http=" + rc);
-        } catch (Throwable t) {
-            android.util.Log.w("RXTG", "tgPost err: " + t);
-        } finally {
-            if (conn != null) conn.disconnect();
         }
     }
 

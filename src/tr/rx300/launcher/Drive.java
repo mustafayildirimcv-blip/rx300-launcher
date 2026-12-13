@@ -274,13 +274,13 @@ final class Drive {
     boolean importRoads(android.net.Uri u) {
         try {
             File tmp = new File(ctx.getExternalFilesDir(null), "roads.tmp");
-            java.io.InputStream in = ctx.getContentResolver().openInputStream(u);
-            java.io.OutputStream out = new java.io.FileOutputStream(tmp);
-            byte[] b = new byte[1 << 16];
-            int n;
-            while ((n = in.read(b)) > 0) out.write(b, 0, n);
-            in.close();
-            out.close();
+            try (java.io.InputStream in = ctx.getContentResolver().openInputStream(u);
+                 java.io.OutputStream out = new java.io.FileOutputStream(tmp)) {
+                if (in == null) return false;
+                byte[] b = new byte[1 << 16];
+                int n;
+                while ((n = in.read(b)) > 0) out.write(b, 0, n);
+            }
             new RoadIndex(tmp); // biçim kontrolü
             File dst = roadsTarget();
             dst.delete();

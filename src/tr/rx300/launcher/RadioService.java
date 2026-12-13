@@ -225,6 +225,11 @@ public class RadioService extends Service {
     }
 
     private void releaseMp() {
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am != null) am.abandonAudioFocus(null);
+        } catch (Throwable ignored) {
+        }
         if (mp != null) {
             try {
                 mp.reset();
