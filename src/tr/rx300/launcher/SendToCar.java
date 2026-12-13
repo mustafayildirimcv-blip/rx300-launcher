@@ -340,6 +340,7 @@ final class SendToCar {
         else if ("cmd:temp22".equals(data)) feedback = setTemp(22f);
         else if ("cmd:temp24".equals(data)) feedback = setTemp(24f);
         else if ("cmd:fan2".equals(data)) feedback = setFan(2);
+        else if ("cmd:fan3".equals(data)) feedback = setFan(3);
         else if ("cmd:fan4".equals(data)) feedback = setFan(4);
         else if ("cmd:radio_kral".equals(data)) feedback = playRadioQuery("kral pop");
         else if ("cmd:radio_bayern".equals(data)) feedback = playRadioQuery("bayern 3");
@@ -397,20 +398,25 @@ final class SendToCar {
         try {
             JSONArray rows = new JSONArray();
             rows.put(btnRow(new String[][]{
-                    {"Klima Aç/Kapa", "cmd:power"}, {"Ön Buğu", "cmd:defog"}, {"AUTO", "cmd:auto"}
+                    {"❄️ Klima Aç/Kapa", "cmd:power"}, {"🌫 Ön Buğu", "cmd:defog"}, {"⚙️ AUTO", "cmd:auto"}
             }));
             rows.put(btnRow(new String[][]{
-                    {"20°C", "cmd:temp20"}, {"22°C", "cmd:temp22"}, {"24°C", "cmd:temp24"}, {"Fan 2", "cmd:fan2"}, {"Fan 4", "cmd:fan4"}
+                    {"🌡 20°C", "cmd:temp20"}, {"🌡 22°C", "cmd:temp22"}, {"🌡 24°C", "cmd:temp24"}
             }));
             rows.put(btnRow(new String[][]{
-                    {"Kral Pop", "cmd:radio_kral"}, {"Bayern 3", "cmd:radio_bayern"}, {"Radyo Dur", "cmd:radio_stop"}
+                    {"💨 Fan 2", "cmd:fan2"}, {"💨 Fan 3", "cmd:fan3"}, {"💨 Fan 4", "cmd:fan4"}
             }));
             rows.put(btnRow(new String[][]{
-                    {"Konum", "cmd:loc"}, {"Durum", "cmd:status"}
+                    {"📻 Kral Pop", "cmd:radio_kral"}, {"📻 Bayern 3", "cmd:radio_bayern"}, {"⏹ Radyo Dur", "cmd:radio_stop"}
+            }));
+            rows.put(btnRow(new String[][]{
+                    {"📍 Araç Konumu", "cmd:loc"}, {"📊 Araç Durumu", "cmd:status"}
             }));
             JSONObject markup = new JSONObject().put("inline_keyboard", rows);
-            String caption = "RX300 Kokpit Menüsü\nAdres veya Google Maps linki de gönderebilirsiniz."
-                    + (isOwner ? "\n(/yolcu ac | kapat)" : "");
+            String caption = "🚗 RX300 Kokpit Kontrolü\n"
+                    + "• Butonlarla klima, radyo ve araç durumunu yönetebilirsiniz.\n"
+                    + "• Adres, mekân adı veya Google Maps linki gönderirseniz rota başlar."
+                    + (isOwner ? "\n\n👑 Sahip: /yolcu ac | /yolcu kapat" : "");
             String url = "https://api.telegram.org/bot" + token + "/sendMessage";
             JSONObject body = new JSONObject()
                     .put("chat_id", chatId)
