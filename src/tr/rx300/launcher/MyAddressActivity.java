@@ -1,0 +1,244 @@
+package tr.rx300.launcher;
+
+import android.app.Activity;
+import android.content.SharedPreferences;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.location.Location;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.io.File;
+import java.util.Locale;
+
+/**
+ * Kullanicinin Ev (place_ev) ve Is (place_is) koordinatlarini
+ * adres arayarak veya mevcut GPS konumundan tek dokunusla kaydettigi ekran.
+ */
+public class MyAddressActivity extends Activity {
+    private static final int CARD = 0xFF141821, LINE = 0xFF2A313D, TXT = 0xFFF2F5FA, DIM = 0xFF8A93A3, ACC = 0xFF8FE9FF;
+
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private SharedPreferences prefs;
+    private TextView homeCurV, workCurV, statusV;
+    private EditText homeEd, workEd;
+    private AddressIndex ixCache;
+
+    private int dp(float v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        Ui.apply(this);
+        getWindow().setStatusBarColor(MainActivity.BG);
+        getWindow().setNavigationBarColor(MainActivity.BG);
+        prefs = getSharedPreferences("rx", MODE_PRIVATE);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackground(MainActivity.background(this));
+        root.setPadding(dp(28), dp(18), dp(28), dp(16));
+
+        TextView back = new TextView(this);
+        back.setText("‹  My Address");
+        back.setTextColor(MainActivity.GOLD);
+        back.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
+        back.setTypeface(MainActivity.light());
+        back.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                finish();
+            }
+        });
+        root.addView(back);
+
+        statusV = new TextView(this);
+        statusV.setTextColor(DIM);
+        statusV.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        statusV.setPadding(dp(4), dp(4), 0, dp(10));
+        statusV.setText("Ev ve İş adreslerini buradan bağımsız olarak kaydedebilirsin.");
+        root.addView(statusV);
+
+        ScrollView sv = new ScrollView(this);
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+
+        homeEd = new EditText(this);
+        homeCurV = new TextView(this);
+        body.addView(buildPlaceCard("Ev Adresi (Ev)", "place_ev", Places.HOME_LL,
+                "Örn: Am Stutenanger 1a, 85764 Oberschleißheim", homeEd, homeCurV));
+
+        workEd = new EditText(this);
+        workCurV = new TextView(this);
+        LinearLayout wCard = buildPlaceCard("İş Adresi (İş)", "place_is", Places.WORK_LL,
+                "Örn: Parkring 57, Garching", workEd, workCurV);
+        LinearLayout.LayoutParams wLp = new LinearLayout.LayoutParams(-1, -2);
+        wLp.topMargin = dp(14);
+        body.addView(wCard, wLp);
+
+        sv.addView(body);
+        root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
+        setContentView(LeftBar.wrap(this, root, LeftBar.APPS));
+        refreshLabels();
+    }
+
+    private LinearLayout buildPlaceCard(final String title, final String key, final String fallback,
+                                        String hint, final EditText ed, final TextView curV) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(20), dp(16), dp(20), dp(16));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(CARD);
+        bg.setCornerRadius(dp(16));
+        bg.setStroke(1, LINE);
+        card.setBackground(bg);
+
+        LinearLayout hdr = new LinearLayout(this);
+        hdr.setGravity(Gravity.CENTER_VERTICAL);
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextColor(MainActivity.GOLD);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        hdr.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        curV.setTextColor(ACC);
+        curV.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        hdr.addView(curV);
+        card.addView(hdr);
+
+        ed.setHint(hint);
+        ed.setHintTextColor(DIM);
+        ed.setTextColor(TXT);
+        ed.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        ed.setSingleLine(true);
+        ed.setPadding(dp(16), dp(12), dp(16), dp(12));
+        GradientDrawable ebg = new GradientDrawable();
+        ebg.setColor(0xFF0E121A);
+        ebg.setCornerRadius(dp(12));
+        ebg.setStroke(1, LINE);
+        ed.setBackground(ebg);
+        LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(-1, -2);
+        elp.topMargin = dp(12);
+        elp.bottomMargin = dp(12);
+        card.addView(ed, elp);
+
+        LinearLayout btns = new LinearLayout(this);
+        btns.setOrientation(LinearLayout.HORIZONTAL);
+
+        TextView saveBtn = pill("Adresi Ara & Kaydet", MainActivity.GOLD, 0xFF0A0C10);
+        saveBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                resolveAndSave(key, title, ed.getText().toString().trim());
+            }
+        });
+        LinearLayout.LayoutParams b1 = new LinearLayout.LayoutParams(0, -2, 1f);
+        b1.rightMargin = dp(10);
+        btns.addView(saveBtn, b1);
+
+        TextView gpsBtn = pill("Mevcut GPS'i Kaydet", 0xFF1E293B, TXT);
+        gpsBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                saveCurrentGps(key, title);
+            }
+        });
+        btns.addView(gpsBtn, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        card.addView(btns);
+        return card;
+    }
+
+    private TextView pill(String label, int bgCol, int txtCol) {
+        TextView v = new TextView(this);
+        v.setText(label);
+        v.setTextColor(txtCol);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        v.setTypeface(Typeface.DEFAULT_BOLD);
+        v.setGravity(Gravity.CENTER);
+        v.setPadding(dp(16), dp(12), dp(16), dp(12));
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(bgCol);
+        g.setCornerRadius(dp(12));
+        v.setBackground(g);
+        return v;
+    }
+
+    private void refreshLabels() {
+        String ev = prefs.getString("place_ev", Places.HOME_LL);
+        String is = prefs.getString("place_is", Places.WORK_LL);
+        homeCurV.setText("Kayıtlı: " + ev);
+        workCurV.setText("Kayıtlı: " + is);
+    }
+
+    private void saveCurrentGps(String key, String label) {
+        Location loc = Drive.get(this).loc;
+        if (loc == null) {
+            statusV.setTextColor(0xFFF87171);
+            statusV.setText("GPS konumu henüz hazır değil.");
+            Toast.makeText(this, "GPS konumu bekleniyor", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String ll = String.format(Locale.US, "%.6f,%.6f", loc.getLatitude(), loc.getLongitude());
+        prefs.edit().putString(key, ll).apply();
+        refreshLabels();
+        statusV.setTextColor(0xFF4ADE80);
+        statusV.setText(label + " GPS'ten kaydedildi: " + ll);
+        Toast.makeText(this, label + " kaydedildi", Toast.LENGTH_SHORT).show();
+    }
+
+    private void resolveAndSave(final String key, final String label, final String query) {
+        if (query.isEmpty()) {
+            Toast.makeText(this, "Adres veya koordinat yazın", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        statusV.setTextColor(ACC);
+        statusV.setText("Aranıyor: " + query + "…");
+        Location loc = Drive.get(this).loc;
+        final double refLat = loc != null ? loc.getLatitude() : 48.137;
+        final double refLon = loc != null ? loc.getLongitude() : 11.575;
+
+        Bg.run(new Runnable() {
+            @Override
+            public void run() {
+                if (ixCache == null) {
+                    try {
+                        File f = NereyeActivity.findFile(MyAddressActivity.this);
+                        if (f != null) ixCache = new AddressIndex(f);
+                    } catch (Throwable ignored) {
+                    }
+                }
+                final AddressIndex.Hit hit = OnlineSearch.resolveDestination(query, ixCache, refLat, refLon);
+                ui.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isFinishing()) return;
+                        if (hit == null) {
+                            statusV.setTextColor(0xFFF87171);
+                            statusV.setText("Adres bulunamadı: " + query);
+                            return;
+                        }
+                        String ll = String.format(Locale.US, "%.6f,%.6f", hit.lat, hit.lon);
+                        prefs.edit().putString(key, ll).apply();
+                        refreshLabels();
+                        statusV.setTextColor(0xFF4ADE80);
+                        statusV.setText(label + " kaydedildi: " + hit.title + " (" + ll + ")");
+                        Toast.makeText(MyAddressActivity.this, label + " güncellendi", Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+        });
+    }
+}

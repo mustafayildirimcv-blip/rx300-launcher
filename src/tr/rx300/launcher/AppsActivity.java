@@ -90,9 +90,9 @@ public class AppsActivity extends Activity {
         grid.setVerticalSpacing(dp(16));
         grid.setSelector(new android.graphics.drawable.ColorDrawable(0));
         grid.setAdapter(new BaseAdapter() {
-            // ilk beş kutu: launcher'ın kendi sayfaları
-            public int getCount() { return apps.size() + 5; }
-            public Object getItem(int p) { return p < 5 ? null : apps.get(p - 5); }
+            // ilk altı kutu: launcher'ın kendi sayfaları
+            public int getCount() { return apps.size() + 6; }
+            public Object getItem(int p) { return p < 6 ? null : apps.get(p - 6); }
             public long getItemId(int p) { return p; }
             public View getView(int p, View cv, ViewGroup parent) {
                 LinearLayout tile = cv instanceof LinearLayout ? (LinearLayout) cv : newTile();
@@ -100,15 +100,15 @@ public class AppsActivity extends Activity {
                 VectorIcon vec = (VectorIcon) tile.getChildAt(1);
                 TextView lbl = (TextView) tile.getChildAt(2);
 
-                if (p < 5) {
+                if (p < 6) {
                     iv.setVisibility(View.GONE);
                     vec.setVisibility(View.VISIBLE);
                     vec.setKind(p);
-                    lbl.setText(p == 0 ? "Benzin" : p == 1 ? "GPS Durumu" : p == 2 ? "Performans" : p == 3 ? "Yol Bilgisayarı" : "Dünya Radyosu");
+                    lbl.setText(p == 0 ? "Benzin" : p == 1 ? "GPS Durumu" : p == 2 ? "Performans" : p == 3 ? "Yol Bilgisayarı" : p == 4 ? "Dünya Radyosu" : "My Address");
                 } else {
                     vec.setVisibility(View.GONE);
                     iv.setVisibility(View.VISIBLE);
-                    Apps.App app = apps.get(p - 5);
+                    Apps.App app = apps.get(p - 6);
                     lbl.setText(app.label);
                     String key = app.info.activityInfo.packageName + "/" + app.info.activityInfo.name;
                     Drawable d = iconCache.get(key);
@@ -127,17 +127,18 @@ public class AppsActivity extends Activity {
         grid.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> a, View v, int p, long id) {
-                if (p < 5) {
+                if (p < 6) {
                     Class<?> cls = p == 0 ? FuelActivity.class
                             : p == 1 ? GpsActivity.class
                             : p == 2 ? PerfActivity.class
                             : p == 3 ? TripActivity.class
-                            : RadioActivity.class;
+                            : p == 4 ? RadioActivity.class
+                            : MyAddressActivity.class;
                     startActivity(new Intent(AppsActivity.this, cls));
                     finish();
                     return;
                 }
-                ResolveInfo r = apps.get(p - 5).info;
+                ResolveInfo r = apps.get(p - 6).info;
                 Intent i = new Intent(Intent.ACTION_MAIN);
                 i.addCategory(Intent.CATEGORY_LAUNCHER);
                 i.setComponent(new ComponentName(r.activityInfo.packageName, r.activityInfo.name));
@@ -266,7 +267,7 @@ public class AppsActivity extends Activity {
                 p.setStyle(Paint.Style.FILL);
                 c.drawCircle(cx - r * 0.42f, cy + r * 0.36f, r * 0.13f, p);
                 c.drawCircle(cx + r * 0.42f, cy - r * 0.36f, r * 0.15f, p);
-            } else {
+            } else if (kind == 4) {
                 // Dünya Radyosu: radyo dalgaları
                 p.setStyle(Paint.Style.FILL);
                 c.drawCircle(cx, cy + r * 0.18f, r * 0.13f, p);
@@ -275,6 +276,15 @@ public class AppsActivity extends Activity {
                 c.drawArc(rf, 210, 120, false, p);
                 rf.set(cx - r * 0.62f, cy - r * 0.44f, cx + r * 0.62f, cy + r * 0.80f);
                 c.drawArc(rf, 210, 120, false, p);
+            } else {
+                // My Address: Ev silueti
+                path.rewind();
+                path.moveTo(cx - r * 0.48f, cy - r * 0.02f);
+                path.lineTo(cx, cy - r * 0.46f);
+                path.lineTo(cx + r * 0.48f, cy - r * 0.02f);
+                c.drawPath(path, p);
+                rf.set(cx - r * 0.34f, cy - r * 0.04f, cx + r * 0.34f, cy + r * 0.44f);
+                c.drawRect(rf, p);
             }
         }
     }
