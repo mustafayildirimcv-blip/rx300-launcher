@@ -49,5 +49,6 @@
         <activity android:name=".TripActivity" android:launchMode="singleTop" android:excludeFromRecents="true" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|density|uiMode"/>
         <activity android:name=".RadioActivity" android:launchMode="singleTop" android:excludeFromRecents="true" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|density|uiMode"/>
         <service android:name=".RadioService" android:exported="false"/>
+        <service android:name=".BotService" android:exported="false"/>
     </application>
 </manifest>

@@ -106,6 +106,7 @@ final class SendToCar {
             httpThread.interrupt();
             httpThread = null;
         }
+        BotService.stop(a);
     }
 
     private void pollTelegramLoop() {
@@ -118,6 +119,7 @@ final class SendToCar {
                     Thread.sleep(5000);
                     continue;
                 }
+                BotService.ensure(a);
                 long offset = sp.getLong("tg_offset", 0L);
                 String url = "https://api.telegram.org/bot" + token + "/getUpdates?timeout=25&offset=" + offset;
                 HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
@@ -164,7 +166,7 @@ final class SendToCar {
             } catch (Throwable t) {
                 android.util.Log.w("RXTG", "poll err: " + t);
                 try {
-                    Thread.sleep(5000);
+                    Thread.sleep(1500);
                 } catch (InterruptedException ie) {
                     return;
                 }
