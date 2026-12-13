@@ -131,6 +131,7 @@ public class MainActivity extends Activity {
         extremeHud.setVisibility(View.GONE);
         outer.addView(extremeHud, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        addBatteryAlert(outer);
         applyDriveMode();
 
         handler.postDelayed(ov.autoPlay, 10000);   // araç açılınca müzik kaldığı yerden çalar
@@ -161,6 +162,11 @@ public class MainActivity extends Activity {
             getApplicationContext().registerReceiver(voice.wheelKey, new android.content.IntentFilter("com.nwd.action.ACTION_KEY_VALUE"));
         } catch (Throwable t) {
             android.util.Log.e("RXSES", "tuş alıcısı", t);
+        }
+        try {
+            registerReceiver(batteryReceiver, new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        } catch (Throwable t) {
+            RxLog.w(t);
         }
 
         setContentView(LeftBar.wrap(this, outer, LeftBar.LEXUS));
@@ -375,6 +381,11 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) {
             RxLog.w(ignored);
         }
+        try {
+            unregisterReceiver(batteryReceiver);
+        } catch (Throwable ignored) {
+            RxLog.w(ignored);
+        }
         voice.destroy();
         if (navCtl != null) navCtl.stop();
         if (music != null) music.releaseBluetooth();
@@ -446,7 +457,97 @@ public class MainActivity extends Activity {
     private TextView tourButton;
     private TextView modeButton;
     private ExtremeHudView extremeHud;
+    private View batteryAlert;
+    private int batteryPct = 100;
+    private boolean wasLowBattery;
+    private boolean batteryFirstCheck = true;
     private boolean extremeMode;
+
+    private final android.content.BroadcastReceiver batteryReceiver = new android.content.BroadcastReceiver() {
+        @Override
+        public void onReceive(android.content.Context c, Intent i) {
+            if (i == null) return;
+            int level = i.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
+            int scale = i.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1);
+            int status = i.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1);
+            if (level < 0 || scale <= 0) return;
+            int pct = (level * 100) / scale;
+            boolean charging = status == android.os.BatteryManager.BATTERY_STATUS_CHARGING
+                    || status == android.os.BatteryManager.BATTERY_STATUS_FULL;
+            boolean low = pct < 20 && !charging;
+            batteryPct = pct;
+            if (low && (batteryFirstCheck || !wasLowBattery)) {
+                flashLowBattery();
+            }
+            wasLowBattery = low;
+            batteryFirstCheck = false;
+        }
+    };
+
+    private void addBatteryAlert(FrameLayout parent) {
+        batteryAlert = new View(this) {
+            private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            private final android.graphics.RectF rf = new android.graphics.RectF();
+
+            @Override
+            protected void onDraw(android.graphics.Canvas c) {
+                float d = getResources().getDisplayMetrics().density;
+                float w = getWidth(), h = getHeight();
+                p.setStyle(android.graphics.Paint.Style.FILL);
+                p.setColor(0xE61A090E);
+                rf.set(0, 0, w, h);
+                c.drawRoundRect(rf, 28 * d, 28 * d, p);
+                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStrokeWidth(2.2f * d);
+                p.setColor(0xFFEF4444);
+                c.drawRoundRect(rf, 28 * d, 28 * d, p);
+
+                // Batarya ikonu
+                float bx = 22 * d, by = (h - 24 * d) * 0.5f, bw = 40 * d, bh = 24 * d;
+                p.setStrokeWidth(2.4f * d);
+                p.setColor(0xFFFCA5A5);
+                rf.set(bx, by, bx + bw, by + bh);
+                c.drawRoundRect(rf, 4 * d, 4 * d, p);
+                p.setStyle(android.graphics.Paint.Style.FILL);
+                c.drawRect(bx + bw, by + 7 * d, bx + bw + 4 * d, by + bh - 7 * d, p);
+                p.setColor(0xFFEF4444);
+                rf.set(bx + 4 * d, by + 4 * d, bx + 12 * d, by + bh - 4 * d);
+                c.drawRoundRect(rf, 2 * d, 2 * d, p);
+
+                p.setTypeface(Theme.bold());
+                p.setTextSize(22 * d);
+                p.setTextAlign(android.graphics.Paint.Align.LEFT);
+                p.setColor(0xFFFFFFFF);
+                c.drawText("%" + batteryPct, bx + bw + 14 * d, h * 0.5f + 7.5f * d, p);
+            }
+        };
+        batteryAlert.setVisibility(View.GONE);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(156), dp(64), Gravity.CENTER);
+        parent.addView(batteryAlert, lp);
+    }
+
+    private void flashLowBattery() {
+        if (batteryAlert == null) return;
+        batteryAlert.invalidate();
+        batteryAlert.setVisibility(View.VISIBLE);
+        batteryAlert.bringToFront();
+        for (int step = 0; step < 8; step++) {
+            final boolean show = (step % 2 == 0);
+            handler.postDelayed(new Runnable() {
+                @Override public void run() {
+                    if (batteryAlert != null) batteryAlert.setAlpha(show ? 1f : 0.15f);
+                }
+            }, step * 250L);
+        }
+        handler.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (batteryAlert != null) {
+                    batteryAlert.setAlpha(1f);
+                    batteryAlert.setVisibility(View.GONE);
+                }
+            }
+        }, 2000L);
+    }
     private static final int MAP_MODE_WIDTH = Dims.SEARCH_H;
     private GpsBadge gpsBadge;
     private int dockH;
