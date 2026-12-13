@@ -131,6 +131,7 @@ public class RadioService extends Service {
 
     private void startStream(String url) {
         releaseMp();
+        android.util.Log.i("RXRAD", "startStream url=" + url);
         if (url == null || url.isEmpty()) return;
         loading = true;
         playing = false;
@@ -175,6 +176,7 @@ public class RadioService extends Service {
             });
             mp.prepareAsync();
         } catch (Throwable t) {
+            android.util.Log.w("RXRAD", "startStream err: " + t);
             loading = false;
             playing = false;
             lastError = t.getMessage() != null ? t.getMessage() : "Hata";

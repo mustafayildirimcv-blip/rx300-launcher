@@ -232,8 +232,10 @@ final class ClimateArt {
         // aynalar
         float L = bot - top, my = top + L * 0.27f;
         p.setColor(0xFF1C2635);
-        c.drawRoundRect(new RectF(cx - half - 16 * k, my, cx - half + 2 * k, my + 10 * k), 5 * k, 5 * k, p);
-        c.drawRoundRect(new RectF(cx + half - 2 * k, my, cx + half + 16 * k, my + 10 * k), 5 * k, 5 * k, p);
+        tr1.set(cx - half - 16 * k, my, cx - half + 2 * k, my + 10 * k);
+        c.drawRoundRect(tr1, 5 * k, 5 * k, p);
+        tr1.set(cx + half - 2 * k, my, cx + half + 16 * k, my + 10 * k);
+        c.drawRoundRect(tr1, 5 * k, 5 * k, p);
 
         // camlar
         p.setShader(glassFG);
@@ -268,13 +270,15 @@ final class ClimateArt {
         // konsol çizgisi ve menfezler
         float vy = faceS[0][1];
         p.setColor(0xFF1E2938);
-        c.drawRoundRect(new RectF(cx - half * 0.86f, vy - 5 * k, cx + half * 0.86f, vy + 5 * k), 5 * k, 5 * k, p);
+        tr1.set(cx - half * 0.86f, vy - 5 * k, cx + half * 0.86f, vy + 5 * k);
+        c.drawRoundRect(tr1, 5 * k, 5 * k, p);
         for (int i = 0; i < 4; i++) {
             float x = faceS[i * 3 + 1][0];
             int col = run && a.face ? (i < 2 ? cl : cr) : 0xFF3A4656;
             if (run && a.face) glow(c, x, vy, 26 * k, alpha(col, 150));
             p.setColor(col);
-            c.drawRoundRect(new RectF(x - 11 * k, vy - 2.5f * k, x + 11 * k, vy + 2.5f * k), 3 * k, 3 * k, p);
+            tr1.set(x - 11 * k, vy - 2.5f * k, x + 11 * k, vy + 2.5f * k);
+            c.drawRoundRect(tr1, 3 * k, 3 * k, p);
         }
 
         // yanlarda büyük sıcaklıklar
@@ -357,20 +361,20 @@ final class ClimateArt {
 
     private void seat(Canvas c, RectF s, int col, boolean lit) {
         // üstten: önde oturak, arkada sırtlık ve başlık
-        RectF back = new RectF(s.left + s.width() * 0.06f, s.top + s.height() * 0.62f, s.right - s.width() * 0.06f, s.bottom);
-        RectF cush = new RectF(s.left + s.width() * 0.10f, s.top, s.right - s.width() * 0.10f, s.top + s.height() * 0.66f);
-        RectF head = new RectF(s.centerX() - s.width() * 0.2f, s.bottom - s.height() * 0.06f, s.centerX() + s.width() * 0.2f, s.bottom + s.height() * 0.08f);
+        tr1.set(s.left + s.width() * 0.06f, s.top + s.height() * 0.62f, s.right - s.width() * 0.06f, s.bottom);
+        tr2.set(s.left + s.width() * 0.10f, s.top, s.right - s.width() * 0.10f, s.top + s.height() * 0.66f);
+        tr3.set(s.centerX() - s.width() * 0.2f, s.bottom - s.height() * 0.06f, s.centerX() + s.width() * 0.2f, s.bottom + s.height() * 0.08f);
         p.setStyle(Paint.Style.FILL);
         p.setColor(0xFF1A2330);
-        c.drawRoundRect(cush, 12 * k, 12 * k, p);
+        c.drawRoundRect(tr2, 12 * k, 12 * k, p);
         p.setColor(0xFF222D3C);
-        c.drawRoundRect(back, 10 * k, 10 * k, p);
-        c.drawRoundRect(head, 6 * k, 6 * k, p);
+        c.drawRoundRect(tr1, 10 * k, 10 * k, p);
+        c.drawRoundRect(tr3, 6 * k, 6 * k, p);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth((lit ? 1.6f : 1f) * k);
         p.setColor(lit ? alpha(col, 200) : 0xFF2E3A4A);
-        c.drawRoundRect(cush, 12 * k, 12 * k, p);
-        c.drawRoundRect(back, 10 * k, 10 * k, p);
+        c.drawRoundRect(tr2, 12 * k, 12 * k, p);
+        c.drawRoundRect(tr1, 10 * k, 10 * k, p);
         p.setStyle(Paint.Style.FILL);
     }
 
@@ -422,7 +426,7 @@ final class ClimateArt {
     private void side(Canvas c, float x, float t, String label, int col, boolean run, Paint.Align al) {
         float y = top + (bot - top) * 0.42f;
         p.setTextAlign(al);
-        p.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        p.setTypeface(lightTf);
         p.setTextSize(78 * k);
         p.setColor(run ? 0xFFF3F6FA : 0xFF5A6474);
         c.drawText(tempText(t), x, y, p);
@@ -432,7 +436,8 @@ final class ClimateArt {
         c.drawText(label, x, y + 26 * k, p);
         float bw = 46 * k, bx = al == Paint.Align.RIGHT ? x - bw : x;
         p.setColor(col);
-        c.drawRoundRect(new RectF(bx, y + 36 * k, bx + bw, y + 39 * k), 2 * k, 2 * k, p);
+        tr1.set(bx, y + 36 * k, bx + bw, y + 39 * k);
+        c.drawRoundRect(tr1, 2 * k, 2 * k, p);
     }
 
     // ------------------------------------------------------------ alt düğme çubuğu (soldan sağa, sürücüden yolcuya)
@@ -440,10 +445,20 @@ final class ClimateArt {
             B_FDN = 9, B_FUP = 10, B_AUTO = 11, B_AC = 12, B_REC = 13, B_RDN = 14, B_RUP = 15;
     /** Dokunma alanları (B_ kimlikleriyle); her çizimde güncellenir. */
     final RectF[] hit = new RectF[16];
+    private final RectF tr1 = new RectF(), tr2 = new RectF(), tr3 = new RectF(), brR = new RectF();
+    private final RectF[] cellR = new RectF[13];
+    private final Typeface lightTf = Typeface.create("sans-serif-light", Typeface.NORMAL);
+    private final LinearGradient[] capGrad = new LinearGradient[2];
+    private final float[] capGradL = new float[2], capGradR = new float[2];
+    private final int[] capGradSt = {-1, -1};
+    private static final float[] WTS = {1.0f, 1.5f, 1.0f, 1.2f, 1.0f, 1.2f, 1.0f, 1.0f, 2.3f, 1.0f, 0.85f, 1.05f, 1.5f};
+    private static final int[] GRP_BEFORE = {0, 1, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1};
+    private static final float[] GRAD_POS = {0f, 0.5f, 1f};
     int down = -1;           // basılı düğme
 
     {
         for (int i = 0; i < hit.length; i++) hit[i] = new RectF();
+        for (int i = 0; i < cellR.length; i++) cellR[i] = new RectF();
     }
 
     /** Hava yönü sırası: 0 YÜZ, 1 YÜZ+AYAK, 2 AYAK, 3 AYAK+CAM, -1 yok. */
@@ -462,26 +477,27 @@ final class ClimateArt {
 
     private void cell(Canvas c, RectF r, String txt, boolean on, boolean pr, int onCol) {
         float rr = Math.min(14 * k, r.height() / 2);
-        RectF in = new RectF(r.left + 3 * k, r.top + 3 * k, r.right - 3 * k, r.bottom - 3 * k);
+        tr1.set(r.left + 3 * k, r.top + 3 * k, r.right - 3 * k, r.bottom - 3 * k);
         if (on || pr) {
             p.setStyle(Paint.Style.FILL);
             p.setColor(pr ? alpha(onCol, 110) : alpha(onCol, 48));
-            c.drawRoundRect(in, rr, rr, p);
+            c.drawRoundRect(tr1, rr, rr, p);
         }
         if (txt != null) label(c, txt, r, on ? 0xFFEAF5FF : 0xFF7C8696);
         if (on) {                                      // ince ışık çizgisi: yanık düğmenin altında
             p.setColor(onCol);
-            c.drawRoundRect(new RectF(r.centerX() - 10 * k, r.bottom - 7 * k, r.centerX() + 10 * k, r.bottom - 5 * k), k, k, p);
+            tr1.set(r.centerX() - 10 * k, r.bottom - 7 * k, r.centerX() + 10 * k, r.bottom - 5 * k);
+            c.drawRoundRect(tr1, k, k, p);
         }
     }
 
     /** Düğme grubunun ortak zemini. */
     private void group(Canvas c, RectF a, RectF b) {
-        RectF g = new RectF(a.left, a.top, b.right, b.bottom);
-        float rr = Math.min(16 * k, g.height() / 2);
+        tr1.set(a.left, a.top, b.right, b.bottom);
+        float rr = Math.min(16 * k, tr1.height() / 2);
         p.setStyle(Paint.Style.FILL);
         p.setColor(0x10FFFFFF);
-        c.drawRoundRect(g, rr, rr, p);
+        c.drawRoundRect(tr1, rr, rr, p);
     }
 
     private void label(Canvas c, String txt, RectF r, int col) {
@@ -515,7 +531,8 @@ final class ClimateArt {
 
     private void bar(Canvas c, int w, Air a, boolean run, int cl, int cr) {
         float m = 14 * k, gap = 2 * k, grp = 20 * k;
-        RectF br = new RectF(m, barTop, w - m, barTop + barH);
+        brR.set(m, barTop, w - m, barTop + barH);
+        RectF br = brR;
         p.setStyle(Paint.Style.FILL);
         p.setColor(0xE60C121A);
         c.drawRoundRect(br, 24 * k, 24 * k, p);
@@ -525,19 +542,16 @@ final class ClimateArt {
         c.drawRoundRect(br, 24 * k, 24 * k, p);
         p.setStyle(Paint.Style.FILL);
         // genişlik payları: KAPAT | sürücü | 4 yön | buğu, arka | fan | AUTO A/C iç | yolcu
-        float[] wts = {1.0f, 1.5f, 1.0f, 1.2f, 1.0f, 1.2f, 1.0f, 1.0f, 2.3f, 1.0f, 0.85f, 1.05f, 1.5f};
-        int[] grpBefore = {0, 1, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1};
         float tot = 0;
-        for (float x : wts) tot += x;
+        for (float x : WTS) tot += x;
         int gaps = 0, grps = 0;
-        for (int i = 1; i < wts.length; i++) if (grpBefore[i] == 1) grps++; else gaps++;
+        for (int i = 1; i < WTS.length; i++) if (GRP_BEFORE[i] == 1) grps++; else gaps++;
         float inner = br.width() - 2 * 10 * k - gaps * gap - grps * grp;
         float u = inner / tot, x = br.left + 10 * k, y0 = br.top + 12 * k, y1 = br.bottom - 12 * k;
-        RectF[] cellR = new RectF[wts.length];
-        for (int i = 0; i < wts.length; i++) {
-            if (i > 0) x += grpBefore[i] == 1 ? grp : gap;
-            cellR[i] = new RectF(x, y0, x + wts[i] * u, y1);
-            x += wts[i] * u;
+        for (int i = 0; i < WTS.length; i++) {
+            if (i > 0) x += GRP_BEFORE[i] == 1 ? grp : gap;
+            cellR[i].set(x, y0, x + WTS[i] * u, y1);
+            x += WTS[i] * u;
         }
         int blue = 0xFF5CB8FF;
         group(c, cellR[2], cellR[5]);
@@ -575,11 +589,12 @@ final class ClimateArt {
         RectF fr = cellR[8];
         group(c, fr, fr);
         float fw = fr.height() * 0.85f;
-        RectF fm = new RectF(fr.left, fr.top, fr.left + fw, fr.bottom), fp = new RectF(fr.right - fw, fr.top, fr.right, fr.bottom);
-        hit[B_FDN].set(fm);
-        hit[B_FUP].set(fp);
+        tr2.set(fr.left, fr.top, fr.left + fw, fr.bottom);
+        tr3.set(fr.right - fw, fr.top, fr.right, fr.bottom);
+        hit[B_FDN].set(tr2);
+        hit[B_FUP].set(tr3);
         for (int i = 0; i < 2; i++) {
-            RectF r = i == 0 ? fm : fp;
+            RectF r = i == 0 ? tr2 : tr3;
             boolean pr = down == (i == 0 ? B_FDN : B_FUP);
             if (pr) {
                 p.setColor(alpha(blue, 110));
@@ -594,11 +609,12 @@ final class ClimateArt {
             if (i == 1) c.drawLine(r.centerX(), r.centerY() - s2, r.centerX(), r.centerY() + s2, p);
             p.setStyle(Paint.Style.FILL);
         }
-        float bx0 = fm.right + 4 * k, bx1 = fp.left - 4 * k, bwid = (bx1 - bx0) / 5f;
+        float bx0 = tr2.right + 4 * k, bx1 = tr3.left - 4 * k, bwid = (bx1 - bx0) / 5f;
         for (int i = 0; i < 5; i++) {
             float bh = fr.height() * (0.22f + 0.11f * i), bx = bx0 + i * bwid + bwid * 0.2f;
             p.setColor(run && i < a.fan ? 0xFF7CC8FF : 0x30FFFFFF);
-            c.drawRoundRect(new RectF(bx, fr.centerY() + fr.height() * 0.3f - bh, bx + bwid * 0.6f, fr.centerY() + fr.height() * 0.3f), 2 * k, 2 * k, p);
+            tr1.set(bx, fr.centerY() + fr.height() * 0.3f - bh, bx + bwid * 0.6f, fr.centerY() + fr.height() * 0.3f);
+            c.drawRoundRect(tr1, 2 * k, 2 * k, p);
         }
         hit[B_AUTO].set(cellR[9]);
         cell(c, cellR[9], "AUTO", run && a.auto, down == B_AUTO, blue);
@@ -612,8 +628,15 @@ final class ClimateArt {
     private void tempCell(Canvas c, RectF r, float t, int col, boolean run, int idDn, int idUp) {
         float rr = r.height() / 2;
         boolean pd = down == idDn, pu = down == idUp;
-        p.setShader(new LinearGradient(r.left, 0, r.right, 0, new int[]{alpha(0xFF4C9BFF, pd ? 150 : 34), 0x0EFFFFFF, alpha(0xFFFF8A4C, pu ? 150 : 34)},
-                new float[]{0, 0.5f, 1}, Shader.TileMode.CLAMP));
+        int slot = idDn == B_LDN ? 0 : 1;
+        int stKey = (pd ? 1 : 0) | (pu ? 2 : 0);
+        if (capGrad[slot] == null || capGradSt[slot] != stKey || capGradL[slot] != r.left || capGradR[slot] != r.right) {
+            capGradL[slot] = r.left; capGradR[slot] = r.right; capGradSt[slot] = stKey;
+            capGrad[slot] = new LinearGradient(r.left, 0, r.right, 0,
+                    new int[]{alpha(0xFF4C9BFF, pd ? 150 : 34), 0x0EFFFFFF, alpha(0xFFFF8A4C, pu ? 150 : 34)},
+                    GRAD_POS, Shader.TileMode.CLAMP);
+        }
+        p.setShader(capGrad[slot]);
         c.drawRoundRect(r, rr, rr, p);
         p.setShader(null);
         p.setStyle(Paint.Style.STROKE);
@@ -621,12 +644,13 @@ final class ClimateArt {
         p.setColor(0x1FFFFFFF);
         c.drawRoundRect(r, rr, rr, p);
         p.setStyle(Paint.Style.FILL);
-        RectF dn = new RectF(r.left, r.top, r.centerX(), r.bottom), up = new RectF(r.centerX(), r.top, r.right, r.bottom);
-        hit[idDn].set(r.left, r.top, r.centerX(), r.bottom);
-        hit[idUp].set(r.centerX(), r.top, r.right, r.bottom);
-        chevron(c, dn.centerX(), dn.centerY(), 10 * k, false, pd ? 0xFFCDEBFF : run ? 0xFF9FD4FF : 0xFF5A6474);
-        chevron(c, up.centerX(), up.centerY(), 10 * k, true, pu ? 0xFFFFD2A8 : run ? 0xFFFFC08A : 0xFF5A6474);
-        p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        tr2.set(r.left, r.top, r.centerX(), r.bottom);
+        tr3.set(r.centerX(), r.top, r.right, r.bottom);
+        hit[idDn].set(tr2);
+        hit[idUp].set(tr3);
+        chevron(c, tr2.centerX(), tr2.centerY(), 10 * k, false, pd ? 0xFFCDEBFF : run ? 0xFF9FD4FF : 0xFF5A6474);
+        chevron(c, tr3.centerX(), tr3.centerY(), 10 * k, true, pu ? 0xFFFFD2A8 : run ? 0xFFFFC08A : 0xFF5A6474);
+        p.setTypeface(Theme.medium());
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(1f * k);
         p.setColor(0x26FFFFFF);

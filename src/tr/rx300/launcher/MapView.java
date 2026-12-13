@@ -1162,14 +1162,14 @@ final class MapView extends View {
         p.setTypeface(Typeface.DEFAULT);
         p.setTextSize(13);
         c.drawText(sub, l + 14, t + 45, p);
-        RectF go = new RectF(l + bw - 70, t + 10, l + bw - 10, t + bh - 10);
+        tmpR.set(l + bw - 70, t + 10, l + bw - 10, t + bh - 10);
         p.setColor(0xFF2F7CF6);
-        c.drawRoundRect(go, 10, 10, p);
+        c.drawRoundRect(tmpR, 10, 10, p);
         p.setColor(0xFFFFFFFF);
         p.setTypeface(Typeface.DEFAULT_BOLD);
         p.setTextSize(15);
         p.setTextAlign(Paint.Align.CENTER);
-        c.drawText("Git", go.centerX(), go.centerY() + 5, p);
+        c.drawText("Git", tmpR.centerX(), tmpR.centerY() + 5, p);
     }
 
     @Override
