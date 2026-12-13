@@ -431,22 +431,50 @@ public class MainActivity extends Activity {
     }
 
     private View rightCol;
-    private TextView mapModeButton;
+    private View mapModeButton;
     private View themeButton;
     private TextView tourButton;
-    private static final int MAP_MODE_WIDTH = 192;
+    private LinearLayout layoutMenu;
+    private View layoutOptSplit, layoutOptFull;
+    private static final int MAP_MODE_WIDTH = Dims.SEARCH_H;
     private GpsBadge gpsBadge;
     private int dockH;
     private boolean fullMap = true;
     private android.animation.ValueAnimator fullAnim;
 
-    private void addMapModeButton(FrameLayout parent, int gap) {
-        mapModeButton = new TextView(this);
-        mapModeButton.setText("Müzik");
-        mapModeButton.setTextColor(Theme.TXT1);
-        mapModeButton.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dp(22));
-        mapModeButton.setTypeface(Theme.medium());
-        mapModeButton.setGravity(Gravity.CENTER);
+    private void addMapModeButton(final FrameLayout parent, final int gap) {
+        final int size = dp(Dims.SEARCH_H);
+        mapModeButton = new View(this) {
+            private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            private final android.graphics.RectF rf = new android.graphics.RectF();
+
+            @Override
+            protected void onDraw(android.graphics.Canvas c) {
+                float d = getResources().getDisplayMetrics().density;
+                float w = getWidth(), h = getHeight();
+                float pw = 24f * d, ph = 18f * d;
+                float l = (w - pw) * 0.5f, t = (h - ph) * 0.5f;
+                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStrokeWidth(2f * d);
+                p.setColor(0xFFE2E8F0);
+                rf.set(l, t, l + pw, t + ph);
+                c.drawRoundRect(rf, 4f * d, 4f * d, p);
+                p.setStyle(android.graphics.Paint.Style.FILL);
+                if (!fullMap) {
+                    p.setColor(0xFF67E8F9);
+                    rf.set(l + 3f * d, t + 3f * d, l + pw * 0.62f, t + ph - 3f * d);
+                    c.drawRoundRect(rf, 2f * d, 2f * d, p);
+                    p.setColor(0x99FFFFFF);
+                    rf.set(l + pw * 0.70f, t + 3f * d, l + pw - 3f * d, t + ph - 3f * d);
+                    c.drawRoundRect(rf, 2f * d, 2f * d, p);
+                } else {
+                    p.setColor(0xFF67E8F9);
+                    rf.set(l + 3f * d, t + 3f * d, l + pw - 3f * d, t + ph - 3f * d);
+                    c.drawRoundRect(rf, 2f * d, 2f * d, p);
+                }
+            }
+        };
+        mapModeButton.setContentDescription("Düzen seçici");
         mapModeButton.setFocusable(true);
         GradientDrawable background = new GradientDrawable();
         background.setCornerRadius(dp(Theme.R_BTN));
@@ -456,13 +484,131 @@ public class MainActivity extends Activity {
                 ColorStateList.valueOf(Theme.GLASS_PRESSED), background, null));
         mapModeButton.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                setFullMap(!fullMap);
+                toggleLayoutMenu(parent, gap);
             }
         });
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(MAP_MODE_WIDTH), dp(Dims.SEARCH_H), Gravity.TOP | Gravity.RIGHT);
+        mapModeButton.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override public boolean onLongClick(View v) {
+                hideLayoutMenu();
+                setFullMap(!fullMap);
+                return true;
+            }
+        });
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size, Gravity.TOP | Gravity.RIGHT);
         lp.topMargin = gap;
         lp.rightMargin = gap;
         parent.addView(mapModeButton, lp);
+    }
+
+    private void toggleLayoutMenu(FrameLayout parent, int gap) {
+        if (layoutMenu != null && layoutMenu.getVisibility() == View.VISIBLE) {
+            hideLayoutMenu();
+            return;
+        }
+        if (layoutMenu == null) {
+            layoutMenu = new LinearLayout(this);
+            layoutMenu.setOrientation(LinearLayout.HORIZONTAL);
+            layoutMenu.setPadding(dp(10), dp(10), dp(10), dp(10));
+            GradientDrawable mbg = new GradientDrawable();
+            mbg.setCornerRadius(dp(Theme.R_CARD));
+            mbg.setColor(0xEB0F1724);
+            mbg.setStroke(Math.max(1, dp(1)), Theme.STROKE);
+            layoutMenu.setBackground(mbg);
+
+            layoutOptSplit = makeLayoutOption(false, "3/4 + Medya");
+            layoutOptFull = makeLayoutOption(true, "Tam Harita");
+            LinearLayout.LayoutParams op1 = new LinearLayout.LayoutParams(dp(132), dp(82));
+            op1.rightMargin = dp(8);
+            LinearLayout.LayoutParams op2 = new LinearLayout.LayoutParams(dp(132), dp(82));
+            layoutMenu.addView(layoutOptSplit, op1);
+            layoutMenu.addView(layoutOptFull, op2);
+
+            FrameLayout.LayoutParams mlp = new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.RIGHT);
+            mlp.topMargin = 2 * gap + dp(Dims.SEARCH_H);
+            mlp.rightMargin = 2 * gap + dp(96);
+            parent.addView(layoutMenu, mlp);
+        }
+        styleLayoutOptions();
+        layoutMenu.setVisibility(View.VISIBLE);
+        layoutMenu.bringToFront();
+    }
+
+    private void hideLayoutMenu() {
+        if (layoutMenu != null) layoutMenu.setVisibility(View.GONE);
+    }
+
+    private View makeLayoutOption(final boolean isFull, final String label) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(dp(8), dp(8), dp(8), dp(8));
+
+        View preview = new View(this) {
+            private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            private final android.graphics.RectF rf = new android.graphics.RectF();
+
+            @Override protected void onDraw(android.graphics.Canvas c) {
+                float d = getResources().getDisplayMetrics().density;
+                float w = getWidth(), h = getHeight();
+                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStrokeWidth(1.5f * d);
+                p.setColor(0x88CBD5E1);
+                rf.set(2 * d, 2 * d, w - 2 * d, h - 2 * d);
+                c.drawRoundRect(rf, 4 * d, 4 * d, p);
+                p.setStyle(android.graphics.Paint.Style.FILL);
+                boolean active = (fullMap == isFull);
+                p.setColor(active ? 0xFF67E8F9 : 0x6694A3B8);
+                if (isFull) {
+                    rf.set(5 * d, 5 * d, w - 5 * d, h - 5 * d);
+                    c.drawRoundRect(rf, 2 * d, 2 * d, p);
+                } else {
+                    rf.set(5 * d, 5 * d, w * 0.65f, h - 5 * d);
+                    c.drawRoundRect(rf, 2 * d, 2 * d, p);
+                    p.setColor(active ? 0xCCFFFFFF : 0x4494A3B8);
+                    rf.set(w * 0.70f, 5 * d, w - 5 * d, h - 5 * d);
+                    c.drawRoundRect(rf, 2 * d, 2 * d, p);
+                }
+            }
+        };
+        box.addView(preview, new LinearLayout.LayoutParams(dp(64), dp(36)));
+
+        TextView tv = new TextView(this);
+        tv.setText(label);
+        tv.setTextColor(Theme.TXT1);
+        tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dp(15));
+        tv.setTypeface(Theme.medium());
+        tv.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        tlp.topMargin = dp(6);
+        box.addView(tv, tlp);
+
+        box.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hideLayoutMenu();
+                setFullMap(isFull);
+            }
+        });
+        return box;
+    }
+
+    private void styleLayoutOptions() {
+        styleOneLayoutOpt(layoutOptSplit, !fullMap);
+        styleOneLayoutOpt(layoutOptFull, fullMap);
+    }
+
+    private void styleOneLayoutOpt(View v, boolean active) {
+        if (v == null) return;
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(Theme.R_BTN));
+        bg.setColor(active ? 0x3367E8F9 : 0x18FFFFFF);
+        bg.setStroke(Math.max(1, dp(active ? 2 : 1)), active ? 0xFF67E8F9 : 0x33FFFFFF);
+        v.setBackground(bg);
+        v.invalidate();
+        if (v instanceof LinearLayout && ((LinearLayout) v).getChildCount() > 0) {
+            ((LinearLayout) v).getChildAt(0).invalidate();
+        }
     }
 
     private void addThemeButton(FrameLayout parent, int gap) {
@@ -580,7 +726,8 @@ public class MainActivity extends Activity {
     private void setFullMap(boolean on) {
         if (rightCol == null || map == null) return;
         fullMap = on;
-        mapModeButton.setText(on ? "Müzik" : "Müziği gizle");
+        if (mapModeButton != null) mapModeButton.invalidate();
+        styleLayoutOptions();
         if (fullAnim != null) fullAnim.cancel();
         final float from = rightCol.getVisibility() == View.VISIBLE ? 1f - rightCol.getTranslationX() / Math.max(1, rightCol.getWidth() + dp(Theme.GAP)) : 0f;
         final float to = on ? 0f : 1f;
