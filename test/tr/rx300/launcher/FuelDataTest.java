@@ -24,5 +24,15 @@ final class FuelDataTest {
         int h24 = 0;
         for (Object[] r : a) if ((Boolean) r[3]) h24++;
         Check.ok("benzin: 24 saat açık bilgisi (" + h24 + ")", h24 > 50);
+
+        // 7. sütun çalışma saati ayrıştırma testi
+        String sample = "Aral\tAral\tTeststr. 1\t0\t48.14\t11.56\tMo-Sa 06:00-22:00\n"
+                + "Shell\tShell\tTeststr. 2\t0\t48.15\t11.57\t24/7\n";
+        FuelData.load(new java.io.ByteArrayInputStream(sample.getBytes("UTF-8")));
+        Object[][] custom = FuelData.all();
+        Check.eq("benzin: çalışma saati sütunu", custom.length, 2);
+        Check.eq("benzin: saat metni", (String) custom[0][6], "Mo-Sa 06:00-22:00");
+        Check.ok("benzin: 24/7 metni 24 saat sayılır", (Boolean) custom[1][3]);
+        FuelData.load(new java.io.FileInputStream("app/res/raw/fuel_osm.txt"));
     }
 }

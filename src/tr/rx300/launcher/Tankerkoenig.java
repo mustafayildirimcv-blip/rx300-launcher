@@ -47,6 +47,7 @@ final class Tankerkoenig {
 
     private static long lastFetchMs;
     private static double lastLat, lastLon;
+    private static String lastKey = "";
     private static Map<Integer, LiveInfo> lastMap = new HashMap<>();
 
     private Tankerkoenig() {
@@ -56,8 +57,10 @@ final class Tankerkoenig {
         if (apiKey == null || apiKey.trim().isEmpty() || stations == null || stations.isEmpty()) {
             return new HashMap<>();
         }
+        String cleanKey = apiKey.trim();
         long now = System.currentTimeMillis();
         if (now - lastFetchMs < 180_000L && !lastMap.isEmpty()
+                && cleanKey.equals(lastKey)
                 && ParkData.dist(lastLat, lastLon, lat, lon) < 1.5) {
             return lastMap;
         }
@@ -113,6 +116,7 @@ final class Tankerkoenig {
             lastFetchMs = now;
             lastLat = lat;
             lastLon = lon;
+            lastKey = cleanKey;
             lastMap = out;
         } catch (Throwable ignored) {
         } finally {

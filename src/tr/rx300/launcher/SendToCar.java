@@ -42,6 +42,7 @@ final class SendToCar {
     private Thread httpThread, tgThread;
     private NsdManager nsd;
     private NsdManager.RegistrationListener nsdL;
+    private java.lang.ref.SoftReference<AddressIndex> ixCache;
 
     SendToCar(MainActivity a) {
         this.a = a;
@@ -90,6 +91,14 @@ final class SendToCar {
             } catch (Throwable ignored) {
             }
             server = null;
+        }
+        if (tgThread != null) {
+            tgThread.interrupt();
+            tgThread = null;
+        }
+        if (httpThread != null) {
+            httpThread.interrupt();
+            httpThread = null;
         }
     }
 
@@ -294,11 +303,16 @@ final class SendToCar {
         android.location.Location loc = Drive.get(a).loc;
         double la = loc != null ? loc.getLatitude() : 48.137;
         double lo = loc != null ? loc.getLongitude() : 11.575;
-        AddressIndex ix = null;
-        try {
-            File f = NereyeActivity.findFile(a);
-            if (f != null) ix = new AddressIndex(f);
-        } catch (Throwable ignored) {
+        AddressIndex ix = ixCache != null ? ixCache.get() : null;
+        if (ix == null) {
+            try {
+                File f = NereyeActivity.findFile(a);
+                if (f != null) {
+                    ix = new AddressIndex(f);
+                    ixCache = new java.lang.ref.SoftReference<>(ix);
+                }
+            } catch (Throwable ignored) {
+            }
         }
         final AddressIndex.Hit hit = OnlineSearch.resolveDestination(q, ix, la, lo);
         if (hit == null) return "Adres bulunamadı: " + q;
