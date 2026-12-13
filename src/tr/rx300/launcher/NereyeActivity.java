@@ -398,16 +398,26 @@ public class NereyeActivity extends Activity {
     private final java.util.HashMap<String, TextView> keyViews = new java.util.HashMap<>();
     private List<AddressIndex.Hit> lastHits;
 
+    private void resetKeyStyles() {
+        for (java.util.Map.Entry<String, TextView> e : keyViews.entrySet()) {
+            char ch = e.getKey().charAt(0);
+            TextView tv = e.getValue();
+            tv.setAlpha(1f);
+            tv.setTypeface(Theme.medium());
+            tv.setTextColor(Character.isDigit(ch) ? 0xFF93C5FD : TXT);
+        }
+    }
+
     private void updateKeyHints(String query, List<AddressIndex.Hit> hits) {
         if (keyViews.isEmpty()) return;
         if (query == null || query.trim().length() < 2 || query.endsWith(" ") || hits == null || hits.isEmpty()) {
-            for (TextView tv : keyViews.values()) tv.setAlpha(1f);
+            resetKeyStyles();
             return;
         }
         String[] parts = query.trim().split("\\s+");
         String last = parts.length > 0 ? AddressIndex.norm(parts[parts.length - 1]) : "";
         if (last.isEmpty()) {
-            for (TextView tv : keyViews.values()) tv.setAlpha(1f);
+            resetKeyStyles();
             return;
         }
         java.util.HashSet<Character> next = new java.util.HashSet<>();
@@ -420,7 +430,7 @@ public class NereyeActivity extends Activity {
             }
         }
         if (next.isEmpty()) {
-            for (TextView tv : keyViews.values()) tv.setAlpha(1f);
+            resetKeyStyles();
             return;
         }
         // Almanca/Türkçe özel karakter eşleşmelerini de parlak tut
@@ -433,11 +443,20 @@ public class NereyeActivity extends Activity {
         boolean typingDigits = Character.isDigit(last.charAt(0));
         for (java.util.Map.Entry<String, TextView> e : keyViews.entrySet()) {
             char ch = e.getKey().charAt(0);
+            TextView tv = e.getValue();
             boolean isDig = Character.isDigit(ch);
             if (isDig && !typingDigits) {
-                e.getValue().setAlpha(0.65f);
+                tv.setAlpha(0.60f);
+                tv.setTypeface(Theme.medium());
+                tv.setTextColor(0xFF93C5FD);
+            } else if (next.contains(ch)) {
+                tv.setAlpha(1f);
+                tv.setTypeface(Theme.bold());
+                tv.setTextColor(0xFF67E8F9);
             } else {
-                e.getValue().setAlpha(next.contains(ch) ? 1f : 0.34f);
+                tv.setAlpha(0.30f);
+                tv.setTypeface(Theme.medium());
+                tv.setTextColor(isDig ? 0xFF93C5FD : TXT);
             }
         }
     }
