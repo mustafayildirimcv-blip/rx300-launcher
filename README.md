@@ -30,10 +30,15 @@
 - **2 Sütunlu Ekran & Özel Klavye:** Solda arama sonuçları / Ev & İş / Son Gidilenler, sağda Yıldızlı Yerler (`★`). Her satırda konuma uzaklık (`m` / `km`) ve sokağı kutuya aktaran **`↘`** butonu bulunur.
 - **Online POI Yedeği (`OnlineSearch`):** Çevrimdışı indekste sonuç 4'ten azsa arka planda ücretsiz **Photon (OSM)** API'sinden konum öncelikli işletme/mekân araması yapılır; seçilen nokta yine çevrimdışı rota motoruyla açılır.
 
-### 4. Telefondan Arabaya Adres & Komut Gönderme (`SendToCar`)
-- **Telegram Bot (IP'den Bağımsız):** `Nereye → Bot` üzerinden `@BotFather` token'ı girildikten sonra long-polling (`getUpdates`) ile çalışır; ilk mesaj atan sohbet otomatik kilitlenir.
-  - Bota **adres, mekân adı, konum pini** veya **Google Maps paylaşım linki** (`maps.app.goo.gl` kısa linkleri ve AB consent yönlendirmeleri dahil) gönderildiğinde rota anında başlar.
-  - Klima komutları: `/klima`, `/bugu`, `/auto`, `/ic`.
+### 4. Telefondan Arabaya Adres, Kokpit Menüsü & Yolcu Modu (`SendToCar`)
+- **Telegram Bot (IP'den Bağımsız):** `Nereye → Bot` üzerinden `@BotFather` token'ı girildikten sonra long-polling (`getUpdates`) ile çalışır; ilk mesaj atan sohbet araç sahibi (`tg_chat_id`) olarak otomatik kilitlenir.
+  - **Navigasyon:** Bota **adres, mekân adı, koordinat, Telegram konum pini** veya **Google Maps paylaşım linki** (`maps.app.goo.gl` kısa linkleri ve AB consent yönlendirmeleri dahil) gönderildiğinde rota anında başlar.
+  - **Butonlu Kokpit Menüsü (`/menu`, `menu`, `/start`, `/help`):** Mesajın altında tıklanabilir inline butonlar açılır:
+    - Klima: `Klima Aç/Kapa`, `Ön Buğu`, `AUTO`, `20°C`, `22°C`, `24°C`, `Fan 2`, `Fan 4`
+    - Radyo: `Kral Pop`, `Bayern 3`, `Radyo Dur`
+    - Araç: `Konum` (canlı GPS pini yollar), `Durum` (hız, bugün/bu ay km, klima, çalan radyo, yolcu modu)
+  - **Metin Komutları:** `/klima`, `/bugu`, `/auto`, `/ic`, `/sicaklik 22` (`16–30 °C`), `/fan 3` (`1–5`), `/radyo <istasyon>` / `/radyo dur`, `/nerede`, `/durum`.
+  - **Yolcu Modu (`/yolcu ac` | `/yolcu kapat`):** Varsayılan olarak kapalıdır (yalnızca araç sahibi komut verebilir). Araç sahibi `/yolcu ac` dediğinde araçtaki diğer yolcular da aynı bota `/menu`, klima, radyo ve adres gönderebilir.
 - **Yerel Ağ HTTP Sunucusu:** Hotspot/Wi-Fi üzerinde `8300` portunda mini web arayüzü + `NsdManager` (`rx300`) mDNS kaydı.
 
 ### 5. CAN Bus Klima & Otomatik Tünel Modu (`Climate`, `CanDecoder`, `TunnelMode`)
@@ -51,7 +56,7 @@
 
 ### 8. Benzinlikler & Canlı Tankerkönig Fiyatları (`FuelActivity`, `FuelData`, `Tankerkoenig`)
 - **480 İstasyon (Münih 50 km):** `app/res/raw/fuel_osm.txt` üzerinden mesafe, adres ve 24 saat / çalışma saati bilgisi.
-- **Canlı Fiyatlar & Açık/Kapalı Durumu:** Üstteki `Fiyat Anahtarı` ile ücretsiz Tankerkönig API anahtarı (`creativecommons.tankerkoenig.de`) girildiğinde anlık **E10 / E5 / Diesel (`€`)** fiyatları ve **`AÇIK` / `KAPALI`** rozetleri gösterilir (3 dk önbellek).
+- **Canlı Fiyatlar & Açık/Kapalı Durumu:** Üstteki `Anahtar` butonuyla ücretsiz Tankerkönig API anahtarı (`creativecommons.tankerkoenig.de`) girildikten sonra **`Fiyat Yenile`** butonuna basıldığında anlık **E10 / E5 / Diesel (`€`)** fiyatları ve **`AÇIK` / `KAPALI`** rozetleri çekilir (sürekli arka plan isteği atmaz; manuel yenileme + 3 dk önbellek).
 
 ### 9. Yol Bilgisayarı, Hız Kadranı, Park, Uygulamalar & Performans
 - **Yol Bilgisayarı (`TripActivity`, `TripStats`):** **Bu Sürüş**, **Bu Ay (Ay Başından Beri)** (toplam km, süre, ort./maks. hız, tahminî yakıt), **Bugün**, **Geçen Ay** ve **Genel Toplam** (kalıcı sayaç).
