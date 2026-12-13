@@ -173,7 +173,8 @@ public class MainActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.addView(ufukHome != null ? outer : LeftBar.wrap(this, outer, LeftBar.LEXUS), new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        View bootIntro = ufukHome != null ? new UfukIntro(this) : new BootIntroView(this);
+        View bootIntro = ufukHome == null ? new BootIntroView(this)
+                : UfukVideoIntro.available(this) ? new UfukVideoIntro(this) : new UfukIntro(this);
         root.addView(bootIntro, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(root);
