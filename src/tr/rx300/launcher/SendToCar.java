@@ -275,8 +275,9 @@ final class SendToCar {
             }
             return;
         }
-        if (lower.startsWith("/radyo")) {
-            String arg = text.length() > 6 ? text.substring(6).trim() : "";
+        if ("radyo".equals(lower) || lower.startsWith("radyo ") || lower.startsWith("/radyo")) {
+            int spIdx = text.indexOf(' ');
+            String arg = spIdx > 0 ? text.substring(spIdx + 1).trim() : "";
             if (arg.isEmpty()) {
                 sendRadioMenuTelegram(token, chatId);
                 return;
