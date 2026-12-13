@@ -19,7 +19,7 @@ import android.view.ViewParent;
 /**
  * Açılış (≈3,6 sn). Araç fotoğrafı sabit durur; hareket eden yalnız ışık: araç karanlıktan belirir,
  * altında yumuşak ışık havuzu ve zeminde yansıması, gövdesinin üstünden ince bir parlama geçer,
- * tekerleklerin altında zeminde kalın "RX 300" yazısı; sonra solar.
+ * yazı yok; sonra solar.
  * Açılış her zaman gece renginde (sinematik); bitince ana ekran kendi paletiyle görünür.
  * Dokununca hemen kapanır.
  */
@@ -36,7 +36,6 @@ final class UfukIntro extends View {
     private final RectF dst = new RectF();
     private final Typeface thin = Typeface.create("sans-serif-thin", Typeface.NORMAL);
     private final Typeface light = Typeface.create("sans-serif-light", Typeface.NORMAL);
-    private final Typeface bold = Typeface.create("sans-serif-medium", Typeface.BOLD);
     private Shader fade, floorFade;
     private int key;
 
@@ -156,29 +155,6 @@ final class UfukIntro extends View {
             c.restore();
         }
 
-        // yazı: tekerleklerin altında, zeminde; kalın ve geniş aralıklı, şampanya tonunda
-        float txt = seg(ms, 1500, 2400) * all;
-        if (txt > 0) {
-            float ty = hz + 118 * u;
-            p.setTextAlign(Paint.Align.CENTER);
-            p.setTypeface(bold);
-            p.setTextSize(84 * u);
-            p.setLetterSpacing(0.42f);
-            // yumuşak gölge
-            p.setShader(null);
-            p.setColor(Ufuk.alpha(0xFF000000, (int) (160 * txt)));
-            c.drawText("RX 300", w / 2f + 2 * u, ty + 3 * u, p);
-            p.setShader(new LinearGradient(0, ty - 64 * u, 0, ty, new int[]{0xFFFFFFFF, 0xFFE9DCC0, 0xFFC9B48A}, null, Shader.TileMode.CLAMP));
-            p.setAlpha(Math.round(255 * txt));
-            c.drawText("RX 300", w / 2f, ty, p);
-            p.setShader(null);
-            p.setAlpha(255);
-            // altında ince çizgi, yazının yarısı kadar
-            float lw = 120 * u * txt;
-            p.setColor(Ufuk.alpha(0xFFC9B48A, (int) (180 * txt)));
-            c.drawRect(w / 2f - lw, ty + 26 * u, w / 2f + lw, ty + 26 * u + Math.max(1, u), p);
-            p.setLetterSpacing(0f);
-        }
         postInvalidateOnAnimation();
     }
 
