@@ -28,6 +28,7 @@ public class MusicActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         Ui.apply(this);
+        ufuk = Ufuk.enabled(this);
         getWindow().setStatusBarColor(0xFF07090D);
         getWindow().setNavigationBarColor(0xFF07090D);
         bt = new BtMusic(this, new BtMusic.Listener() {
@@ -44,6 +45,11 @@ public class MusicActivity extends Activity {
             @Override
             protected void onDraw(Canvas c) {
                 int st = playing ? 1 : (Boolean.FALSE.equals(connected) || (!bt.available() && title == null)) ? 2 : 0;
+                if (ufuk) {
+                    drawUfuk(c, getWidth(), getHeight(), st);
+                    if (playing && isShown()) postInvalidateDelayed(1000);
+                    return;
+                }
                 art.draw(c, getWidth(), getHeight(), title, artist, st, SystemClock.uptimeMillis(), cover);
                 if (playing && isShown()) postInvalidateDelayed(80);   // dalga ve eşitleyici (12 kare/sn yeter)
             }
@@ -53,7 +59,117 @@ public class MusicActivity extends Activity {
                 return touch(e);
             }
         };
-        setContentView(LeftBar.wrap(this, view, -1));
+        if (ufuk) {
+            Ufuk.Pal pl = Ufuk.pal(this);
+            getWindow().setStatusBarColor(pl.skyTop);
+            getWindow().setNavigationBarColor(pl.dark ? pl.ground : pl.skyBot);
+            setContentView(view);
+        } else setContentView(LeftBar.wrap(this, view, -1));
+    }
+
+    private boolean ufuk;
+    private final UfukArt ua = new UfukArt();
+    private final android.graphics.RectF cr = new android.graphics.RectF();
+    private final android.graphics.Path tri = new android.graphics.Path();
+
+    /** Ufuk tasarımı: kapak ufkun üstünde parlar, zeminde yansıması; ilerleme ufuk çizgisi; ince oynatma düğmeleri. */
+    private void drawUfuk(Canvas c, int w, int h, int st) {
+        float u = w / 1280f, hz = 380 * u;
+        ua.prepare(this, w, h, hz, 0);
+        Ufuk.Pal pl = ua.pal;
+        ua.sky(c, w, h, hz);
+        ua.grid(c, w, h, hz, pl.acc);
+        // kapak
+        cr.set(530 * u, 120 * u, 750 * u, 340 * u);
+        android.graphics.Paint p = ua.p;
+        p.setStyle(android.graphics.Paint.Style.FILL);
+        p.setShader(new android.graphics.RadialGradient(640 * u, 230 * u, 200 * u, new int[]{Ufuk.alpha(pl.acc, pl.dark ? 0x70 : 0x40), Ufuk.alpha(pl.acc, 0)}, null, android.graphics.Shader.TileMode.CLAMP));
+        c.drawCircle(640 * u, 230 * u, 200 * u, p);
+        p.setShader(null);
+        if (cover != null) {
+            c.save();
+            android.graphics.Path clip = new android.graphics.Path();
+            clip.addRoundRect(cr, 20 * u, 20 * u, android.graphics.Path.Direction.CW);
+            c.clipPath(clip);
+            c.drawBitmap(cover, null, cr, p);
+            c.restore();
+            // yansıma
+            c.save();
+            c.translate(0, 2 * (hz + 4 * u));
+            c.scale(1, -1);
+            c.clipRect(cr.left, hz + 4 * u - 90 * u, cr.right, hz + 4 * u);
+            p.setAlpha(60);
+            c.drawBitmap(cover, null, cr, p);
+            p.setAlpha(255);
+            c.restore();
+        } else {
+            p.setShader(new android.graphics.LinearGradient(0, cr.top, 0, cr.bottom, pl.acc, Ufuk.mix(pl.acc, 0xFF000000, 0.35f), android.graphics.Shader.TileMode.CLAMP));
+            c.drawRoundRect(cr, 20 * u, 20 * u, p);
+            p.setShader(null);
+            ua.stroke(0xEEFFFFFF, 4 * u);
+            float x = 640 * u, y = 230 * u;
+            c.drawCircle(x - 22 * u, y + 30 * u, 14 * u, p);
+            c.drawCircle(x + 22 * u, y + 18 * u, 14 * u, p);
+            c.drawLine(x - 8 * u, y + 30 * u, x - 8 * u, y - 40 * u, p);
+            c.drawLine(x - 8 * u, y - 40 * u, x + 36 * u, y - 52 * u, p);
+            c.drawLine(x + 36 * u, y - 52 * u, x + 36 * u, y + 18 * u, p);
+            p.setStyle(android.graphics.Paint.Style.FILL);
+        }
+        // yazılar
+        String t = title != null && !title.isEmpty() ? title : (st == 2 ? "Bağlı telefon yok" : "Bluetooth müzik");
+        ua.text(c, ua.fit(t, 420 * u, 64 * u, ua.thin), 80 * u, 200 * u, 64 * u, ua.thin, pl.txt, android.graphics.Paint.Align.LEFT);
+        if (artist != null && !artist.isEmpty())
+            ua.text(c, ua.fit(artist, 420 * u, 24 * u, ua.light), 84 * u, 240 * u, 24 * u, ua.light, pl.dim, android.graphics.Paint.Align.LEFT);
+        ua.text(c, st == 1 ? "BLUETOOTH · ÇALIYOR" : st == 2 ? "BLUETOOTH · BAĞLI DEĞİL" : "BLUETOOTH · DURAKLATILDI", 84 * u, 280 * u, 13 * u, ua.med, pl.acc, android.graphics.Paint.Align.LEFT);
+        // ufuk = ilerleme izi (süre bilinmiyor: çalarken parlak çizgi)
+        ua.stroke(st == 1 ? pl.acc : pl.line, 2 * u);
+        c.drawLine(80 * u, hz, 1200 * u, hz, p);
+        // düğmeler
+        float cy = 560 * u;
+        int col = pl.txt;
+        boolean pd = art.down == MusicArt.B_PLAY;
+        ua.stroke(pl.acc, 1.5f * u);
+        c.drawCircle(640 * u, cy, 44 * u, p);
+        if (pd) {
+            p.setStyle(android.graphics.Paint.Style.FILL);
+            p.setColor(Ufuk.alpha(pl.acc, 0x30));
+            c.drawCircle(640 * u, cy, 44 * u, p);
+        }
+        p.setStyle(android.graphics.Paint.Style.FILL);
+        p.setColor(col);
+        if (playing) {
+            c.drawRect(628 * u, cy - 16 * u, 635 * u, cy + 16 * u, p);
+            c.drawRect(645 * u, cy - 16 * u, 652 * u, cy + 16 * u, p);
+        } else {
+            tri.rewind();
+            tri.moveTo(630 * u, cy - 18 * u);
+            tri.lineTo(656 * u, cy);
+            tri.lineTo(630 * u, cy + 18 * u);
+            tri.close();
+            c.drawPath(tri, p);
+        }
+        for (int sd = -1; sd <= 1; sd += 2) {
+            float x = 640 * u + sd * 200 * u;
+            ua.stroke(art.down == (sd < 0 ? MusicArt.B_PREV : MusicArt.B_NEXT) ? pl.acc : col, 1.6f * u);
+            for (int j = 0; j < 2; j++) {
+                float o = sd * (j * 16 - 8) * u;
+                tri.rewind();
+                tri.moveTo(x + o + sd * 12 * u, cy);
+                tri.lineTo(x + o - sd * 6 * u, cy - 14 * u);
+                tri.lineTo(x + o - sd * 6 * u, cy + 14 * u);
+                tri.close();
+                c.drawPath(tri, p);
+            }
+        }
+        p.setStyle(android.graphics.Paint.Style.FILL);
+        ua.text(c, "sola / sağa kaydır: sonraki · önceki", 640 * u, 660 * u, 14 * u, ua.light, pl.faint, android.graphics.Paint.Align.CENTER);
+        ua.back(c, "Müzik", u);
+        ua.text(c, "Bluetooth ayarları", 1232 * u, 52 * u, 15 * u, ua.light, art.down == MusicArt.B_PHONE ? pl.acc : pl.dim, android.graphics.Paint.Align.RIGHT);
+        art.hit[MusicArt.B_BACK].set(0, 0, 260 * u, 80 * u);
+        art.hit[MusicArt.B_PHONE].set(1040 * u, 0, w, 80 * u);
+        art.hit[MusicArt.B_PLAY].set(580 * u, cy - 60 * u, 700 * u, cy + 60 * u);
+        art.hit[MusicArt.B_PREV].set(380 * u, cy - 60 * u, 520 * u, cy + 60 * u);
+        art.hit[MusicArt.B_NEXT].set(760 * u, cy - 60 * u, 900 * u, cy + 60 * u);
     }
 
     private final Runnable poll = new Runnable() {

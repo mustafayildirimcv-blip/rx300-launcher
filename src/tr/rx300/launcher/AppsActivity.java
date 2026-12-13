@@ -32,6 +32,23 @@ import java.util.List;
 import java.util.Map;
 
 public class AppsActivity extends Activity {
+    // renkler: klasik; Ufuk açıksa onCreate'te paletten
+    private int CARD = 0xFF141821, LINE = 0xFF2A313D, TXT = 0xFFF2F5FA, DIM = 0xFF8A93A3, ACC = 0xFF8FE9FF;
+    private int BGc = MainActivity.BG, GOLDc = MainActivity.GOLD, TEXTc = MainActivity.TEXT, GDIMc = MainActivity.GOLD_DIM;
+    private boolean ufukOn;
+
+    private void ufukColors() {
+        if (!Ufuk.enabled(this)) return;
+        ufukOn = true;
+        Ufuk.Pal pl = Ufuk.pal(this);
+        BGc = pl.dark ? pl.ground : pl.skyBot;
+        CARD = Ufuk.mix(BGc, pl.txt, pl.dark ? 0.06f : 0.045f);
+        LINE = pl.line;
+        TXT = TEXTc = GOLDc = pl.txt;
+        DIM = GDIMc = pl.dim;
+        ACC = pl.acc;
+    }
+
 
     private List<Apps.App> apps;
     private PackageManager pm;
@@ -44,9 +61,10 @@ public class AppsActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        ufukColors();
         Ui.apply(this);   // ekran boyutuna göre ölçek (tasarım 1280×720)
-        getWindow().setStatusBarColor(MainActivity.BG);
-        getWindow().setNavigationBarColor(MainActivity.BG);
+        getWindow().setStatusBarColor(BGc);
+        getWindow().setNavigationBarColor(BGc);
         pm = getPackageManager();
         apps = Apps.load(this);
         Bg.run(new Runnable() {
@@ -71,7 +89,7 @@ public class AppsActivity extends Activity {
 
         TextView title = new TextView(this);
         title.setText("‹  Uygulamalar");
-        title.setTextColor(MainActivity.GOLD);
+        title.setTextColor(GOLDc);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
         title.setTypeface(MainActivity.light());
         title.setLetterSpacing(0.08f);
@@ -152,7 +170,7 @@ public class AppsActivity extends Activity {
             }
         });
         root.addView(grid, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        setContentView(LeftBar.wrap(this, root, LeftBar.APPS));
+        setContentView(ufukOn ? root : LeftBar.wrap(this, root, LeftBar.APPS));
     }
 
     private LinearLayout newTile() {
@@ -162,8 +180,8 @@ public class AppsActivity extends Activity {
         box.setPadding(dp(12), dp(16), dp(12), dp(14));
         box.setMinimumHeight(dp(148));
         StateListDrawable s = new StateListDrawable();
-        s.addState(new int[]{android.R.attr.state_pressed}, bg(0xFF1D2738, MainActivity.GOLD));
-        s.addState(new int[]{}, bg(0xFF131822, 0xFF263042));
+        s.addState(new int[]{android.R.attr.state_pressed}, bg(ufukOn ? Ufuk.mix(BGc, ACC, 0.15f) : 0xFF1D2738, ufukOn ? ACC : GOLDc));
+        s.addState(new int[]{}, bg(ufukOn ? CARD : 0xFF131822, ufukOn ? LINE : 0xFF263042));
         box.setBackground(s);
 
         ImageView iv = new ImageView(this);
@@ -179,7 +197,7 @@ public class AppsActivity extends Activity {
 
         TextView lbl = new TextView(this);
         lbl.setGravity(Gravity.CENTER);
-        lbl.setTextColor(MainActivity.TEXT);
+        lbl.setTextColor(TEXTc);
         lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         lbl.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         lbl.setSingleLine(true);

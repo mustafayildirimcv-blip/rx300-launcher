@@ -25,7 +25,22 @@ import java.util.Locale;
  * adres arayarak veya mevcut GPS konumundan tek dokunusla kaydettigi ekran.
  */
 public class MyAddressActivity extends Activity {
-    private static final int CARD = 0xFF141821, LINE = 0xFF2A313D, TXT = 0xFFF2F5FA, DIM = 0xFF8A93A3, ACC = 0xFF8FE9FF;
+    // renkler: klasik; Ufuk açıksa onCreate'te paletten
+    private int CARD = 0xFF141821, LINE = 0xFF2A313D, TXT = 0xFFF2F5FA, DIM = 0xFF8A93A3, ACC = 0xFF8FE9FF;
+    private int BGc = MainActivity.BG, GOLDc = MainActivity.GOLD, TEXTc = MainActivity.TEXT, GDIMc = MainActivity.GOLD_DIM;
+    private boolean ufukOn;
+
+    private void ufukColors() {
+        if (!Ufuk.enabled(this)) return;
+        ufukOn = true;
+        Ufuk.Pal pl = Ufuk.pal(this);
+        BGc = pl.dark ? pl.ground : pl.skyBot;
+        CARD = Ufuk.mix(BGc, pl.txt, pl.dark ? 0.06f : 0.045f);
+        LINE = pl.line;
+        TXT = TEXTc = GOLDc = pl.txt;
+        DIM = GDIMc = pl.dim;
+        ACC = pl.acc;
+    }
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private SharedPreferences prefs;
@@ -40,9 +55,10 @@ public class MyAddressActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        ufukColors();
         Ui.apply(this);
-        getWindow().setStatusBarColor(MainActivity.BG);
-        getWindow().setNavigationBarColor(MainActivity.BG);
+        getWindow().setStatusBarColor(BGc);
+        getWindow().setNavigationBarColor(BGc);
         prefs = getSharedPreferences("rx", MODE_PRIVATE);
 
         LinearLayout root = new LinearLayout(this);
@@ -52,7 +68,7 @@ public class MyAddressActivity extends Activity {
 
         TextView back = new TextView(this);
         back.setText("‹  My Address");
-        back.setTextColor(MainActivity.GOLD);
+        back.setTextColor(GOLDc);
         back.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
         back.setTypeface(MainActivity.light());
         back.setOnClickListener(new View.OnClickListener() {
@@ -89,7 +105,7 @@ public class MyAddressActivity extends Activity {
 
         sv.addView(body);
         root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
-        setContentView(LeftBar.wrap(this, root, LeftBar.APPS));
+        setContentView(ufukOn ? root : LeftBar.wrap(this, root, LeftBar.APPS));
         refreshLabels();
     }
 
@@ -108,7 +124,7 @@ public class MyAddressActivity extends Activity {
         hdr.setGravity(Gravity.CENTER_VERTICAL);
         TextView t = new TextView(this);
         t.setText(title);
-        t.setTextColor(MainActivity.GOLD);
+        t.setTextColor(GOLDc);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         hdr.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -125,7 +141,7 @@ public class MyAddressActivity extends Activity {
         ed.setSingleLine(true);
         ed.setPadding(dp(16), dp(12), dp(16), dp(12));
         GradientDrawable ebg = new GradientDrawable();
-        ebg.setColor(0xFF0E121A);
+        ebg.setColor(ufukOn ? CARD : 0xFF0E121A);
         ebg.setCornerRadius(dp(12));
         ebg.setStroke(1, LINE);
         ed.setBackground(ebg);
@@ -137,7 +153,7 @@ public class MyAddressActivity extends Activity {
         LinearLayout btns = new LinearLayout(this);
         btns.setOrientation(LinearLayout.HORIZONTAL);
 
-        TextView saveBtn = pill("Adresi Ara & Kaydet", MainActivity.GOLD, 0xFF0A0C10);
+        TextView saveBtn = pill("Adresi Ara & Kaydet", ufukOn ? ACC : GOLDc, ufukOn ? 0xFFFFFFFF : 0xFF0A0C10);
         saveBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -148,7 +164,7 @@ public class MyAddressActivity extends Activity {
         b1.rightMargin = dp(10);
         btns.addView(saveBtn, b1);
 
-        TextView gpsBtn = pill("Mevcut GPS'i Kaydet", 0xFF1E293B, TXT);
+        TextView gpsBtn = pill("Mevcut GPS'i Kaydet", ufukOn ? CARD : 0xFF1E293B, TXT);
         gpsBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {

@@ -29,7 +29,22 @@ import java.util.Locale;
  * Bir satıra dokununca ana ekran navigasyonu oraya rota başlatır (Nereye? ile aynı yol: MainActivity "nav_ll").
  */
 public class ParkActivity extends Activity {
-    private static final int BG = 0xFF0A0C10, CARD = 0xFF161B24, LINE = 0xFF2A313D, TXT = 0xFFF2F5FA, DIM = 0xFF8A93A3;
+    // renkler: klasik koyu; Ufuk açıksa onCreate'te paletten
+    private int BG = 0xFF0A0C10, CARD = 0xFF161B24, LINE = 0xFF2A313D, TXT = 0xFFF2F5FA, DIM = 0xFF8A93A3, ACCC = 0xFF8FE9FF, PRESS = 0xFF243042;
+    private boolean ufukOn;
+
+    private void ufukColors() {
+        if (!Ufuk.enabled(this)) return;
+        ufukOn = true;
+        Ufuk.Pal pl = Ufuk.pal(this);
+        BG = pl.dark ? pl.ground : pl.skyBot;
+        CARD = Ufuk.mix(BG, pl.txt, pl.dark ? 0.06f : 0.04f);
+        LINE = pl.line;
+        TXT = pl.txt;
+        DIM = pl.dim;
+        ACCC = pl.acc;
+        PRESS = Ufuk.mix(BG, pl.acc, 0.15f);
+    }
     static final int C_PR = 0xFF3B82F6, C_PAID = 0xFFEF4444, C_SHOP = 0xFF10B981, C_FREE = 0xFF14B8A6;
 
     static int typeColor(int t) {
@@ -75,6 +90,7 @@ public class ParkActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        ufukColors();
         Ui.apply(this);   // ekran boyutuna göre ölçek (tasarım 1280×720)
         ensureData(this);
         if (popup()) {
@@ -142,7 +158,7 @@ public class ParkActivity extends Activity {
         list.setPadding(0, 0, 0, dp(20));
         sv.addView(list);
         root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
-        setContentView(LeftBar.wrap(this, root, LeftBar.PARK));
+        setContentView(ufukOn ? root : LeftBar.wrap(this, root, LeftBar.PARK));
     }
 
     private void buildPopup() {
@@ -283,7 +299,7 @@ public class ParkActivity extends Activity {
         v.setPadding(dp(14), dp(8), dp(18), dp(8));
         StateListDrawable s = new StateListDrawable();
         GradientDrawable dn = new GradientDrawable();
-        dn.setColor(0xFF243042);
+        dn.setColor(PRESS);
         dn.setCornerRadius(dp(16));
         GradientDrawable up = new GradientDrawable();
         up.setColor(CARD);

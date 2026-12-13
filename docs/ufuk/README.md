@@ -14,5 +14,14 @@
 - Alt orta "menü": Benzin, Park, Gösterge, Müzik, Radyo, Klima, Uygulamalar, Yolculuk, Adreslerim, Performans
 - Sıcaklık ya da fana dokun → klima sayfası
 
-## Sırada
-Nereye, Müzik, Gösterge, Benzin & Park, sesli komut ve radar uyarısı sayfalarının ufuk sürümü (taslaklar `docs/ufuk/`).
+## v171
+- Gösterge: dev hız + ince yay, zeminde hızla akan şerit çizgileri, solda sınır ve yol, sağda yolculuk
+- Müzik: kapak ufkun üstünde, zeminde yansıması, ince oynatma düğmeleri
+- Sesli komut: gökyüzünde söylenen söz, ufuk çizgisi sesle dalgalanır (anlaşıldı yeşil, anlaşılmadı kırmızı)
+- Radar yakında ya da hız aşımında ufuk kırmızı parlar; radar mesafesi gökyüzünde
+- Nereye, Benzin, Park, Radyo, Yolculuk, Adreslerim, Uygulamalar: palet renkleri, sol şerit yok; benzin haritası palet renginde
+- Sesli: "gece modu", "gündüz modu", "otomatik renk", "renk kum / adaçayı (yeşil) / lavanta (mor) / grafit (gri) / buz (mavi)"
+- Ortak çizim: `UfukArt.java`
+
+## Henüz eski görünümde
+GPS ve Performans (tanılama sayfaları).

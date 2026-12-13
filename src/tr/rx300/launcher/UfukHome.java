@@ -31,7 +31,7 @@ final class UfukHome extends View {
     private final RectF r = new RectF();
     private float u = 1;
     private Ufuk.Pal pal;
-    private Shader skyShader, glowShader, fadeShader;
+    private Shader skyShader, glowShader, fadeShader, alertShader;
     private int shaderKey;
     private final Typeface thin = Typeface.create("sans-serif-thin", Typeface.NORMAL);
     private final Typeface light = Typeface.create("sans-serif-light", Typeface.NORMAL);
@@ -124,10 +124,11 @@ final class UfukHome extends View {
         // gökyüzü
         p.setShader(skyShader);
         c.drawRect(0, 0, w, hz, p);
-        p.setShader(glowShader);
+        boolean alert = alert();
+        p.setShader(alert ? alertShader : glowShader);
         c.drawRect(0, hz - 70 * u, w, hz + 70 * u, p);
         p.setShader(null);
-        p.setColor(Ufuk.alpha(pal.acc, pal.dark ? 0x99 : 0x88));
+        p.setColor(alert ? Ufuk.RED : Ufuk.alpha(pal.acc, pal.dark ? 0x99 : 0x88));
         c.drawRect(0, hz - Math.max(1, u * 0.5f), w, hz + Math.max(1, u * 0.5f), p);
 
         c.save();
@@ -162,6 +163,8 @@ final class UfukHome extends View {
         android.graphics.Matrix m = new android.graphics.Matrix();
         m.setScale(1f, 0.12f, w / 2f, hz);
         glowShader.setLocalMatrix(m);
+        alertShader = new RadialGradient(w / 2f, hz, w * 0.42f, new int[]{0x99EF4444, 0x00EF4444}, null, Shader.TileMode.CLAMP);
+        alertShader.setLocalMatrix(m);
         int g = pal.dark ? pal.ground : pal.skyBot;
         fadeShader = new LinearGradient(0, h - 150 * u, 0, h, Ufuk.alpha(g, 0), Ufuk.alpha(g, 0xEB), Shader.TileMode.CLAMP);
     }
@@ -258,7 +261,30 @@ final class UfukHome extends View {
         else drawIdle(c);
     }
 
+    /** Radar yakında (açıksa) ya da hız sınırı aşıldı: ufuk kırmızı parlar. */
+    private boolean alert() {
+        Drive dr = Drive.get(getContext());
+        RoadIndex.Result rd = dr.road;
+        if (rd == null) return false;
+        if (dr.radarOn() && rd.camDist >= 0 && rd.camDist < 800) return true;
+        return rd.limit > 0 && rd.limit < 255 && dr.kmh > rd.limit + 5;
+    }
+
+    /** Radar uyarısı metni (yoksa null). */
+    private String radarText() {
+        Drive dr = Drive.get(getContext());
+        RoadIndex.Result rd = dr.road;
+        if (rd == null || !dr.radarOn() || rd.camDist < 0 || rd.camDist >= 800) return null;
+        return "Radar  " + (int) (Math.round(rd.camDist / 10.0) * 10) + " m" + (rd.camLimit > 0 && rd.camLimit < 255 ? "  ·  sınır " + rd.camLimit : "");
+    }
+
     private void drawIdle(Canvas c) {
+        String rt = radarText();
+        if (rt != null) {
+            text(c, "Radar", 640, 120, 96, thin, Ufuk.RED, Paint.Align.CENTER);
+            text(c, rt.substring(5).trim(), 640, 166, 26, light, Ufuk.RED, Paint.Align.CENTER);
+            return;
+        }
         long t = System.currentTimeMillis();
         now.setTime(t);
         text(c, clock.format(now), 640, 92, 84, thin, pal.txt, Paint.Align.CENTER);
@@ -286,6 +312,8 @@ final class UfukHome extends View {
         text(c, big, 640, 120, 96, thin, pal.txt, Paint.Align.CENTER);
         String sub = arrived ? plan.destName : (m == null ? "" : (m.road != null && !m.road.isEmpty() ? lower(m.verb()) + "  ·  " + m.road : m.verb()));
         text(c, ellipsize(sub, 640, 24, light), 640, 166, 24, light, pal.dim, Paint.Align.CENTER);
+        String rt = radarText();
+        if (rt != null) text(c, rt, 640, 206, 20, med, Ufuk.RED, Paint.Align.CENTER);
         // sağ: varış
         double remS = ns.remainingS(), remM = ns.remainingM();
         now.setTime(System.currentTimeMillis() + (long) (remS * 1000));

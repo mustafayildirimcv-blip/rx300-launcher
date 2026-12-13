@@ -256,7 +256,7 @@ final class MapView extends View {
         if (now - sunCheck > 60000) {
             sunCheck = now;
             MapRender.Style s = nightMode ? MapRender.NIGHT : MapRender.DAY;
-            if (!ufuk && s != style) {
+            if (!ufuk && !ufukFlat && s != style) {
                 style = s;
                 tiles.evictAll();
             }
@@ -350,7 +350,7 @@ final class MapView extends View {
     }
 
     void setNightMode(boolean night) {
-        if (ufuk) return;
+        if (ufuk || ufukFlat) return;
         if (nightMode == night && style == (night ? MapRender.NIGHT : MapRender.DAY)) return;
         nightMode = night;
         style = night ? MapRender.NIGHT : MapRender.DAY;
@@ -448,7 +448,16 @@ final class MapView extends View {
         invalidate();
     }
 
-    private void ufukPrepare(int w, int h) {
+    private boolean ufukFlat;
+
+    /** Düz harita (benzin, park) Ufuk paletinin renkleriyle; perspektif yok. */
+    void setUfukFlat(boolean on) {
+        ufukFlat = on;
+        ufukVer = -1;
+        invalidate();
+    }
+
+    private void ufukStyle() {
         Ufuk.Pal pl = Ufuk.pal(getContext());
         if (pl != upal || ufukVer != Ufuk.version) {
             boolean changed = pl != upal;
@@ -459,6 +468,10 @@ final class MapView extends View {
                 tiles.evictAll();
             }
         }
+    }
+
+    private void ufukPrepare(int w, int h) {
+        ufukStyle();
         cover = 0;
         coverR = 0;
         qa = cxs();
@@ -639,6 +652,7 @@ final class MapView extends View {
         cover = ls.coverBottom(this);
         coverR = Math.max(0, Math.min(w / 2, ls.coverRight(this)));
         if (ufuk) ufukPrepare(w, h);
+        else if (ufukFlat) ufukStyle();
         c.save();
         c.drawColor(style.land);
         if (data == null) {
@@ -926,7 +940,7 @@ final class MapView extends View {
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeJoin(Paint.Join.ROUND);
-        if (ufuk && upal != null) {
+        if ((ufuk || ufukFlat) && upal != null) {
             p.setColor(Ufuk.alpha(upal.route, 0x50));
             p.setStrokeWidth(26 * d);
             c.drawPath(routePath, p);

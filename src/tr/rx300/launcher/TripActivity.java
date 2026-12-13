@@ -20,7 +20,22 @@ import java.util.Locale;
  * Yol Bilgisayarı (Trip Computer): Anlık sürüş, Bugün, Ay başından beri (aylık) ve Toplam istatistikler.
  */
 public class TripActivity extends Activity implements Drive.Listener {
-    private static final int CARD = 0xFF141821, LINE = 0xFF2A313D, TXT = 0xFFF2F5FA, DIM = 0xFF8A93A3, ACC = 0xFF8FE9FF;
+    // renkler: klasik; Ufuk açıksa onCreate'te paletten
+    private int CARD = 0xFF141821, LINE = 0xFF2A313D, TXT = 0xFFF2F5FA, DIM = 0xFF8A93A3, ACC = 0xFF8FE9FF;
+    private int BGc = MainActivity.BG, GOLDc = MainActivity.GOLD, TEXTc = MainActivity.TEXT, GDIMc = MainActivity.GOLD_DIM;
+    private boolean ufukOn;
+
+    private void ufukColors() {
+        if (!Ufuk.enabled(this)) return;
+        ufukOn = true;
+        Ufuk.Pal pl = Ufuk.pal(this);
+        BGc = pl.dark ? pl.ground : pl.skyBot;
+        CARD = Ufuk.mix(BGc, pl.txt, pl.dark ? 0.06f : 0.045f);
+        LINE = pl.line;
+        TXT = TEXTc = GOLDc = pl.txt;
+        DIM = GDIMc = pl.dim;
+        ACC = pl.acc;
+    }
 
     private TextView tripKmV, tripDurV, tripAvgV, tripMaxV;
     private TextView dayKmV, dayDurV, dayAvgV;
@@ -34,9 +49,10 @@ public class TripActivity extends Activity implements Drive.Listener {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        ufukColors();
         Ui.apply(this);
-        getWindow().setStatusBarColor(MainActivity.BG);
-        getWindow().setNavigationBarColor(MainActivity.BG);
+        getWindow().setStatusBarColor(BGc);
+        getWindow().setNavigationBarColor(BGc);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -48,7 +64,7 @@ public class TripActivity extends Activity implements Drive.Listener {
         top.setGravity(Gravity.CENTER_VERTICAL);
         TextView back = new TextView(this);
         back.setText("‹  Yol Bilgisayarı");
-        back.setTextColor(MainActivity.GOLD);
+        back.setTextColor(GOLDc);
         back.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
         back.setTypeface(MainActivity.light());
         back.setOnClickListener(new View.OnClickListener() {
@@ -116,9 +132,9 @@ public class TripActivity extends Activity implements Drive.Listener {
 
         // 2. Kart: Ay Başından Beri (Öne Çıkan)
         LinearLayout c2 = card();
-        monthTitleV = cardHeader("BU AY (AY BAŞINDAN BERİ)", MainActivity.GOLD);
+        monthTitleV = cardHeader("BU AY (AY BAŞINDAN BERİ)", GOLDc);
         c2.addView(monthTitleV);
-        monthKmV = bigVal(MainActivity.GOLD);
+        monthKmV = bigVal(GOLDc);
         c2.addView(monthKmV);
         monthDurV = subRow(c2, "Toplam Süre");
         monthAvgV = subRow(c2, "Ort. Hız");

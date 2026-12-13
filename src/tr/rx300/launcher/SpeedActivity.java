@@ -58,7 +58,12 @@ public class SpeedActivity extends Activity implements Drive.Listener {
         getWindow().setStatusBarColor(0xFF000000);
         getWindow().setNavigationBarColor(0xFF000000);
         g = new Gauge(this);
-        setContentView(LeftBar.wrap(this, g, -1));
+        if (Ufuk.enabled(this)) {
+            Ufuk.Pal pl = Ufuk.pal(this);
+            getWindow().setStatusBarColor(pl.skyTop);
+            getWindow().setNavigationBarColor(pl.dark ? pl.ground : pl.skyBot);
+            setContentView(g);
+        } else setContentView(LeftBar.wrap(this, g, -1));
     }
 
     @Override
@@ -136,6 +141,74 @@ public class SpeedActivity extends Activity implements Drive.Listener {
             });
         }
 
+        private final boolean ufuk = Ufuk.enabled(getContext());
+        private final UfukArt ua = new UfukArt();
+        private final android.graphics.RectF arcR = new android.graphics.RectF();
+
+        /** Ufuk tasarımı: ortada dev hız ve ince yay, zeminde akan şerit çizgileri, solda sınır, sağda yolculuk. */
+        private void drawUfuk(Canvas c) {
+            int w = getWidth(), h = getHeight();
+            if (w == 0) return;
+            float diff = target - shown;
+            if (Math.abs(diff) > 0.2f) {
+                shown += diff * 0.22f;
+                postInvalidateOnAnimation();
+            } else shown = target;
+            float u = w / 1280f, hz = 360 * u;
+            boolean ov = over();
+            ua.prepare(getContext(), w, h, hz, ov ? 0xFFEF4444 : 0);
+            Ufuk.Pal pl = ua.pal;
+            ua.sky(c, w, h, hz);
+            ua.grid(c, w, h, hz, pl.acc);
+            // şerit çizgileri: kenarlar ufukta birleşir, orta kesik çizgi hızla akar
+            int lane = pl.dark ? 0xCCFFFFFF : 0xCC1E293B;
+            ua.stroke(lane, 4 * u);
+            c.drawLine(610 * u, hz, 310 * u, h, ua.p);
+            c.drawLine(670 * u, hz, 970 * u, h, ua.p);
+            float phase = (android.os.SystemClock.uptimeMillis() % 100000) / 1000f * Math.max(0, shown) / 40f;
+            for (int k = 0; k < 7; k++) {
+                float t = ((k + phase) % 7) / 7f;
+                float y0 = hz + (h - hz) * t * t, y1 = hz + (h - hz) * Math.min(1, (t + 0.05f) * (t + 0.05f));
+                ua.stroke(Ufuk.alpha(lane, (int) (60 + 180 * t)), (1.5f + 3f * t) * u);
+                c.drawLine(w / 2f, y0, w / 2f, y1, ua.p);
+            }
+            if (shown > 1) postInvalidateDelayed(33);
+            // yay ve hız
+            arcR.set(340 * u, 40 * u, 940 * u, 640 * u);
+            ua.stroke(pl.line, 2 * u);
+            c.drawArc(arcR, 200, 140, false, ua.p);
+            float k = Math.max(0, Math.min(1, shown / MAX));
+            ua.stroke(ov ? Ufuk.RED : pl.acc, 4 * u);
+            if (k > 0.002f) c.drawArc(arcR, 200, 140 * k, false, ua.p);
+            ua.text(c, hasFix ? String.valueOf(Math.round(shown)) : "–", 640 * u, 290 * u, 220 * u, ua.thin, ov && blink ? Ufuk.RED : pl.txt, Paint.Align.CENTER);
+            ua.text(c, "km/sa", 640 * u, 330 * u, 20 * u, ua.light, pl.dim, Paint.Align.CENTER);
+            // üst bilgi (yön, radar, sonraki sınır)
+            if (top != null && !top.isEmpty())
+                ua.text(c, ua.fit(top, 560 * u, 18 * u, ua.reg), 640 * u, 52 * u, 18 * u, ua.reg, topColor == Ui.AMBER ? pl.warm : pl.dim, Paint.Align.CENTER);
+            // sol: hız sınırı ve yol
+            if (limit > 0 && limit < 255) {
+                ua.stroke(Ufuk.RED, 6 * u);
+                c.drawCircle(140 * u, 170 * u, 50 * u, ua.p);
+                ua.text(c, String.valueOf(limit) + (est ? "?" : ""), 140 * u, 182 * u, (limit >= 100 ? 34 : 38) * u, ua.med, pl.txt, Paint.Align.CENTER);
+            } else if (limit == 255) {
+                ua.stroke(pl.dim, 3 * u);
+                c.drawCircle(140 * u, 170 * u, 50 * u, ua.p);
+                c.drawLine(105 * u, 205 * u, 175 * u, 135 * u, ua.p);
+            }
+            ua.text(c, ua.fit(road, 260 * u, 20 * u, ua.med), 140 * u, 260 * u, 20 * u, ua.med, pl.acc, Paint.Align.CENTER);
+            if (cond) ua.text(c, "saatli sınır", 140 * u, 284 * u, 13 * u, ua.light, pl.dim, Paint.Align.CENTER);
+            // sağ: yolculuk
+            String[] lab = {"ORTALAMA", "EN YÜKSEK", "SÜRE", "MESAFE"};
+            String[] val = {avg, max, dur, dist};
+            for (int i = 0; i < 4; i++) {
+                float y = 110 * u + i * 60 * u;
+                ua.text(c, val[i], 1220 * u, y, 34 * u, ua.thin, pl.txt, Paint.Align.RIGHT);
+                ua.text(c, lab[i], 1220 * u, y + 20 * u, 12 * u, ua.med, pl.dim, Paint.Align.RIGHT);
+            }
+            ua.text(c, "basılı tut (kenarda): yolculuğu sıfırla", 1220 * u, 360 * u, 12 * u, ua.light, pl.faint, Paint.Align.RIGHT);
+            ua.back(c, "Gösterge", u);
+        }
+
         boolean over() {
             return limit > 0 && limit < 255 && Math.round(target) > limit + 5;
         }
@@ -195,6 +268,11 @@ public class SpeedActivity extends Activity implements Drive.Listener {
                 downY = e.getY();
             } else if (e.getActionMasked() == MotionEvent.ACTION_UP) {
                 float dx = e.getX() - downX, dy = e.getY() - downY;
+                if (ufuk && Math.abs(dx) < 20 && Math.abs(dy) < 20 && e.getX() < getWidth() * 0.2f && e.getY() < getHeight() * 0.12f) {
+                    cancelLongPress();
+                    finish();
+                    return true;
+                }
                 if (Math.abs(dx) < 20 && Math.abs(dy) < 20 && road.startsWith("yol dosyası")) {
                     pickRoads();
                     return true;
@@ -281,6 +359,10 @@ public class SpeedActivity extends Activity implements Drive.Listener {
 
         @Override
         protected void onDraw(Canvas c) {
+            if (ufuk) {
+                drawUfuk(c);
+                return;
+            }
             int Wi = getWidth(), Hi = getHeight();
             float W = Wi, H = Hi;
             float cx = W / 2f, cy = H * 0.56f;

@@ -31,7 +31,22 @@ import java.util.Set;
  * Hafif Dünya Radyoları ekranı (Radio-Browser API + arka planda RadioService).
  */
 public class RadioActivity extends Activity implements RadioService.Listener {
-    private static final int CARD = 0xFF141821, LINE = 0xFF2A313D, TXT = 0xFFF2F5FA, DIM = 0xFF8A93A3, ACC = 0xFF8FE9FF;
+    // renkler: klasik; Ufuk açıksa onCreate'te paletten
+    private int CARD = 0xFF141821, LINE = 0xFF2A313D, TXT = 0xFFF2F5FA, DIM = 0xFF8A93A3, ACC = 0xFF8FE9FF;
+    private int BGc = MainActivity.BG, GOLDc = MainActivity.GOLD, TEXTc = MainActivity.TEXT, GDIMc = MainActivity.GOLD_DIM;
+    private boolean ufukOn;
+
+    private void ufukColors() {
+        if (!Ufuk.enabled(this)) return;
+        ufukOn = true;
+        Ufuk.Pal pl = Ufuk.pal(this);
+        BGc = pl.dark ? pl.ground : pl.skyBot;
+        CARD = Ufuk.mix(BGc, pl.txt, pl.dark ? 0.06f : 0.045f);
+        LINE = pl.line;
+        TXT = TEXTc = GOLDc = pl.txt;
+        DIM = GDIMc = pl.dim;
+        ACC = pl.acc;
+    }
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final List<RadioApi.Station> stations = new ArrayList<>();
@@ -50,9 +65,10 @@ public class RadioActivity extends Activity implements RadioService.Listener {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        ufukColors();
         Ui.apply(this);
-        getWindow().setStatusBarColor(MainActivity.BG);
-        getWindow().setNavigationBarColor(MainActivity.BG);
+        getWindow().setStatusBarColor(BGc);
+        getWindow().setNavigationBarColor(BGc);
         prefs = getSharedPreferences("rx_radio", MODE_PRIVATE);
         loadFavIds();
 
@@ -66,7 +82,7 @@ public class RadioActivity extends Activity implements RadioService.Listener {
         top.setGravity(Gravity.CENTER_VERTICAL);
         TextView back = new TextView(this);
         back.setText("‹  Radyo");
-        back.setTextColor(MainActivity.GOLD);
+        back.setTextColor(GOLDc);
         back.setTextSize(TypedValue.COMPLEX_UNIT_SP, 25);
         back.setTypeface(MainActivity.light());
         back.setOnClickListener(new View.OnClickListener() {
@@ -94,7 +110,7 @@ public class RadioActivity extends Activity implements RadioService.Listener {
         sLp.rightMargin = dp(10);
         top.addView(searchBox, sLp);
 
-        TextView go = pill("Ara", MainActivity.GOLD, 0xFF0A0C10);
+        TextView go = pill("Ara", ufukOn ? ACC : GOLDc, ufukOn ? 0xFFFFFFFF : 0xFF0A0C10);
         go.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -174,7 +190,7 @@ public class RadioActivity extends Activity implements RadioService.Listener {
         });
         bar.addView(playPauseV);
 
-        TextView stopBtn = pill("■", 0xFF242C3D, TXT);
+        TextView stopBtn = pill("■", ufukOn ? CARD : 0xFF242C3D, TXT);
         stopBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
         stopBtn.setGravity(Gravity.CENTER);
         stopBtn.setMinWidth(dp(74));
@@ -390,7 +406,7 @@ public class RadioActivity extends Activity implements RadioService.Listener {
             fav.setText(isFav ? "♥" : "♡");
             fav.setTextColor(isFav ? 0xFFFB7185 : DIM);
             if (fav.getBackground() instanceof GradientDrawable) {
-                ((GradientDrawable) fav.getBackground()).setColor(isFav ? 0xFF2B1820 : Color.TRANSPARENT);
+                ((GradientDrawable) fav.getBackground()).setColor(isFav ? (ufukOn ? CARD : 0xFF2B1820) : Color.TRANSPARENT);
             }
             fav.setOnClickListener(new View.OnClickListener() {
                 @Override

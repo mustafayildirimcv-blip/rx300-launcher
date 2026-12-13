@@ -356,6 +356,7 @@ final class VoiceController {
     private void handleTexts(java.util.List<String> results) {
         if (results != null) for (String text : results) {
             if (text == null) continue;
+            if (ufukColorCmd(text)) return;
             VoiceCmd command = VoiceCmd.parse(text);
             if (command == null) continue;
             if (mic != null) mic.heard(text.trim());
@@ -370,6 +371,40 @@ final class VoiceController {
             return;
         }
         say("Anlayamadım");
+    }
+
+    /** Ufuk renk komutları: "gece modu", "gündüz modu", "otomatik renk", "renk kum" vb. */
+    private boolean ufukColorCmd(String text) {
+        if (!Ufuk.enabled(a)) return false;
+        String t = " " + text.toLowerCase(new java.util.Locale("tr", "TR")).trim() + " ";
+        String msg = null;
+        if (t.contains("gece mod") || t.contains("karanlık mod")) {
+            Ufuk.setMode(a, Ufuk.NIGHT_MODE);
+            msg = "Gece rengi";
+        } else if (t.contains("gündüz mod") || t.contains("aydınlık mod")) {
+            Ufuk.setMode(a, Ufuk.DAY_MODE);
+            msg = "Gündüz rengi";
+        } else if (t.contains("otomatik renk") || t.contains("renk otomatik")) {
+            Ufuk.setMode(a, Ufuk.AUTO);
+            msg = "Renk otomatik";
+        } else if (t.contains(" renk") || t.contains("renk ") || t.contains("rengi")) {
+            String[] keys = {"buz", "kum", "adaçayı", "lavanta", "grafit"};
+            String[] alt = {"mavi", "bej", "yeşil", "mor", "gri"};
+            for (int i = 0; i < keys.length; i++) {
+                if (t.contains(keys[i]) || t.contains(alt[i]) || (i == 2 && t.contains("ada çayı"))) {
+                    Ufuk.setDay(a, i);
+                    if (Ufuk.mode(a) == Ufuk.NIGHT_MODE) Ufuk.setMode(a, Ufuk.DAY_MODE);
+                    msg = "Renk " + Ufuk.DAY[i].name;
+                    break;
+                }
+            }
+        }
+        if (msg == null) return false;
+        if (mic != null) mic.heard(text.trim());
+        say(msg);
+        if (a.ufukHome != null) a.ufukHome.invalidate();
+        if (a.map != null) a.map.invalidate();
+        return true;
     }
 
     private static String deg(float v) {
