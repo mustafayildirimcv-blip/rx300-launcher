@@ -26,6 +26,8 @@ final class ExtremeHudView extends View {
     private final RectF rf = new RectF(), arcR = new RectF();
     private final Path roadP = new Path(), arrowP = new Path();
     private final Typeface lightTf = Typeface.create("sans-serif-light", Typeface.NORMAL);
+    private final java.text.SimpleDateFormat etaFmt = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault());
+    private final java.util.Date etaDate = new java.util.Date();
     private LinearGradient topAmberGrad, botCyanGrad, edgeGlowTop, edgeGlowBot;
     private RadialGradient redRingGlow;
     private int cachedW, cachedH;
@@ -195,9 +197,8 @@ final class ExtremeHudView extends View {
         // 5. ALT ORTA: Kutusuz "21.5° / 22.0°" klima derecesi (+ rota varsa sade ETA satırı)
         if (route != null) {
             double remS = ns != null ? ns.remainingS() : route.timeS, remM = ns != null ? ns.remainingM() : route.length;
-            long etaMs = System.currentTimeMillis() + (long) (remS * 1000);
-            java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault());
-            String eta = fmt.format(new java.util.Date(etaMs));
+            etaDate.setTime(System.currentTimeMillis() + (long) (remS * 1000));
+            String eta = etaFmt.format(etaDate);
             String dur = remS >= 3600 ? (long) (remS / 3600) + " sa " + Math.round((remS % 3600) / 60) + " dk" : Math.max(1, Math.round(remS / 60)) + " dk";
             p.setTextAlign(Paint.Align.CENTER);
             p.setTypeface(Theme.bold());
