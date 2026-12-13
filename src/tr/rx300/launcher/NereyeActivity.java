@@ -238,16 +238,24 @@ public class NereyeActivity extends Activity {
         };
         int keyH = dp(48);
         int gap = dp(5);
-        for (String[] r : rows) {
+        keyViews.clear();
+        for (int ri = 0; ri < rows.length; ri++) {
+            String[] r = rows[ri];
+            boolean isNumRow = (ri == 0);
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, keyH);
             rlp.bottomMargin = gap;
             for (final String label : r) {
                 boolean bk = "⌫".equals(label);
-                TextView k = keyBtn(label, bk ? 0xFF28303E : 0xFF1A202B, bk ? 1.3f : 1f);
+                int bgCol = bk ? 0xFF28303E : (isNumRow ? 0xFF212D40 : 0xFF1A202B);
+                int stCol = bk ? 0xFF384457 : (isNumRow ? 0xFF33445E : 0xFF273244);
+                int txtCol = isNumRow ? 0xFF93C5FD : TXT;
+                final TextView k = keyBtn(label, bgCol, stCol, txtCol);
+                if (!bk) keyViews.put(label.toLowerCase(Locale.ROOT), k);
                 k.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) {
+                        v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
                         if ("⌫".equals(label)) {
                             backspace();
                         } else {
@@ -268,25 +276,32 @@ public class NereyeActivity extends Activity {
         bot.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52));
 
-        TextView clear = keyBtn("Temizle", 0xFF28303E, 1.6f);
+        TextView clear = keyBtn("Temizle", 0xFF28303E, 0xFF384457, TXT);
         clear.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { q.setText(""); }
+            @Override public void onClick(View v) {
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+                q.setText("");
+            }
         });
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.6f);
         clp.leftMargin = gap / 2; clp.rightMargin = gap / 2;
         bot.addView(clear, clp);
 
-        TextView space = keyBtn("BOŞLUK", 0xFF1F2735, 5.2f);
+        TextView space = keyBtn("BOŞLUK", 0xFF1F2735, 0xFF2F3B4E, TXT);
         space.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { insertKey(" "); }
+            @Override public void onClick(View v) {
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+                insertKey(" ");
+            }
         });
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 5.2f);
         slp.leftMargin = gap / 2; slp.rightMargin = gap / 2;
         bot.addView(space, slp);
 
-        TextView go = keyBtn("Git", 0xFF2563EB, 1.8f);
+        TextView go = keyBtn("Git", 0xFF2563EB, 0xFF60A5FA, TXT);
         go.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
                 if (lastHits != null && !lastHits.isEmpty()) pick(lastHits.get(0));
             }
         });
@@ -298,20 +313,22 @@ public class NereyeActivity extends Activity {
         return kb;
     }
 
-    private TextView keyBtn(String text, int color, float weight) {
+    private TextView keyBtn(String text, int color, int strokeColor, int textColor) {
         TextView t = new TextView(this);
         t.setText(text);
-        t.setTextColor(TXT);
+        t.setTextColor(textColor);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, text.length() > 2 ? 16 : 20);
-        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setTypeface(Theme.medium());
         t.setGravity(Gravity.CENTER);
         StateListDrawable st = new StateListDrawable();
         GradientDrawable dn = new GradientDrawable();
         dn.setColor(0xFF334155);
         dn.setCornerRadius(dp(10));
+        dn.setStroke(Math.max(1, dp(1)), 0xFF60A5FA);
         GradientDrawable nm = new GradientDrawable();
         nm.setColor(color);
         nm.setCornerRadius(dp(10));
+        nm.setStroke(Math.max(1, dp(1)), strokeColor);
         st.addState(new int[]{android.R.attr.state_pressed}, dn);
         st.addState(new int[]{}, nm);
         t.setBackground(st);
@@ -378,13 +395,59 @@ public class NereyeActivity extends Activity {
         });
     }
 
+    private final java.util.HashMap<String, TextView> keyViews = new java.util.HashMap<>();
     private List<AddressIndex.Hit> lastHits;
+
+    private void updateKeyHints(String query, List<AddressIndex.Hit> hits) {
+        if (keyViews.isEmpty()) return;
+        if (query == null || query.trim().length() < 2 || query.endsWith(" ") || hits == null || hits.isEmpty()) {
+            for (TextView tv : keyViews.values()) tv.setAlpha(1f);
+            return;
+        }
+        String[] parts = query.trim().split("\\s+");
+        String last = parts.length > 0 ? AddressIndex.norm(parts[parts.length - 1]) : "";
+        if (last.isEmpty()) {
+            for (TextView tv : keyViews.values()) tv.setAlpha(1f);
+            return;
+        }
+        java.util.HashSet<Character> next = new java.util.HashSet<>();
+        for (AddressIndex.Hit h : hits) {
+            String nt = AddressIndex.norm(h.title);
+            for (String w : nt.split("\\s+")) {
+                if (w.startsWith(last) && w.length() > last.length()) {
+                    next.add(w.charAt(last.length()));
+                }
+            }
+        }
+        if (next.isEmpty()) {
+            for (TextView tv : keyViews.values()) tv.setAlpha(1f);
+            return;
+        }
+        // Almanca/Türkçe özel karakter eşleşmelerini de parlak tut
+        if (next.contains('a')) next.add('ä');
+        if (next.contains('o')) next.add('ö');
+        if (next.contains('u')) next.add('ü');
+        if (next.contains('s')) { next.add('ß'); next.add('ş'); }
+        if (next.contains('c')) next.add('ç');
+
+        boolean typingDigits = Character.isDigit(last.charAt(0));
+        for (java.util.Map.Entry<String, TextView> e : keyViews.entrySet()) {
+            char ch = e.getKey().charAt(0);
+            boolean isDig = Character.isDigit(ch);
+            if (isDig && !typingDigits) {
+                e.getValue().setAlpha(0.65f);
+            } else {
+                e.getValue().setAlpha(next.contains(ch) ? 1f : 0.34f);
+            }
+        }
+    }
 
     private void query() {
         final String s = q.getText().toString();
         final int my = ++seq;
         if (s.trim().length() < 2) {
             lastHits = null;
+            updateKeyHints("", null);
             showHome();
             return;
         }
@@ -450,6 +513,7 @@ public class NereyeActivity extends Activity {
     }
 
     private void renderHits(List<AddressIndex.Hit> r, boolean searchingOnline) {
+        updateKeyHints(q != null ? q.getText().toString() : "", r);
         list.removeAllViews();
         if (r.isEmpty() && !searchingOnline) {
             TextView t = new TextView(NereyeActivity.this);
