@@ -87,8 +87,23 @@ public class ParkActivity extends Activity {
         }
     }
 
+    static ParkActivity current;
+
+    /** Tanıtım: filtre çipine basılmış gibi (ör. yalnız ücretli). */
+    void demoFilter(int type) {
+        int[] vals = {-1, ParkData.SHOP, ParkData.PR, ParkData.PAID};
+        for (int i = 0; i < 4; i++) if (vals[i] == type && chips[i] != null) chips[i].performClick();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (current == this) current = null;
+        super.onDestroy();
+    }
+
     @Override
     protected void onCreate(Bundle b) {
+        current = this;
         super.onCreate(b);
         ufukColors();
         Ui.apply(this);   // ekran boyutuna göre ölçek (tasarım 1280×720)

@@ -8,22 +8,26 @@ import android.os.SystemClock;
 
 /**
  * Tanıtım modu: uygulama kendi kendini gösterir (ekran kaydı için). Araç, CAN ve Bluetooth olmadan da
- * çalışır: konum, klima durumu ve çalan şarkı taklit edilir; komutlar gerçekten gönderilmez.
+ * çalışır: konum, klima durumu, Telegram mesajları ve tünel taklit edilir; araca komut gitmez.
  * Başlatma: adb shell am start -n tr.rx300.launcher/.MainActivity --ez demo true
- * Akış ≈ 105 sn: açılış · ana ekran · menü · renk paletleri · sesli komut · rota ve sürüş · gece rengi ·
- * klima sayfası (yönler, sıcaklık, fan, kapat/aç) · gösterge · radyo · park · Nereye · son.
+ *           [--es demo_from "adres"] [--es demo_to "adres"]   (adresler koda yazılmaz)
+ * Akış ≈ 130 sn: radyodan kanal seç · klimayı aç · Nereye'de klavyeyle adres yaz · rota ve sürüş (yola oklar,
+ * kavşak görünümü, ufukta hedef) · Telegram'dan klima · ileri sar · rehber · tünel ve otomatik iç hava ·
+ * sesli "gece modu" · Telegram konum · sesli "park bul" (yalnız ücretli) · gösterge · benzin · park bulucu ·
+ * sesli "gündüz modu".
  */
 final class Demo {
     private final MainActivity a;
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Climate.State cs = new Climate.State();
     private boolean driving;
-    private double[] lat, lon;
+    private RoutePlan plan;
     private int idx;
     private double kmh = 0, posM;
-    private double[] cum;
 
     static boolean running;
+    /** Tanıtımda tünel taklidi (Drive yol sonucunu tünel sayar). */
+    static boolean tunnel;
 
     private Demo(MainActivity a) {
         this.a = a;
@@ -31,8 +35,8 @@ final class Demo {
 
     // başlangıç ve hedef (varsayılan: Marienplatz → Olympiapark). Adresler komut satırından verilebilir,
     // koda yazılmaz: --es demo_from "Sokak 1, Şehir" --es demo_to "Sokak 2, Şehir"
-    private double startLa = 48.13743, startLo = 11.57549, destLa = 48.17310, destLo = 11.54660;
-    private String destName = "Olympiapark";
+    private double startLa = 48.13743, startLo = 11.57549, destLa = Double.NaN, destLo = Double.NaN;
+    private String destName = "Leopoldstrasse 100";
 
     static void start(MainActivity a) {
         start(a, null, null);
@@ -122,21 +126,21 @@ final class Demo {
         @Override
         public void run() {
             if (!driving) return;
-            if (lat == null) {
-                NavSession s = a.navCtl != null ? a.navCtl.session : null;
-                if (s != null && s.plan != null && s.plan.lat != null && s.plan.lat.length > 1) {
-                    lat = s.plan.lat;
-                    lon = s.plan.lon;
-                    cum = s.plan.cum;
-                    idx = 0;
-                    posM = 0;
-                }
+            NavSession s = a.navCtl != null ? a.navCtl.session : null;
+            RoutePlan pl = s != null ? s.plan : null;
+            if (pl == null || pl.lat == null || pl.lat.length < 2) {
                 h.postDelayed(this, 300);
                 return;
             }
-            // hız: kalkışta artar, 48 km/sa civarında dolaşır
+            if (pl != plan) {                       // ilk rota ya da yeniden hesaplanan rota
+                plan = pl;
+                idx = 0;
+                posM = s.progress;
+            }
+            double[] lat = pl.lat, lon = pl.lon, cum = pl.cum;
             kmh = Math.min(48 + 6 * Math.sin(SystemClock.uptimeMillis() / 4000.0), kmh + 3.5);
-            posM += kmh / 3.6 * 0.4 * 4;     // zaman hızlandırılmış: 30 sn'de ≈1,6 km, birkaç dönüş görünsün
+            if (tunnel) kmh = Math.max(kmh, 60);
+            posM += kmh / 3.6 * 0.4 * 4;            // zaman hızlandırılmış (4×)
             while (idx < cum.length - 2 && cum[idx + 1] < posM) idx++;
             if (idx >= cum.length - 2) {
                 driving = false;
@@ -151,111 +155,131 @@ final class Demo {
         }
     };
 
-    // ---------------------------------------------------------------- akış
-    private void run() {
-        // başlangıç durumu: klima açık, AUTO, yüz+ayak; şarkı çalıyor; gündüz Buz
-        cs.power = true;
-        cs.auto = true;
-        cs.ac = true;
-        cs.modeFace = true;
-        cs.modeFeet = true;
-        cs.fan = 3;
-        cs.tempL = 43;
-        cs.tempR = 45;
-        // kullanıcının ayarları: tanıtım bitince geri yüklenir
-        final int oldMode = Ufuk.mode(a), oldDay = Ufuk.dayIndex(a);
-        final Climate.State oldClimate = a.climate != null ? a.climate.last : null;
-        Ufuk.setMode(a, Ufuk.DAY_MODE);
-        Ufuk.setDay(a, 0);
-        at(0.5, new Runnable() {
-            public void run() {
-                climate();
-                loc(startLa, startLo, 0, -1);
-                if (a.music != null) a.music.demo("Gülpembe", "Barış Manço", true);
+    /** Rotada bir yere en yakın noktanın biraz öncesine atla ("ileri sar"). */
+    private boolean skipNear(double la, double lo, double beforeM) {
+        RoutePlan pl = plan;
+        if (pl == null) return false;
+        double best = 1e18;
+        int bi = -1;
+        for (int i = 0; i < pl.lat.length; i++) {
+            float[] d = new float[1];
+            Location.distanceBetween(la, lo, pl.lat[i], pl.lon[i], d);
+            if (d[0] < best && pl.cum[i] > posM) {
+                best = d[0];
+                bi = i;
             }
-        });
-        // menü
-        at(8, new Runnable() {
-            public void run() {
-                if (a.ufukHome != null) a.ufukHome.setPage(UfukHome.PAGE_MENU);
-            }
-        });
-        at(11.5, new Runnable() {
-            public void run() {
-                if (a.ufukHome != null) a.ufukHome.setPage(UfukHome.PAGE_HOME);
-            }
-        });
-        // renk paletleri
-        at(12.5, new Runnable() {
-            public void run() {
-                if (a.ufukHome != null) a.ufukHome.setPage(UfukHome.PAGE_PALETTE);
-            }
-        });
-        for (int i = 1; i <= 5; i++) {
-            final int k = i % 5;
-            at(13.5 + i * 1.4, new Runnable() {
-                public void run() {
-                    Ufuk.setDay(a, k);
-                    if (a.ufukHome != null) a.ufukHome.invalidate();
-                    if (a.map != null) a.map.invalidate();
-                }
-            });
         }
-        at(21.5, new Runnable() {
-            public void run() {
-                if (a.ufukHome != null) a.ufukHome.setPage(UfukHome.PAGE_HOME);
-            }
-        });
-        // sesli komut
-        at(23, new Runnable() {
+        if (bi < 0 || best > 900) return false;
+        posM = Math.max(posM, pl.cum[bi] - beforeM);
+        idx = 0;
+        return true;
+    }
+
+    private void note(String tag, String text, long ms) {
+        if (a.ufukHome != null) a.ufukHome.note(tag, text, ms);
+    }
+
+    private void say(final String heard, final String result, double at, final Runnable then) {
+        at(at, new Runnable() {
             public void run() {
                 if (a.voice.mic == null) a.voice.mic = new MicOverlay(a);
                 a.voice.mic.show("Dinliyorum…");
                 a.voice.mic.demoLevel(true);
             }
         });
-        at(25.5, new Runnable() {
+        at(at + 1.8, new Runnable() {
             public void run() {
                 a.voice.mic.demoLevel(false);
-                a.voice.mic.heard(destName + " git");
+                a.voice.mic.heard(heard);
             }
         });
-        at(26.8, new Runnable() {
+        at(at + 2.8, new Runnable() {
             public void run() {
-                a.voice.mic.result("Rota hesaplanıyor", true);
-                a.nav.navigateTo(String.format(java.util.Locale.US, "%.6f,%.6f", destLa, destLo), destName);
+                a.voice.mic.result(result, true);
+                if (then != null) then.run();
             }
         });
-        // sürüş
-        at(28.5, new Runnable() {
+    }
+
+    private void temps(final int toL, final int toR, double at) {
+        for (int i = 0; i < 6; i++) {
+            at(at + i * 0.35, new Runnable() {
+                public void run() {
+                    cs.tempL += Integer.signum(toL - cs.tempL);
+                    cs.tempR += Integer.signum(toR - cs.tempR);
+                    climate();
+                }
+            });
+        }
+    }
+
+    // ---------------------------------------------------------------- akış
+    private void run() {
+        // başlangıç: klima kapalı, müzik yok, gündüz
+        cs.power = false;
+        cs.auto = false;
+        cs.ac = false;
+        cs.modeFace = true;
+        cs.fan = 0;
+        cs.tempL = 41;
+        cs.tempR = 42;
+        final int oldMode = Ufuk.mode(a), oldDay = Ufuk.dayIndex(a);
+        final boolean oldTour = a.prefs.getBoolean("audio_tour", false);
+        final Climate.State oldClimate = a.climate != null ? a.climate.last : null;
+        Ufuk.setMode(a, Ufuk.DAY_MODE);
+        a.prefs.edit().putBoolean("audio_tour", true).apply();       // rehber açık
+        at(0.3, new Runnable() {
             public void run() {
-                driving = true;
-                h.post(drive);
+                climate();
+                loc(startLa, startLo, 0, -1);
             }
         });
-        // gece rengi, sonra otomatik
-        at(44, new Runnable() {
+        // 1) radyo: menüden Radyo, Türkiye sekmesi, bir kanal
+        at(2, new Runnable() {
             public void run() {
-                Ufuk.setMode(a, Ufuk.NIGHT_MODE);
-                if (a.ufukHome != null) a.ufukHome.invalidate();
+                if (a.ufukHome != null) a.ufukHome.setPage(UfukHome.PAGE_MENU);
             }
         });
-        at(54, new Runnable() {
+        at(4, new Runnable() {
             public void run() {
-                Ufuk.setMode(a, Ufuk.DAY_MODE);
-                if (a.ufukHome != null) a.ufukHome.invalidate();
+                if (a.ufukHome != null) a.ufukHome.setPage(UfukHome.PAGE_HOME);
+                open(RadioActivity.class);
             }
         });
-        // klima sayfası
-        at(58, new Runnable() {
+        at(6, new Runnable() {
+            public void run() {
+                if (RadioActivity.current != null) RadioActivity.current.demoPick(1, 0);
+            }
+        });
+        at(13, new Runnable() {
+            public void run() {
+                home();
+            }
+        });
+        // 2) klima: sayfayı aç, aç, AUTO, yönler, sıcaklık, fan
+        at(15, new Runnable() {
             public void run() {
                 open(ClimateActivity.class);
             }
         });
-        final boolean[][] modes = {{true, false, false}, {true, true, false}, {false, true, false}, {false, true, true}, {true, true, false}};
+        at(17, new Runnable() {
+            public void run() {
+                cs.power = true;
+                cs.fan = 2;
+                climate();
+            }
+        });
+        at(18.5, new Runnable() {
+            public void run() {
+                cs.auto = true;
+                cs.ac = true;
+                climate();
+            }
+        });
+        final boolean[][] modes = {{true, true, false}, {false, true, false}, {false, true, true}, {true, true, false}};
         for (int i = 0; i < modes.length; i++) {
             final boolean[] m = modes[i];
-            at(60 + i * 1.6, new Runnable() {
+            at(19.5 + i * 1.3, new Runnable() {
                 public void run() {
                     cs.modeFace = m[0];
                     cs.modeFeet = m[1];
@@ -264,78 +288,156 @@ final class Demo {
                 }
             });
         }
-        for (int i = 0; i < 4; i++) {
-            at(68.5 + i * 0.5, new Runnable() {
-                public void run() {
-                    cs.tempL = Math.min(56, cs.tempL + 1);
-                    climate();
-                }
-            });
-        }
-        for (int i = 0; i < 2; i++) {
-            at(71 + i * 0.7, new Runnable() {
-                public void run() {
-                    cs.fan = Math.min(5, cs.fan + 1);
-                    climate();
-                }
-            });
-        }
-        at(73.5, new Runnable() {
+        temps(44, 45, 24.5);
+        at(26.8, new Runnable() {
             public void run() {
-                cs.power = false;
+                cs.fan = 3;
                 climate();
             }
         });
-        at(76, new Runnable() {
-            public void run() {
-                cs.power = true;
-                cs.fan = 2;
-                climate();
-            }
-        });
-        // gösterge
-        at(79, new Runnable() {
-            public void run() {
-                home();
-                open(SpeedActivity.class);
-            }
-        });
-        // radyo
-        at(86, new Runnable() {
-            public void run() {
-                home();
-                open(RadioActivity.class);
-            }
-        });
-        // park
-        at(93, new Runnable() {
-            public void run() {
-                home();
-                open(ParkActivity.class);
-            }
-        });
-        // Nereye
-        at(99, new Runnable() {
+        // 3) navigasyon: Nereye'de klavyeyle yaz, ilk sonucu seç
+        at(28.5, new Runnable() {
             public void run() {
                 home();
                 open(NereyeActivity.class);
             }
         });
-        // son: ana ekran
-        at(104, new Runnable() {
+        final String typed = destName.toLowerCase(java.util.Locale.ROOT);
+        at(30.5, new Runnable() {
+            public void run() {
+                if (NereyeActivity.current != null) NereyeActivity.current.demoType(typed, 380);
+            }
+        });
+        final double drv = 30.5 + typed.length() * 0.38 + 3.2;
+        at(drv, new Runnable() {
+            public void run() {
+                driving = true;
+                h.post(drive);
+            }
+        });
+        // sürüşte Telegram'dan klima
+        at(drv + 9, new Runnable() {
+            public void run() {
+                note("TELEGRAM", "/sicaklik 22  →  klima 22 °C", 4500);
+            }
+        });
+        temps(44, 44, drv + 9.5);
+        at(drv + 15, new Runnable() {
+            public void run() {
+                note("TELEGRAM", "/fan 4  →  fan 4", 3500);
+                cs.fan = 4;
+                climate();
+            }
+        });
+        // ileri sar: rehber noktasına (Olympiapark) yaklaş
+        at(drv + 20, new Runnable() {
+            public void run() {
+                if (skipNear(48.1746, 11.5536, 900)) note("⏩", "İleri sarıldı", 2000);
+            }
+        });
+        at(drv + 27, new Runnable() {
+            public void run() {
+                // rehber gerçekte konuma göre kendisi konuşur; kayıtta görünmesi için altyazı garanti edilir
+                note("REHBER", "Yakınınızda 1972 Olimpiyatları için yapılan Olympiapark ve kulesi", 6500);
+            }
+        });
+        // tünel: gökyüzü kararır, iç hava otomatik açılır; çıkışta dış hava
+        at(drv + 35, new Runnable() {
+            public void run() {
+                tunnel = true;
+            }
+        });
+        at(drv + 36.5, new Runnable() {
+            public void run() {
+                cs.recirc = true;
+                climate();
+                note("TÜNEL", "İç hava otomatik açıldı", 4000);
+            }
+        });
+        at(drv + 42, new Runnable() {
+            public void run() {
+                tunnel = false;
+            }
+        });
+        at(drv + 45, new Runnable() {
+            public void run() {
+                cs.recirc = false;
+                climate();
+                note("TÜNEL", "Çıkıştan sonra dış havaya dönüldü", 4000);
+            }
+        });
+        // sesli: gece modu
+        say("gece modu", "Gece rengi", drv + 50, new Runnable() {
+            public void run() {
+                Ufuk.setMode(a, Ufuk.NIGHT_MODE);
+                if (a.ufukHome != null) a.ufukHome.invalidate();
+                if (a.map != null) a.map.invalidate();
+            }
+        });
+        at(drv + 57, new Runnable() {
+            public void run() {
+                note("TELEGRAM", "/nerede  →  araç konumu telefona gönderildi", 4000);
+            }
+        });
+        // sesli: park bul (yalnız ücretli)
+        say("park bul", "En yakın otoparklar", drv + 62, new Runnable() {
+            public void run() {
+                open(ParkPopup.class);
+            }
+        });
+        at(drv + 66, new Runnable() {
+            public void run() {
+                if (ParkActivity.current != null) ParkActivity.current.demoFilter(ParkData.PAID);
+            }
+        });
+        // sayfalar: gösterge, benzin, park bulucu (ücretli)
+        at(drv + 71, new Runnable() {
+            public void run() {
+                home();
+                open(SpeedActivity.class);
+            }
+        });
+        at(drv + 77, new Runnable() {
+            public void run() {
+                home();
+                open(FuelActivity.class);
+            }
+        });
+        at(drv + 85, new Runnable() {
+            public void run() {
+                home();
+                open(ParkActivity.class);
+            }
+        });
+        at(drv + 87, new Runnable() {
+            public void run() {
+                if (ParkActivity.current != null) ParkActivity.current.demoFilter(ParkData.PAID);
+            }
+        });
+        at(drv + 93, new Runnable() {
             public void run() {
                 home();
             }
         });
-        at(110, new Runnable() {
+        say("gündüz modu", "Gündüz rengi", drv + 95, new Runnable() {
+            public void run() {
+                Ufuk.setMode(a, Ufuk.DAY_MODE);
+                if (a.ufukHome != null) a.ufukHome.invalidate();
+                if (a.map != null) a.map.invalidate();
+            }
+        });
+        at(drv + 103, new Runnable() {
             public void run() {
                 driving = false;
                 running = false;
-                // tanıtımın izlerini temizle: renk ayarı, taklit rota, şarkı ve klima durumu
+                tunnel = false;
+                // tanıtımın izlerini temizle
                 Ufuk.setMode(a, oldMode);
                 Ufuk.setDay(a, oldDay);
+                a.prefs.edit().putBoolean("audio_tour", oldTour).apply();
                 if (a.navCtl != null) a.navCtl.stop();
                 if (a.music != null) a.music.demo(null, null, false);
+                RadioService.stop(a);
                 if (a.climate != null) a.climate.last = oldClimate;
                 if (a.ufukHome != null) a.ufukHome.invalidate();
                 if (a.map != null) a.map.invalidate();

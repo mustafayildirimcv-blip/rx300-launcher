@@ -127,6 +127,16 @@ final class UfukHome extends View {
         // gökyüzü
         p.setShader(skyShader);
         c.drawRect(0, 0, w, hz, p);
+        // tünelde gökyüzü yavaşça kararır, çıkınca açılır
+        RoadIndex.Result trd = Drive.get(getContext()).road;
+        float tgt = trd != null && trd.tunnel && Drive.get(getContext()).kmh > 15 ? 1f : 0f;
+        tunnelK += (tgt - tunnelK) * 0.08f;
+        if (Math.abs(tgt - tunnelK) > 0.01f) postInvalidateDelayed(33);
+        else tunnelK = tgt;
+        if (tunnelK > 0.01f) {
+            p.setColor(Ufuk.alpha(0xFF05070C, (int) (200 * tunnelK)));
+            c.drawRect(0, 0, w, hz, p);
+        }
         boolean alert = alert();
         float bd = (float) stepBend();
         // ışıltı virajın yönüne kayar
@@ -158,6 +168,7 @@ final class UfukHome extends View {
         }
 
         if (page == PAGE_HOME) drawBeacon(c, hz);
+        if (page == PAGE_HOME) drawNote(c, w, hz);
 
         c.save();
         c.translate(ox, 0);
@@ -188,6 +199,48 @@ final class UfukHome extends View {
         offY = oy / u;
         drawStrip(c);
         c.restore();
+    }
+
+    // ---------------------------------------------------------------- kısa bildirim şeridi
+    private float tunnelK;
+    private String noteTag, noteText;
+    private long noteUntil, noteAt;
+    private final RectF noteR = new RectF();
+
+    /** Ufkun hemen altında kısa bildirim: etiket (TELEGRAM, REHBER, TÜNEL…) ve metin. */
+    void note(String tag, String text, long ms) {
+        noteTag = tag;
+        noteText = text;
+        noteAt = android.os.SystemClock.uptimeMillis();
+        noteUntil = noteAt + ms;
+        invalidate();
+    }
+
+    private void drawNote(Canvas c, int w, float hz) {
+        if (noteText == null) return;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now > noteUntil + 400) {
+            noteText = null;
+            return;
+        }
+        float k = Math.min(1f, (now - noteAt) / 250f) * Math.min(1f, Math.max(0f, (noteUntil + 400 - now) / 400f));
+        float sz = 17 * u, tsz = 12 * u;
+        String body = ellipsize(noteText, 760 * u, sz, med);
+        float tagW = tw(noteTag, tsz, med), bodyW = tw(body, sz, med);
+        float total = tagW + 18 * u + bodyW, x0 = (w - total) / 2f, y = hz + 44 * u - (1 - k) * 8 * u;
+        noteR.set(x0 - 18 * u, y - 26 * u, x0 + total + 18 * u, y + 12 * u);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(Ufuk.alpha(pal.dark ? pal.ground : 0xFFFFFFFF, (int) (0xEE * k)));
+        c.drawRoundRect(noteR, 19 * u, 19 * u, p);
+        int tagCol = "TELEGRAM".equals(noteTag) ? 0xFF2AABEE : "TÜNEL".equals(noteTag) ? pal.warm : pal.acc;
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(1.2f * u);
+        p.setColor(Ufuk.alpha(tagCol, (int) (0xAA * k)));
+        c.drawRoundRect(noteR, 19 * u, 19 * u, p);
+        p.setStyle(Paint.Style.FILL);
+        text(c, noteTag, x0, y - 1 * u, tsz, med, Ufuk.alpha(tagCol, (int) (255 * k)), Paint.Align.LEFT);
+        text(c, body, x0 + tagW + 18 * u, y, sz, med, Ufuk.alpha(pal.txt, (int) (255 * k)), Paint.Align.LEFT);
+        postInvalidateDelayed(33);
     }
 
     // ---------------------------------------------------------------- ufukta hedef işareti
@@ -696,6 +749,7 @@ final class UfukHome extends View {
         boolean ac = st != null && st.ac;
         text(c, "A/C", 958, 684, 16, ac ? med : reg, ac ? pal.txt : pal.dim, Paint.Align.LEFT);
         hit(H_AC, 950, 650, 1006, 704);
+        if (st != null && st.valid && st.recirc) text(c, "iç hava", 884, 656, 12, med, pal.warm, Paint.Align.LEFT);
         // menü noktaları ve mikrofon
         // MENÜ: alt ortada belirgin halka (içinde 2×2 kare); menü açıkken ✕
         boolean menuOpen = page != PAGE_HOME;

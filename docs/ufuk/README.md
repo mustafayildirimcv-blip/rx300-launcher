@@ -32,5 +32,5 @@ GPS ve Performans (tanılama sayfaları).
 - Solda (sürücü tarafı) çalan şarkı / radyo, önceki · oynat · sonraki
 - Rota kartı ve varış saati kalın, okunaklı; rota varken radar anında manevra kartı yerine büyük "Radar" (v185)
 - Ufuk çizgisi yaklaşan virajla kıvrılır (`HorizonBend.java`, testli) (v186)
-- Tanıtım modu (`Demo.java`): `am start -n tr.rx300.launcher/.MainActivity --ez demo true` ile ≈110 sn kendi kendini gösterir; konum, klima ve şarkı taklit edilir, araca komut gitmez (v183)
+- Tanıtım modu (`Demo.java`): `am start -n tr.rx300.launcher/.MainActivity --ez demo true [--es demo_from "adres"] [--es demo_to "adres"]`; ≈140 sn: radyodan kanal · klima aç · Nereye klavyesiyle adres · rota ve sürüş · Telegram · rehber · tünel ve otomatik iç hava · sesli gece/gündüz · sesli park bul (ücretli) · gösterge · benzin · park bulucu. Açılış ve palet gösterilmez; sonunda ayarlar geri yüklenir
 - Açılış: `res/raw/ufuk_intro_video.mp4` (6 sn, Google Flow ile üretildi, yüzde etiketleri temizlendi) `UfukVideoIntro` ile donanım çözücüde oynar, sonda ana ekrana erir, dokununca geçilir; video yoksa fotoğraflı `UfukIntro` (v188–v189). mp4 APK'da sıkıştırılmadan paketlenir (`apktool.yml` → `doNotCompress: mp4`)

@@ -175,8 +175,9 @@ public class MainActivity extends Activity {
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         View bootIntro = ufukHome == null ? new BootIntroView(this)
                 : UfukVideoIntro.available(this) ? new UfukVideoIntro(this) : new UfukIntro(this);
-        root.addView(bootIntro, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        if (getIntent() == null || !getIntent().getBooleanExtra("demo", false))      // tanıtımda açılış yok
+            root.addView(bootIntro, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(root);
 
         // Açılış animasyonu oynarken ağır verileri arka planda ön-yükle

@@ -62,9 +62,36 @@ public class RadioActivity extends Activity implements RadioService.Listener {
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
 
+    static RadioActivity current;
+
+    @Override
+    protected void onDestroy() {
+        if (current == this) current = null;
+        super.onDestroy();
+    }
+
+    /** Tanıtım: sekmeyi seç, liste gelince sıradaki istasyonu çal. */
+    void demoPick(int tabIndex, final int station) {
+        selectTab(tabIndex);
+        final long t0 = android.os.SystemClock.uptimeMillis();
+        final android.os.Handler h = new android.os.Handler();
+        h.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (isFinishing()) return;
+                if (stations.size() > station) {
+                    RadioApi.Station st = stations.get(station);
+                    RadioService.play(RadioActivity.this, st.name, st.sub, st.url);
+                    refresh();
+                } else if (android.os.SystemClock.uptimeMillis() - t0 < 8000) h.postDelayed(this, 300);
+            }
+        }, 2200);
+    }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        current = this;
         ufukColors();
         Ui.apply(this);
         getWindow().setStatusBarColor(BGc);

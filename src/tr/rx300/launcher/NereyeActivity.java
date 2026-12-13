@@ -80,9 +80,43 @@ public class NereyeActivity extends Activity {
         return null;
     }
 
+    static NereyeActivity current;
+
+    /** Tanıtım: klavyede tek tek tuşa basar gibi yazar (tuş basılı görünür, sonraki harf ipuçları yanar), sonra ilk sonucu seçer. */
+    void demoType(final String text, final long perKeyMs) {
+        final android.os.Handler h = new android.os.Handler();
+        for (int i = 0; i < text.length(); i++) {
+            final String ch = text.substring(i, i + 1).toLowerCase(Locale.ROOT);
+            h.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (isFinishing()) return;
+                    final TextView k = keyViews.get(ch);
+                    if (k != null) {
+                        k.setPressed(true);
+                        h.postDelayed(new Runnable() {
+                            @Override
+                            public void run() {
+                                k.setPressed(false);
+                            }
+                        }, 160);
+                    }
+                    insertKey(ch);
+                }
+            }, i * perKeyMs);
+        }
+        h.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (!isFinishing() && lastHits != null && !lastHits.isEmpty()) pick(lastHits.get(0));
+            }
+        }, text.length() * perKeyMs + 1800);
+    }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        current = this;
         openCount++;
         Ui.apply(this);   // ekran boyutuna göre ölçek (tasarım 1280×720)
         prefs = getSharedPreferences("rx", MODE_PRIVATE);
@@ -391,6 +425,7 @@ public class NereyeActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (current == this) current = null;
         super.onDestroy();
         bgThread.quitSafely();
         openCount = Math.max(0, openCount - 1);
