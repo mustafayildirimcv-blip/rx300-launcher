@@ -81,11 +81,13 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(Ui.BG);
         getWindow().setNavigationBarColor(Ui.BG);
         prefs = getSharedPreferences("rx", MODE_PRIVATE);
-        try {
-            android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
-            if (wm != null && !wm.isWifiEnabled()) wm.setWifiEnabled(true);
-        } catch (Throwable ignored) {
-        }
+        enableWifiIfOff();
+        handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                enableWifiIfOff();
+            }
+        }, 4000);
         if (getExternalFilesDir(null) == null) waitStorage(0);
         try {
             // sistem karanlık modu hiçbir zaman
@@ -375,6 +377,17 @@ public class MainActivity extends Activity {
                 } else if (tries < 90) waitStorage(tries + 1);
             }
         }, 2000);
+    }
+
+    private void enableWifiIfOff() {
+        try {
+            android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+            if (wm != null && !wm.isWifiEnabled()) {
+                boolean ok = wm.setWifiEnabled(true);
+                android.util.Log.i("RX", "Wi-Fi otomatik açma: " + ok);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override
