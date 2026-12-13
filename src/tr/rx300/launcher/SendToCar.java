@@ -202,7 +202,7 @@ final class SendToCar {
         if (text.isEmpty()) return;
         String lower = text.toLowerCase(Locale.US);
 
-        if ("/start".equals(lower) || "/help".equals(lower) || "/menu".equals(lower)) {
+        if ("/start".equals(lower) || "/help".equals(lower) || "/menu".equals(lower) || "menu".equals(lower) || "/menü".equals(lower) || "menü".equals(lower)) {
             sendMenuTelegram(token, chatId, isOwner);
             return;
         }
@@ -411,12 +411,21 @@ final class SendToCar {
             JSONObject markup = new JSONObject().put("inline_keyboard", rows);
             String caption = "RX300 Kokpit Menüsü\nAdres veya Google Maps linki de gönderebilirsiniz."
                     + (isOwner ? "\n(/yolcu ac | kapat)" : "");
-            String url = "https://api.telegram.org/bot" + token + "/sendMessage?chat_id=" + chatId
-                    + "&text=" + URLEncoder.encode(caption, "UTF-8")
-                    + "&reply_markup=" + URLEncoder.encode(markup.toString(), "UTF-8");
+            String url = "https://api.telegram.org/bot" + token + "/sendMessage";
+            JSONObject body = new JSONObject()
+                    .put("chat_id", chatId)
+                    .put("text", caption)
+                    .put("reply_markup", markup);
+            byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
             HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setRequestMethod("POST");
+            conn.setDoOutput(true);
             conn.setConnectTimeout(4000);
             conn.setReadTimeout(4000);
+            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(bytes);
+            }
             conn.getResponseCode();
             conn.disconnect();
         } catch (Throwable ignored) {
