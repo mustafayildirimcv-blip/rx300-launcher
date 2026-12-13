@@ -169,11 +169,16 @@ final class SendToCar {
         if (chatId == 0L) return;
 
         long allowedChat = sp.getLong("tg_chat_id", 0L);
+        boolean passengerMode = sp.getBoolean("tg_passenger", false);
+        boolean isOwner = false;
         if (allowedChat == 0L) {
             sp.edit().putLong("tg_chat_id", chatId).apply();
             allowedChat = chatId;
-        } else if (allowedChat != chatId) {
-            return; // İlk bağlanan kullanıcı dışındaki mesajları yok say
+            isOwner = true;
+        } else if (allowedChat == chatId) {
+            isOwner = true;
+        } else if (!passengerMode) {
+            return; // Yolcu modu kapalıyken sahip dışındaki mesajları yok say
         }
 
         // 1. Doğrudan Telegram konum pini
@@ -190,32 +195,142 @@ final class SendToCar {
 
         String text = msg.optString("text", "").trim();
         if (text.isEmpty()) return;
+        String lower = text.toLowerCase(Locale.US);
 
-        if ("/start".equals(text) || "/help".equals(text)) {
+        if ("/start".equals(lower) || "/help".equals(lower)) {
             replyTelegram(token, chatId,
-                    "RX300 Bağlı.\n• Adres, mekan adı veya Google Maps linki gönderin → rota başlar.\n"
-                            + "• Komutlar: /klima, /bugu, /auto, /ic");
+                    "RX300 Yolcu & Kumanda Modu:\n"
+                            + "• Adres, mekan veya Google Maps linki → rota başlar\n"
+                            + "• /nerede → aracın anlık konumu\n"
+                            + "• /durum → km, hız, klima ve radyo özeti\n"
+                            + "• /klima, /bugu, /auto, /ic\n"
+                            + "• /sicaklik 22, /fan 3\n"
+                            + "• /radyo <isim> veya /radyo dur\n"
+                            + (isOwner ? "• /yolcu ac | kapat (diğer yolculara izin)" : ""));
             return;
         }
-        if ("/klima".equalsIgnoreCase(text)) {
-            replyTelegram(token, chatId, handleClimate("power"));
+        if (lower.startsWith("/yolcu")) {
+            if (!isOwner) {
+                replyTelegram(token, chatId, "Sadece araç sahibi yolcu modunu değiştirebilir.");
+                return;
+            }
+            boolean on = lower.contains("ac") || lower.contains("aç") || lower.contains("on") || lower.equals("/yolcu");
+            if (lower.contains("kapat") || lower.contains("off")) on = false;
+            sp.edit().putBoolean("tg_passenger", on).apply();
+            replyTelegram(token, chatId, on ? "Yolcu modu AÇIK: araçtaki yolcular da komut gönderebilir." : "Yolcu modu KAPALI: sadece size kilitli.");
             return;
         }
-        if ("/bugu".equalsIgnoreCase(text)) {
-            replyTelegram(token, chatId, handleClimate("defog"));
+        if ("/nerede".equals(lower)) {
+            android.location.Location cur = Drive.get(a).loc;
+            if (cur == null) {
+                replyTelegram(token, chatId, "GPS konumu henüz alınmadı.");
+            } else {
+                sendLocationTelegram(token, chatId, cur.getLatitude(), cur.getLongitude());
+            }
             return;
         }
-        if ("/auto".equalsIgnoreCase(text)) {
-            replyTelegram(token, chatId, handleClimate("auto"));
+        if ("/durum".equals(lower)) {
+            replyTelegram(token, chatId, buildStatusText(sp));
             return;
         }
-        if ("/ic".equalsIgnoreCase(text)) {
-            replyTelegram(token, chatId, handleClimate("recirc"));
+        if ("/klima".equals(lower)) { replyTelegram(token, chatId, handleClimate("power")); return; }
+        if ("/bugu".equals(lower))  { replyTelegram(token, chatId, handleClimate("defog")); return; }
+        if ("/auto".equals(lower))  { replyTelegram(token, chatId, handleClimate("auto")); return; }
+        if ("/ic".equals(lower))    { replyTelegram(token, chatId, handleClimate("recirc")); return; }
+
+        if (lower.startsWith("/sicaklik ") || lower.startsWith("/isi ")) {
+            String num = text.substring(text.indexOf(' ') + 1).replace(',', '.').trim();
+            try {
+                final float temp = Math.max(16f, Math.min(30f, Float.parseFloat(num)));
+                ui.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (a.ctl != null) {
+                            a.ctl.tempTo(true, temp);
+                            a.ctl.tempTo(false, temp);
+                        }
+                    }
+                });
+                replyTelegram(token, chatId, String.format(Locale.GERMANY, "Klima hedefi %.1f °C ayarlandı.", temp));
+            } catch (NumberFormatException e) {
+                replyTelegram(token, chatId, "Örnek kullanım: /sicaklik 22");
+            }
+            return;
+        }
+        if (lower.startsWith("/fan ")) {
+            String num = text.substring(5).trim();
+            try {
+                final int fan = Math.max(1, Math.min(5, Integer.parseInt(num)));
+                ui.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (a.ctl != null) a.ctl.fanTo(fan);
+                    }
+                });
+                replyTelegram(token, chatId, "Fan kademesi " + fan + " olarak ayarlandı.");
+            } catch (NumberFormatException e) {
+                replyTelegram(token, chatId, "Örnek kullanım: /fan 3");
+            }
+            return;
+        }
+        if (lower.startsWith("/radyo")) {
+            String arg = text.length() > 6 ? text.substring(6).trim() : "";
+            if (arg.isEmpty() || "dur".equalsIgnoreCase(arg) || "kapat".equalsIgnoreCase(arg)) {
+                ui.post(new Runnable() {
+                    @Override public void run() { RadioService.stop(a); }
+                });
+                replyTelegram(token, chatId, "Radyo durduruldu.");
+                return;
+            }
+            java.util.List<RadioApi.Station> st = RadioApi.search(arg, "", "");
+            if (st.isEmpty()) {
+                replyTelegram(token, chatId, "Radyo bulunamadı: " + arg);
+            } else {
+                final RadioApi.Station pick = st.get(0);
+                ui.post(new Runnable() {
+                    @Override public void run() { RadioService.play(a, pick.name, pick.sub, pick.url); }
+                });
+                replyTelegram(token, chatId, "Radyo çalıyor: " + pick.name);
+            }
             return;
         }
 
         String res = handleGo(text);
         replyTelegram(token, chatId, res);
+    }
+
+    private String buildStatusText(SharedPreferences sp) {
+        Drive d = Drive.get(a);
+        double dayKm = TripStats.dayKm(a);
+        double monKm = TripStats.monthKm(a);
+        StringBuilder sb = new StringBuilder();
+        sb.append("RX300 Durum:\n");
+        sb.append(String.format(Locale.GERMANY, "• Hız: %d km/h\n", Math.round(d.kmh)));
+        sb.append(String.format(Locale.GERMANY, "• Bugün: %.1f km | Bu Ay: %.1f km\n", dayKm, monKm));
+        Climate.State st = a.climate != null ? a.climate.last : null;
+        if (st != null && st.valid) {
+            sb.append(String.format(Locale.GERMANY, "• Klima: %s (Sol %.1f° / Sağ %.1f°)\n",
+                    st.power ? "Açık" : "Kapalı", st.tempL / 2.0f, st.tempR / 2.0f));
+        }
+        if (!RadioService.curName.isEmpty() && RadioService.playing) {
+            sb.append("• Radyo: ").append(RadioService.curName).append("\n");
+        }
+        sb.append("• Yolcu Modu: ").append(sp.getBoolean("tg_passenger", false) ? "Açık" : "Kapalı");
+        return sb.toString().trim();
+    }
+
+    private void sendLocationTelegram(String token, long chatId, double lat, double lon) {
+        try {
+            String url = String.format(Locale.US,
+                    "https://api.telegram.org/bot%s/sendLocation?chat_id=%d&latitude=%.6f&longitude=%.6f",
+                    token, chatId, lat, lon);
+            HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setConnectTimeout(4000);
+            conn.setReadTimeout(4000);
+            conn.getResponseCode();
+            conn.disconnect();
+        } catch (Throwable ignored) {
+        }
     }
 
     private void replyTelegram(String token, long chatId, String text) {
