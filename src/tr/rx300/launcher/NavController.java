@@ -246,8 +246,11 @@ final class NavController implements Drive.Listener {
                         double hd = here.hasBearing() && here.hasSpeed() && here.getSpeed() > 3 ? here.getBearing() : Double.NaN;
                         RouteGraph.Snap s = graph.snap(here.getLatitude(), here.getLongitude(), hd, 250);
                         if (s == null && !Double.isNaN(hd)) s = graph.snap(here.getLatitude(), here.getLongitude(), Double.NaN, 250);
+                        if (s == null) s = graph.snap(here.getLatitude(), here.getLongitude(), Double.NaN, 1200);
                         RouteGraph.Snap t = graph.snap(lat, lon, Double.NaN, 400);
-                        if (s == null || t == null) err = "Bölge dışında";
+                        if (t == null) t = graph.snap(lat, lon, Double.NaN, 1200);
+                        if (s == null) err = "Konum yakınında yol bulunamadı";
+                        else if (t == null) err = "Bölge dışında";
                         else {
                             long t0 = Perf.now();
                             RouteGraph.Path p = graph.route(s, t);
