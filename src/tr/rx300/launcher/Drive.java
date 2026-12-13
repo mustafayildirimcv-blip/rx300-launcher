@@ -162,6 +162,12 @@ final class Drive {
         }
     }
 
+    /** Tanıtım modu: taklit konum (gerçek GPS gibi işlenir). */
+    void demoFeed(Location l) {
+        noteGpsFix(l);
+        feed(l);
+    }
+
     private void feed(final Location l) {
         long now = System.currentTimeMillis();
         boolean isGps = LocationManager.GPS_PROVIDER.equals(l.getProvider());

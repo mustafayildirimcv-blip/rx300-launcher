@@ -46,6 +46,17 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
     private MediaController ctl;
     private String title, artist;
 
+    /** Tanıtım modu: çalan şarkıyı taklit et. */
+    void demo(String t, String ar, boolean pl) {
+        title = t;
+        artist = ar;
+        playing = pl;
+        pos = 64000;
+        dur = 245000;
+        posAt = android.os.SystemClock.elapsedRealtime();
+        invalidate();
+    }
+
     // Ufuk ana ekranı için okuma
     String uTitle() {
         return title;

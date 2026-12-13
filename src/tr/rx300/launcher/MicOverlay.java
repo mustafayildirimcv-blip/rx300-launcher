@@ -50,6 +50,24 @@ final class MicOverlay {
         }
     };
 
+    private boolean demoLv;
+    private final Runnable demoTick = new Runnable() {
+        @Override
+        public void run() {
+            if (!demoLv) return;
+            level = 0.25f + 0.75f * (float) Math.abs(Math.sin(SystemClock.uptimeMillis() / 140.0) * Math.sin(SystemClock.uptimeMillis() / 390.0));
+            h.postDelayed(this, 60);
+        }
+    };
+
+    /** Tanıtım modu: sanki konuşuluyormuş gibi ses seviyesi. */
+    void demoLevel(boolean on) {
+        demoLv = on;
+        h.removeCallbacks(demoTick);
+        if (on) h.post(demoTick);
+        else level = 0;
+    }
+
     /** Dinliyor / hazırlanıyor kartı (zaten açıksa sadece yazıyı günceller). */
     void show(String text) {
         boolean prep = text != null && text.startsWith("Hazırlanıyor");
