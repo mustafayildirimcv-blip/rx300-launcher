@@ -200,10 +200,10 @@ final class ExtremeHudView extends View {
             String eta = fmt.format(new java.util.Date(etaMs));
             String dur = remS >= 3600 ? (long) (remS / 3600) + " sa " + Math.round((remS % 3600) / 60) + " dk" : Math.max(1, Math.round(remS / 60)) + " dk";
             p.setTextAlign(Paint.Align.CENTER);
-            p.setTypeface(Theme.medium());
-            p.setTextSize(18 * d);
+            p.setTypeface(Theme.bold());
+            p.setTextSize(26 * d);
             p.setColor(0xFF67E8F9);
-            c.drawText(eta + "  ·  " + dur + "  ·  " + RoutePlan.distShort(remM), w * 0.5f, h - 54 * d, p);
+            c.drawText(eta + "  ·  " + dur + "  ·  " + RoutePlan.distShort(remM), w * 0.5f, h - 58 * d, p);
         }
         Climate.State cst = a.climate != null ? a.climate.last : null;
         String tL = ClimateArt.tempText(ClimateArt.tempOf(cst != null ? cst.tempL : -1));
