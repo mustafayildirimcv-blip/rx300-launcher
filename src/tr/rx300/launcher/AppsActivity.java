@@ -72,7 +72,7 @@ public class AppsActivity extends Activity {
         TextView title = new TextView(this);
         title.setText("‹  Uygulamalar");
         title.setTextColor(MainActivity.GOLD);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
         title.setTypeface(MainActivity.light());
         title.setLetterSpacing(0.08f);
         title.setPadding(dp(4), dp(4), 0, dp(14));
@@ -85,9 +85,9 @@ public class AppsActivity extends Activity {
         root.addView(title);
 
         GridView grid = new GridView(this);
-        grid.setNumColumns(5);
-        grid.setHorizontalSpacing(dp(14));
-        grid.setVerticalSpacing(dp(14));
+        grid.setNumColumns(4);
+        grid.setHorizontalSpacing(dp(16));
+        grid.setVerticalSpacing(dp(16));
         grid.setSelector(new android.graphics.drawable.ColorDrawable(0));
         grid.setAdapter(new BaseAdapter() {
             // ilk beş kutu: launcher'ın kendi sayfaları
@@ -158,8 +158,8 @@ public class AppsActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
-        box.setPadding(dp(10), dp(14), dp(10), dp(12));
-        box.setMinimumHeight(dp(124));
+        box.setPadding(dp(12), dp(16), dp(12), dp(14));
+        box.setMinimumHeight(dp(148));
         StateListDrawable s = new StateListDrawable();
         s.addState(new int[]{android.R.attr.state_pressed}, bg(0xFF1D2738, MainActivity.GOLD));
         s.addState(new int[]{}, bg(0xFF131822, 0xFF263042));
@@ -167,19 +167,19 @@ public class AppsActivity extends Activity {
 
         ImageView iv = new ImageView(this);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(58), dp(58));
-        ip.bottomMargin = dp(10);
+        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(72), dp(72));
+        ip.bottomMargin = dp(12);
         box.addView(iv, ip);
 
         VectorIcon vec = new VectorIcon(this);
-        LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(dp(58), dp(58));
-        vp.bottomMargin = dp(10);
+        LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(dp(72), dp(72));
+        vp.bottomMargin = dp(12);
         box.addView(vec, vp);
 
         TextView lbl = new TextView(this);
         lbl.setGravity(Gravity.CENTER);
         lbl.setTextColor(MainActivity.TEXT);
-        lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         lbl.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         lbl.setSingleLine(true);
         lbl.setEllipsize(TextUtils.TruncateAt.END);

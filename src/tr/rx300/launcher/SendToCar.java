@@ -366,6 +366,7 @@ final class SendToCar {
             return;
         }
 
+        android.util.Log.i("RXTG", "cb chat=" + chatId + " data=" + data);
         String feedback = "Tamam";
         if ("cmd:power".equals(data)) feedback = handleClimate("power");
         else if ("cmd:defog".equals(data)) feedback = handleClimate("defog");
@@ -424,7 +425,10 @@ final class SendToCar {
             replyTelegram(token, chatId, buildStatusText(sp));
             feedback = "Durum gönderildi";
         }
-        answerCallback(token, cbId, feedback);
+        final String cbTok = token, fCbId = cbId, fMsg = feedback;
+        Bg.run(new Runnable() {
+            @Override public void run() { answerCallback(cbTok, fCbId, fMsg); }
+        });
     }
 
     private String setTemp(final float temp) {

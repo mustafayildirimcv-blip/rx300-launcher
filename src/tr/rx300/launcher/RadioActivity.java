@@ -67,7 +67,7 @@ public class RadioActivity extends Activity implements RadioService.Listener {
         TextView back = new TextView(this);
         back.setText("‹  Radyo");
         back.setTextColor(MainActivity.GOLD);
-        back.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        back.setTextSize(TypedValue.COMPLEX_UNIT_SP, 25);
         back.setTypeface(MainActivity.light());
         back.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -81,9 +81,9 @@ public class RadioActivity extends Activity implements RadioService.Listener {
         searchBox.setHint("İstasyon ara (ör. Kral, Bayern 3, Lofi)");
         searchBox.setHintTextColor(DIM);
         searchBox.setTextColor(TXT);
-        searchBox.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        searchBox.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
         searchBox.setSingleLine(true);
-        searchBox.setPadding(dp(16), dp(10), dp(16), dp(10));
+        searchBox.setPadding(dp(18), dp(12), dp(18), dp(12));
         GradientDrawable sb = new GradientDrawable();
         sb.setColor(CARD);
         sb.setCornerRadius(dp(12));
@@ -147,7 +147,7 @@ public class RadioActivity extends Activity implements RadioService.Listener {
         info.setOrientation(LinearLayout.VERTICAL);
         nowNameV = new TextView(this);
         nowNameV.setTextColor(TXT);
-        nowNameV.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        nowNameV.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
         nowNameV.setTypeface(Typeface.DEFAULT_BOLD);
         nowNameV.setSingleLine(true);
         nowNameV.setEllipsize(TextUtils.TruncateAt.END);
@@ -155,7 +155,7 @@ public class RadioActivity extends Activity implements RadioService.Listener {
 
         nowSubV = new TextView(this);
         nowSubV.setTextColor(DIM);
-        nowSubV.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        nowSubV.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         nowSubV.setSingleLine(true);
         info.addView(nowSubV);
         bar.addView(info, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -340,10 +340,10 @@ public class RadioActivity extends Activity implements RadioService.Listener {
             } else {
                 row = new LinearLayout(RadioActivity.this);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(dp(16), dp(10), dp(14), dp(10));
+                row.setPadding(dp(20), dp(14), dp(18), dp(14));
                 GradientDrawable bg = new GradientDrawable();
                 bg.setColor(CARD);
-                bg.setCornerRadius(dp(12));
+                bg.setCornerRadius(dp(14));
                 bg.setStroke(1, LINE);
                 row.setBackground(bg);
 
@@ -351,7 +351,7 @@ public class RadioActivity extends Activity implements RadioService.Listener {
                 col.setOrientation(LinearLayout.VERTICAL);
 
                 t = new TextView(RadioActivity.this);
-                t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+                t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
                 t.setTypeface(Typeface.DEFAULT_BOLD);
                 t.setSingleLine(true);
                 t.setEllipsize(TextUtils.TruncateAt.END);
@@ -359,13 +359,18 @@ public class RadioActivity extends Activity implements RadioService.Listener {
 
                 sub = new TextView(RadioActivity.this);
                 sub.setTextColor(DIM);
-                sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+                sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
                 sub.setSingleLine(true);
                 sub.setEllipsize(TextUtils.TruncateAt.END);
                 col.addView(sub);
 
                 row.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
                 fav = pill("♡", Color.TRANSPARENT, DIM);
+                fav.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
+                fav.setGravity(Gravity.CENTER);
+                fav.setMinWidth(dp(64));
+                fav.setMinHeight(dp(52));
+                fav.setPadding(dp(14), dp(8), dp(14), dp(8));
                 row.addView(fav);
                 row.setTag(new TextView[]{t, sub, fav});
             }

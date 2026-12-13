@@ -44,7 +44,7 @@ final class Speech {
     static final String MEDIA_OUTPUT = "speech_media_output";
 
     private TextToSpeech tts;
-    private boolean initializing, ready, warnOnFailure;
+    private boolean initializing, ready, warnOnFailure, webTtsFallback;
     private long retryAt;
     private int engineGeneration;
     private Runnable initTimeout, timeout;
@@ -225,17 +225,16 @@ final class Speech {
         if (generation != engineGeneration) return;
         ++engineGeneration;
         main.removeCallbacks(initTimeout);
-        initializing = ready = false;
-        retryAt = SystemClock.elapsedRealtime() + RETRY_MS;
+        initializing = false;
         closeEngine();
-        engineInfo = detail;
-        BtSource.record(app, detail);
-        if (warnOnFailure) {
-            warnOnFailure = false;
-            Toast.makeText(app, "Sesli cevap yok: " + detail, Toast.LENGTH_LONG).show();
-        }
+        // Sistemde yerel TTS motoru yoksa (status=-1) online Turkce TTS fallback'e gec
+        webTtsFallback = true;
+        ready = true;
+        warnOnFailure = false;
+        engineInfo = "online Türkçe TTS (" + detail + ")";
+        BtSource.record(app, engineInfo);
         SpeechQueue.Job job = queue.active();
-        if (job != null && queue.at(job.id, Stage.ENGINE)) finish(job.id, detail);
+        if (job != null && queue.at(job.id, Stage.ENGINE)) synthesize(job);
     }
 
     private void closeEngine() {
@@ -281,8 +280,12 @@ final class Speech {
         });
     }
 
-    private void synthesize(SpeechQueue.Job job) {
+    private void synthesize(final SpeechQueue.Job job) {
         if (!queue.advance(job.id, Stage.ENGINE, Stage.SYNTHESIS)) return;
+        if (webTtsFallback || tts == null) {
+            synthesizeWeb(job);
+            return;
+        }
         try {
             wave = File.createTempFile("rx-speech-", ".wav", app.getCacheDir());
             if (tts.synthesizeToFile(job.text, new Bundle(), wave, Long.toString(job.id)) != TextToSpeech.SUCCESS) {
@@ -293,6 +296,43 @@ final class Speech {
         } catch (IOException | RuntimeException e) {
             finish(job.id, "TTS dosya hatası: " + e.getClass().getSimpleName());
         }
+    }
+
+    private void synthesizeWeb(final SpeechQueue.Job job) {
+        deadline(job.id, Stage.SYNTHESIS, 9000, "Online TTS zaman aşımı");
+        Bg.run(new Runnable() {
+            @Override
+            public void run() {
+                java.net.HttpURLConnection conn = null;
+                try {
+                    String q = java.net.URLEncoder.encode(job.text, "UTF-8");
+                    String u = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=tr&q=" + q;
+                    conn = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
+                    conn.setConnectTimeout(4000);
+                    conn.setReadTimeout(6000);
+                    conn.setRequestProperty("User-Agent", "Mozilla/5.0");
+                    conn.setRequestProperty("Connection", "close");
+                    int code = conn.getResponseCode();
+                    if (code != 200) {
+                        synthesisResult(Long.toString(job.id), "Online TTS HTTP " + code);
+                        return;
+                    }
+                    File tmp = File.createTempFile("rx-speech-", ".mp3", app.getCacheDir());
+                    try (java.io.InputStream in = conn.getInputStream();
+                         java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+                        byte[] buf = new byte[8192];
+                        int n;
+                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    }
+                    wave = tmp;
+                    synthesisResult(Long.toString(job.id), null);
+                } catch (Throwable t) {
+                    synthesisResult(Long.toString(job.id), "Online TTS hata: " + t.getClass().getSimpleName());
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
+            }
+        });
     }
 
     private void prepare(final SpeechQueue.Job job) {
