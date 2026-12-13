@@ -91,9 +91,9 @@ final class UfukArt {
     String fit(String s, float max, float size, Typeface tf) {
         if (s == null) return "";
         if (width(s, size, tf) <= max) return s;
-        int n = s.length();
-        while (n > 1 && width(s.substring(0, n) + "…", size, tf) > max) n--;
-        return s.substring(0, n) + "…";
+        // tek ölçümle kes (eskiden harf harf ölçülüyordu: uzun adda kare başına onlarca measureText)
+        int n = p.breakText(s, true, Math.max(0, max - p.measureText("…")), null);
+        return s.substring(0, Math.max(1, n)).trim() + "…";
     }
 
     void stroke(int col, float w) {

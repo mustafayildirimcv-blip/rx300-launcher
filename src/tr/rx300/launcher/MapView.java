@@ -1074,7 +1074,7 @@ final class MapView extends View {
         double remS = ns != null ? ns.remainingS() : route.timeS, remM = ns != null ? ns.remainingM() : route.length;
         etaDate.setTime(System.currentTimeMillis() + (long) (remS * 1000));
         String eta = etaFmt.format(etaDate);
-        String dur = remS >= 3600 ? (long) (remS / 3600) + " sa " + Math.round((remS % 3600) / 60) + " dk" : Math.max(1, Math.round(remS / 60)) + " dk";
+        String dur = RoutePlan.durShort(remS);
         float fullW = getWidth() / d;
         float bw = Math.min(460, fullW - 120), bh = 66;
         float bl = (fullW - bw) / 2, bt = visibleHeight - bh - BOTTOM_MARGIN;

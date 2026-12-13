@@ -170,6 +170,7 @@ final class UfukHome extends View {
             drawTop(c);
             drawMapRings(c);
             drawNowPlaying(c);
+            text(c, "© OpenStreetMap", 1244, 592, 11, light, pal.faint, Paint.Align.RIGHT);
         }
         c.restore();
         // alt klima şeridi (her sayfada)
@@ -329,7 +330,7 @@ final class UfukHome extends View {
         RoadIndex.Result rd = dr.road;
         if (rd == null) return false;
         if (dr.radarOn() && rd.camDist >= 0 && rd.camDist < 800) return true;
-        return rd.limit > 0 && rd.limit < 255 && dr.kmh > rd.limit + 5;
+        return rd.limit > 0 && rd.limit < 255 && dr.kmh > rd.limit + 3;     // hız yazısının kırmızısıyla aynı eşik
     }
 
     /** Radar uyarısı metni (yoksa null). */
@@ -389,7 +390,7 @@ final class UfukHome extends View {
         now.setTime(System.currentTimeMillis() + (long) (remS * 1000));
         text(c, eta.format(now), 1150, 108, 56, med, pal.txt, Paint.Align.RIGHT);
         text(c, "VARIŞ", 1150, 60, 13, med, pal.dim, Paint.Align.RIGHT);
-        String dur = remS >= 3600 ? (long) (remS / 3600) + " sa " + Math.round((remS % 3600) / 60) + " dk" : Math.max(1, Math.round(remS / 60)) + " dk";
+        String dur = RoutePlan.durShort(remS);
         text(c, dur + "  ·  " + RoutePlan.distShort(remM), 1150, 144, 22, med, Ufuk.mix(pal.txt, pal.dim, 0.25f), Paint.Align.RIGHT);
         if (plan.destName != null && !plan.destName.trim().isEmpty())
             text(c, ellipsize(plan.destName.trim(), 300, 18, med), 1150, 176, 18, med, pal.dim, Paint.Align.RIGHT);
@@ -713,15 +714,22 @@ final class UfukHome extends View {
         } else {
             p.setStyle(Paint.Style.FILL);
             p.setColor(col);
-            path.rewind();
-            path.addCircle(x, y, 11, Path.Direction.CW);
-            Path cut = new Path();
-            cut.addCircle(x + 7, y - 4, 10, Path.Direction.CW);
-            path.op(cut, Path.Op.DIFFERENCE);
-            c.drawPath(path, p);
+            if (moon == null) {
+                moon = new Path();
+                moon.addCircle(0, 0, 11, Path.Direction.CW);
+                Path cut = new Path();
+                cut.addCircle(7, -4, 10, Path.Direction.CW);
+                moon.op(cut, Path.Op.DIFFERENCE);
+            }
+            c.save();
+            c.translate(x, y);
+            c.drawPath(moon, p);
+            c.restore();
         }
         p.setStyle(Paint.Style.FILL);
     }
+
+    private Path moon;
 
     private void searchIcon(Canvas c, float x, float y, int col) {
         stroke(col, 2);
@@ -846,9 +854,8 @@ final class UfukHome extends View {
     private String ellipsize(String s, float max, float size, Typeface tf) {
         if (s == null) return "";
         if (tw(s, size, tf) <= max) return s;
-        int n = s.length();
-        while (n > 1 && tw(s.substring(0, n) + "…", size, tf) > max) n--;
-        return s.substring(0, n) + "…";
+        int n = p.breakText(s, true, Math.max(0, max - p.measureText("…")), null);
+        return s.substring(0, Math.max(1, n)).trim() + "…";
     }
 
     // ------------------------------------------------------------ dokunma

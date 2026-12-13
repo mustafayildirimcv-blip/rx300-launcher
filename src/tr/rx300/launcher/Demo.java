@@ -118,6 +118,9 @@ final class Demo {
         cs.fan = 3;
         cs.tempL = 43;
         cs.tempR = 45;
+        // kullanıcının ayarları: tanıtım bitince geri yüklenir
+        final int oldMode = Ufuk.mode(a), oldDay = Ufuk.dayIndex(a);
+        final Climate.State oldClimate = a.climate != null ? a.climate.last : null;
         Ufuk.setMode(a, Ufuk.DAY_MODE);
         Ufuk.setDay(a, 0);
         at(0.5, new Runnable() {
@@ -284,6 +287,14 @@ final class Demo {
             public void run() {
                 driving = false;
                 running = false;
+                // tanıtımın izlerini temizle: renk ayarı, taklit rota, şarkı ve klima durumu
+                Ufuk.setMode(a, oldMode);
+                Ufuk.setDay(a, oldDay);
+                if (a.navCtl != null) a.navCtl.stop();
+                if (a.music != null) a.music.demo(null, null, false);
+                if (a.climate != null) a.climate.last = oldClimate;
+                if (a.ufukHome != null) a.ufukHome.invalidate();
+                if (a.map != null) a.map.invalidate();
             }
         });
     }

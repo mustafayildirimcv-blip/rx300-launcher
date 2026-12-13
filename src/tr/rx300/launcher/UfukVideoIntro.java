@@ -67,6 +67,7 @@ final class UfukVideoIntro extends FrameLayout implements TextureView.SurfaceTex
                 @Override
                 public void onPrepared(MediaPlayer p) {
                     if (done) return;
+                    requestAudio();
                     p.start();
                     long left = Math.max(0, p.getDuration() - FADE_MS);
                     postDelayed(new Runnable() {
@@ -156,7 +157,37 @@ final class UfukVideoIntro extends FrameLayout implements TextureView.SurfaceTex
         if (vp instanceof ViewGroup) ((ViewGroup) vp).removeView(this);
     }
 
+    // açılış sesi çalarken radyo/müzik kısılsın (geçici, kısarak), bitince geri bırakılır
+    private Object focusReq;
+
+    private void requestAudio() {
+        try {
+            if (android.os.Build.VERSION.SDK_INT < 26) return;
+            android.media.AudioManager am = (android.media.AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+            android.media.AudioFocusRequest r = new android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                    .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE).build()).build();
+            if (am != null) am.requestAudioFocus(r);
+            focusReq = r;
+        } catch (Throwable t) {
+            RxLog.w(t);
+        }
+    }
+
+    private void abandonFocus() {
+        try {
+            if (focusReq == null || android.os.Build.VERSION.SDK_INT < 26) return;
+            android.media.AudioManager am = (android.media.AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+            if (am != null) am.abandonAudioFocusRequest((android.media.AudioFocusRequest) focusReq);
+        } catch (Throwable t) {
+            RxLog.w(t);
+        } finally {
+            focusReq = null;
+        }
+    }
+
     private void release() {
+        abandonFocus();
         if (mp != null) {
             try {
                 mp.release();

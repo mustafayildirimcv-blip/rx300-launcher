@@ -51,8 +51,8 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         title = t;
         artist = ar;
         playing = pl;
-        pos = 64000;
-        dur = 245000;
+        pos = t == null ? 0 : 64000;
+        dur = t == null ? 0 : 245000;
         posAt = android.os.SystemClock.elapsedRealtime();
         invalidate();
     }

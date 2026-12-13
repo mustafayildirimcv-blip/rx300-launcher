@@ -310,14 +310,29 @@ final class UfukClimate extends View {
         p.setShader(null);
     }
 
+    private final java.util.HashMap<Long, Shader> flowCache = new java.util.HashMap<>();
+
+    /** Akış çizgisi gölgelendiricisi (renk + yükseklik başına bir kez; 25 kare/sn'de çöp üretmesin). */
+    private Shader flowShader(int col, float y0, float y1, boolean core) {
+        long k = ((long) col << 32) ^ ((long) Float.floatToIntBits(y0) * 31 + Float.floatToIntBits(y1)) * 2 + (core ? 1 : 0);
+        Shader s = flowCache.get(k);
+        if (s == null) {
+            if (flowCache.size() > 64) flowCache.clear();
+            s = core ? new LinearGradient(0, y0, 0, y1, Ufuk.alpha(col, 0xF2), Ufuk.alpha(col, 0x10), Shader.TileMode.CLAMP)
+                    : new LinearGradient(0, y0, 0, y1, Ufuk.alpha(col, 0x70), Ufuk.alpha(col, 0), Shader.TileMode.CLAMP);
+            flowCache.put(k, s);
+        }
+        return s;
+    }
+
     private void flow(Canvas c, int col, float wdt, float phase, float y0, float y1) {
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeWidth(wdt);
         p.setPathEffect(null);
-        p.setShader(new LinearGradient(0, y0, 0, y1, Ufuk.alpha(col, 0x70), Ufuk.alpha(col, 0), Shader.TileMode.CLAMP));
+        p.setShader(flowShader(col, y0, y1, false));
         c.drawPath(path, p);
-        p.setShader(new LinearGradient(0, y0, 0, y1, Ufuk.alpha(col, 0xF2), Ufuk.alpha(col, 0x10), Shader.TileMode.CLAMP));
+        p.setShader(flowShader(col, y0, y1, true));
         p.setPathEffect(new DashPathEffect(new float[]{10, 12}, phase));
         c.drawPath(path, p);
         p.setPathEffect(null);

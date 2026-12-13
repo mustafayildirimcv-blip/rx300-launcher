@@ -11,6 +11,12 @@ final class RouteTest {
     }
 
     static void run() throws Exception {
+        Check.eq("süre: 7 dk", RoutePlan.durShort(7 * 60), "7 dk");
+        Check.eq("süre: 59,7 dk -> 1 sa 0 dk", RoutePlan.durShort(3582), "1 sa 0 dk");
+        Check.eq("süre: 1 sa 60 dk olmaz", RoutePlan.durShort(7190), "2 sa 0 dk");
+        Check.eq("süre: 1 sa 5 dk", RoutePlan.durShort(3900), "1 sa 5 dk");
+        Check.eq("süre: en az 1 dk", RoutePlan.durShort(10), "1 dk");
+
         java.io.File f = new java.io.File(System.getenv("RX_ROUTE") != null ? System.getenv("RX_ROUTE") : "/home/claude/mapwork/route.bin");
         gr = RouteGraph.open(f);
         if (gr == null) { Check.skip("rota: route.bin yok"); return; }
