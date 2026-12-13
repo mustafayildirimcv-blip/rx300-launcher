@@ -169,7 +169,23 @@ public class MainActivity extends Activity {
             RxLog.w(t);
         }
 
-        setContentView(LeftBar.wrap(this, outer, LeftBar.LEXUS));
+        FrameLayout root = new FrameLayout(this);
+        root.addView(LeftBar.wrap(this, outer, LeftBar.LEXUS), new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        BootIntroView bootIntro = new BootIntroView(this);
+        root.addView(bootIntro, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(root);
+
+        // Açılış animasyonu oynarken ağır verileri arka planda ön-yükle
+        OfflineVoice.get(this).preload();
+        Bg.run(new Runnable() {
+            @Override
+            public void run() {
+                try { FuelActivity.ensureData(MainActivity.this); } catch (Throwable ignore) {}
+                try { ParkActivity.ensureData(MainActivity.this); } catch (Throwable ignore) {}
+            }
+        });
         places.handleExtras(getIntent());
         Perf.mark("ana ekran onCreate", tCreate);
     }
@@ -248,13 +264,7 @@ public class MainActivity extends Activity {
             firstFrame = true;
             Perf.mark("ilk ekran görünür", Perf.now());
             Perf.mark("soğuk açılış (süreç başlangıcı → ilk ekran)", PerfMonitor.get(this).processStart);
-            // ekran çizildikten sonra: ses modeli arka planda açılsın, ilk sesli komut beklemesin
-            handler.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    OfflineVoice.get(MainActivity.this).preload();
-                }
-            }, 4000);
+            // ilk kare görünür (ön-yükleme onCreate içinde başlatıldı)
         }
     }
 
