@@ -192,8 +192,8 @@ final class Speech {
                     }
                 }
             }
-            if (!offlineTurkish(voice) && tts.isLanguageAvailable(TURKISH) < TextToSpeech.LANG_AVAILABLE) {
-                failEngine(generation, "çevrimdışı Türkçe TTS sesi yüklü değil");
+            if (tts.isLanguageAvailable(TURKISH) < TextToSpeech.LANG_AVAILABLE) {
+                failEngine(generation, "Türkçe TTS sesi yüklü değil");
                 return;
             }
             if (tts.setOnUtteranceProgressListener(listener) != TextToSpeech.SUCCESS) {
@@ -303,7 +303,7 @@ final class Speech {
                 return;
             }
             player = new MediaPlayer();
-            int usage = app.getSharedPreferences("rx", 0).getBoolean(MEDIA_OUTPUT, false)
+            int usage = app.getSharedPreferences("rx", 0).getBoolean(MEDIA_OUTPUT, true)
                     ? AudioAttributes.USAGE_MEDIA : AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE;
             player.setAudioAttributes(new AudioAttributes.Builder()
                     .setUsage(usage).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
@@ -409,7 +409,7 @@ final class Speech {
     private void requestFocus(AudioManager audio) {
         if (audio == null) return;
         try {
-            int usage = app.getSharedPreferences("rx", 0).getBoolean(MEDIA_OUTPUT, false)
+            int usage = app.getSharedPreferences("rx", 0).getBoolean(MEDIA_OUTPUT, true)
                     ? AudioAttributes.USAGE_MEDIA : AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE;
             if (android.os.Build.VERSION.SDK_INT >= 26) {
                 focusReq = new android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)

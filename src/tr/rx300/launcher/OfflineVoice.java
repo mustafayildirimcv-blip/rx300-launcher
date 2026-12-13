@@ -168,8 +168,14 @@ final class OfflineVoice {
         try {
             recognizer = new org.vosk.Recognizer(model, 16000f, grammar());
             int min = android.media.AudioRecord.getMinBufferSize(16000, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT);
+            int bufSz = Math.max(min, 16000);
             recorder = new android.media.AudioRecord(android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION, 16000,
-                    android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT, Math.max(min, 16000));
+                    android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT, bufSz);
+            if (recorder.getState() != android.media.AudioRecord.STATE_INITIALIZED) {
+                recorder.release();
+                recorder = new android.media.AudioRecord(android.media.MediaRecorder.AudioSource.MIC, 16000,
+                        android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT, bufSz);
+            }
             if (recorder.getState() != android.media.AudioRecord.STATE_INITIALIZED) throw new java.io.IOException("mikrofon başlatılamadı");
             recorder.startRecording();
         } catch (Throwable t) {
@@ -235,7 +241,14 @@ final class OfflineVoice {
     void stop() {
         ++captureGeneration;
         pending = null;
+        Thread w = worker;
         worker = null;
+        if (w != null && w != Thread.currentThread()) {
+            try {
+                w.join(250);
+            } catch (InterruptedException ignored) {
+            }
+        }
     }
 
     /** Modeli bellekten at (harita için yer aç). Bir sonraki dinlemede yeniden yüklenir. */
