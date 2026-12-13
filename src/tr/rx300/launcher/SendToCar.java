@@ -113,6 +113,7 @@ final class SendToCar {
                 SharedPreferences sp = a.getSharedPreferences("rx", Context.MODE_PRIVATE);
                 String token = sp.getString("tg_bot_token", "").trim();
                 if (token.isEmpty()) {
+                    android.util.Log.i("RXTG", "tg_bot_token bos");
                     Thread.sleep(5000);
                     continue;
                 }
@@ -121,7 +122,9 @@ final class SendToCar {
                 HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
                 conn.setConnectTimeout(5000);
                 conn.setReadTimeout(30000);
-                if (conn.getResponseCode() != 200) {
+                int code = conn.getResponseCode();
+                if (code != 200) {
+                    android.util.Log.w("RXTG", "getUpdates http=" + code);
                     conn.disconnect();
                     Thread.sleep(5000);
                     continue;
@@ -157,7 +160,8 @@ final class SendToCar {
                     handleTelegramMessage(token, sp, msg);
                 }
                 sp.edit().putLong("tg_offset", nextOffset).apply();
-            } catch (Throwable ignored) {
+            } catch (Throwable t) {
+                android.util.Log.w("RXTG", "poll err: " + t);
                 try {
                     Thread.sleep(5000);
                 } catch (InterruptedException ie) {
@@ -455,9 +459,11 @@ final class SendToCar {
 
     private void replyTelegram(String token, long chatId, String text) {
         try {
-            String url = "https://api.telegram.org/bot" + token + "/sendMessage?chat_id="
-                    + chatId + "&text=" + URLEncoder.encode(text, "UTF-8");
-            telegramGet(url, 4000);
+            String url = "https://api.telegram.org/bot" + token + "/sendMessage";
+            JSONObject body = new JSONObject()
+                    .put("chat_id", chatId)
+                    .put("text", text);
+            telegramPost(url, body);
         } catch (Throwable ignored) {
         }
     }
@@ -468,8 +474,10 @@ final class SendToCar {
             conn = (HttpURLConnection) new URL(url).openConnection();
             conn.setConnectTimeout(timeoutMs);
             conn.setReadTimeout(timeoutMs);
-            conn.getResponseCode();
-        } catch (Throwable ignored) {
+            int rc = conn.getResponseCode();
+            if (rc != 200) android.util.Log.w("RXTG", "tgGet http=" + rc);
+        } catch (Throwable t) {
+            android.util.Log.w("RXTG", "tgGet err: " + t);
         } finally {
             if (conn != null) conn.disconnect();
         }
@@ -488,8 +496,10 @@ final class SendToCar {
             try (OutputStream os = conn.getOutputStream()) {
                 os.write(bytes);
             }
-            conn.getResponseCode();
-        } catch (Throwable ignored) {
+            int rc = conn.getResponseCode();
+            if (rc != 200) android.util.Log.w("RXTG", "tgPost http=" + rc);
+        } catch (Throwable t) {
+            android.util.Log.w("RXTG", "tgPost err: " + t);
         } finally {
             if (conn != null) conn.disconnect();
         }
