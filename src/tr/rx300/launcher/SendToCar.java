@@ -43,6 +43,7 @@ final class SendToCar {
     private NsdManager nsd;
     private NsdManager.RegistrationListener nsdL;
     private java.lang.ref.SoftReference<AddressIndex> ixCache;
+    private volatile java.util.List<RadioApi.Station> tgStations = java.util.Collections.emptyList();
 
     SendToCar(MainActivity a) {
         this.a = a;
@@ -276,7 +277,11 @@ final class SendToCar {
         }
         if (lower.startsWith("/radyo")) {
             String arg = text.length() > 6 ? text.substring(6).trim() : "";
-            if (arg.isEmpty() || "dur".equalsIgnoreCase(arg) || "kapat".equalsIgnoreCase(arg)) {
+            if (arg.isEmpty()) {
+                sendRadioMenuTelegram(token, chatId);
+                return;
+            }
+            if ("dur".equalsIgnoreCase(arg) || "kapat".equalsIgnoreCase(arg)) {
                 ui.post(new Runnable() {
                     @Override public void run() { RadioService.stop(a); }
                 });
@@ -291,7 +296,7 @@ final class SendToCar {
                 ui.post(new Runnable() {
                     @Override public void run() { RadioService.play(a, pick.name, pick.sub, pick.url); }
                 });
-                replyTelegram(token, chatId, "Radyo çalıyor: " + pick.name);
+                replyTelegram(token, chatId, "📻 Radyo çalıyor: " + pick.name);
             }
             return;
         }
@@ -348,7 +353,36 @@ final class SendToCar {
         else if ("cmd:fan4".equals(data)) feedback = setFan(4);
         else if ("cmd:radio_kral".equals(data)) feedback = playRadioQuery("kral pop");
         else if ("cmd:radio_bayern".equals(data)) feedback = playRadioQuery("bayern 3");
-        else if ("cmd:radio_stop".equals(data)) {
+        else if ("cmd:radio_menu".equals(data)) {
+            sendRadioMenuTelegram(token, chatId);
+            feedback = "Radyo menüsü";
+        } else if ("cmd:menu".equals(data)) {
+            sendMenuTelegram(token, chatId, allowedChat == chatId);
+            feedback = "Ana menü";
+        } else if (data.startsWith("rc:")) {
+            sendRadioListTelegram(token, chatId, data.substring(3), "");
+            feedback = "Kanallar yüklendi";
+        } else if (data.startsWith("rt:")) {
+            sendRadioListTelegram(token, chatId, "", data.substring(3));
+            feedback = "Kanallar yüklendi";
+        } else if (data.startsWith("rp:")) {
+            try {
+                int idx = Integer.parseInt(data.substring(3));
+                java.util.List<RadioApi.Station> list = tgStations;
+                if (idx >= 0 && idx < list.size()) {
+                    final RadioApi.Station pick = list.get(idx);
+                    ui.post(new Runnable() {
+                        @Override public void run() { RadioService.play(a, pick.name, pick.sub, pick.url); }
+                    });
+                    feedback = "Çalıyor: " + pick.name;
+                    replyTelegram(token, chatId, "📻 Çalıyor: " + pick.name);
+                } else {
+                    feedback = "Liste güncellendi, tekrar seçin";
+                }
+            } catch (NumberFormatException ignored) {
+                feedback = "Geçersiz seçim";
+            }
+        } else if ("cmd:radio_stop".equals(data)) {
             ui.post(new Runnable() { @Override public void run() { RadioService.stop(a); } });
             feedback = "Radyo durduruldu";
         } else if ("cmd:loc".equals(data)) {
@@ -411,7 +445,7 @@ final class SendToCar {
                     {"💨 Fan 2", "cmd:fan2"}, {"💨 Fan 3", "cmd:fan3"}, {"💨 Fan 4", "cmd:fan4"}
             }));
             rows.put(btnRow(new String[][]{
-                    {"📻 Kral Pop", "cmd:radio_kral"}, {"📻 Bayern 3", "cmd:radio_bayern"}, {"⏹ Radyo Dur", "cmd:radio_stop"}
+                    {"📻 Radyo Seç", "cmd:radio_menu"}, {"📻 Kral Pop", "cmd:radio_kral"}, {"⏹ Radyo Dur", "cmd:radio_stop"}
             }));
             rows.put(btnRow(new String[][]{
                     {"📍 Araç Konumu", "cmd:loc"}, {"📊 Araç Durumu", "cmd:status"}
@@ -429,6 +463,68 @@ final class SendToCar {
             telegramPost(url, body);
         } catch (Throwable ignored) {
         }
+    }
+
+    private void sendRadioMenuTelegram(String token, long chatId) {
+        try {
+            JSONArray rows = new JSONArray();
+            rows.put(btnRow(new String[][]{
+                    {"🇹🇷 Türkiye", "rc:TR"}, {"🇩🇪 Almanya", "rc:DE"}, {"🇺🇦 Ukrayna", "rc:UA"}
+            }));
+            rows.put(btnRow(new String[][]{
+                    {"🎸 Rock", "rt:rock"}, {"🛣 Chill / Road", "rt:chill"}, {"🎵 Pop", "rt:pop"}
+            }));
+            rows.put(btnRow(new String[][]{
+                    {"🎷 Jazz", "rt:jazz"}, {"📰 Haber", "rt:news"}, {"⬅️ Ana Menü", "cmd:menu"}
+            }));
+            JSONObject body = new JSONObject()
+                    .put("chat_id", chatId)
+                    .put("text", "📻 Online Radyo Seçimi\nÜlke veya kategori seçin ya da `/radyo kanal adı` yazın:")
+                    .put("reply_markup", new JSONObject().put("inline_keyboard", rows));
+            telegramPost("https://api.telegram.org/bot" + token + "/sendMessage", body);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void sendRadioListTelegram(String token, long chatId, String countryCode, String tag) {
+        try {
+            java.util.List<RadioApi.Station> res = RadioApi.search("", countryCode, tag);
+            if (res.isEmpty()) {
+                replyTelegram(token, chatId, "Bu seçimde istasyon bulunamadı.");
+                return;
+            }
+            int limit = Math.min(8, res.size());
+            tgStations = new java.util.ArrayList<>(res.subList(0, limit));
+            JSONArray rows = new JSONArray();
+            for (int i = 0; i < limit; i += 2) {
+                if (i + 1 < limit) {
+                    rows.put(btnRow(new String[][]{
+                            {shortName(tgStations.get(i).name), "rp:" + i},
+                            {shortName(tgStations.get(i + 1).name), "rp:" + (i + 1)}
+                    }));
+                } else {
+                    rows.put(btnRow(new String[][]{
+                            {shortName(tgStations.get(i).name), "rp:" + i}
+                    }));
+                }
+            }
+            rows.put(btnRow(new String[][]{
+                    {"⬅️ Radyo Menüsü", "cmd:radio_menu"}, {"⏹ Durdur", "cmd:radio_stop"}
+            }));
+            String label = !countryCode.isEmpty() ? countryCode : tag.toUpperCase(Locale.US);
+            JSONObject body = new JSONObject()
+                    .put("chat_id", chatId)
+                    .put("text", "📻 " + label + " Kanalları (dokunup çal):")
+                    .put("reply_markup", new JSONObject().put("inline_keyboard", rows));
+            telegramPost("https://api.telegram.org/bot" + token + "/sendMessage", body);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static String shortName(String s) {
+        if (s == null) return "Radyo";
+        s = s.trim();
+        return s.length() > 20 ? s.substring(0, 19) + "…" : s;
     }
 
     private static JSONArray btnRow(String[][] pairs) throws Exception {
