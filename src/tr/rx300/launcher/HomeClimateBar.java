@@ -83,8 +83,8 @@ final class HomeClimateBar extends View {
         }
         text(c, run ? "KAPAT" : "AÇ", pw.centerX(), pw.centerY(), 15, true, 0xFFFFFFFF, Paint.Align.CENTER);
         x = pw.right + 10 * d;
-        // KLİMA: buzdan sıcağa geçen zemin + dönen fan
-        hit[B_PAGE].set(x, y0, x + 150 * d, y1);
+        // KLİMA: buzdan sıcağa geçen zemin + dönen fan ikonu (yazısız)
+        hit[B_PAGE].set(x, y0, x + 72 * d, y1);
         RectF kl = hit[B_PAGE];
         boolean kp = down == B_PAGE;
         if (klShader == null || klPressed != kp || klL != kl.left || klT != kl.top || klR != kl.right || klB != kl.bottom) {
@@ -101,9 +101,7 @@ final class HomeClimateBar extends View {
         p.setColor(0x40FFFFFF);
         c.drawRoundRect(kl, 16 * d, 16 * d, p);
         p.setStyle(Paint.Style.FILL);
-        float fx = kl.left + ch * 0.55f, fy = kl.centerY();
-        fan(c, fx, fy, ch * 0.30f);
-        text(c, "KLİMA", fx + ch * 0.45f, fy, 16, true, 0xFFFFFFFF, Paint.Align.LEFT);
+        fan(c, kl.centerX(), kl.centerY(), ch * 0.34f);
         x = kl.right + 22 * d;
         // sürücü sıcaklığı
         float right = br.right - 12 * d;
