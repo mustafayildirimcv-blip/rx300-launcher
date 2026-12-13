@@ -246,9 +246,9 @@ final class MapView extends View {
         if (l == null || holdTunnelPosition(l)) return;
         boolean first = loc == null;
         loc = l;
-        if (l.hasBearing() && l.hasSpeed() && l.getSpeed() > 1.5f) {
+        if (l.hasBearing() && l.hasSpeed() && l.getSpeed() > 0.8f) {
             heading = l.getBearing();
-        } else if (l.hasSpeed() && l.getSpeed() > 1.5f) {
+        } else if (l.hasSpeed() && l.getSpeed() > 0.8f) {
             double dh = Drive.get(getContext()).heading;
             if (dh >= 0) heading = (float) dh;
         }
@@ -269,6 +269,7 @@ final class MapView extends View {
                 cx = MapData.mx(l.getLongitude());
                 cy = MapData.my(l.getLatitude());
                 zoom = tz;
+                rot = rot0 = rot1;
                 invalidate();
             } else {
                 double nx = MapData.mx(meLon()), ny = MapData.my(meLat());
@@ -294,6 +295,14 @@ final class MapView extends View {
             }
             follow = true;
             manualZoomUntil = 0;
+            if (p.lat.length >= 2 && (loc == null || !loc.hasSpeed() || loc.getSpeed() <= 0.8f)) {
+                int k = 1;
+                while (k + 1 < p.lat.length && AudioTour.distanceM(p.lat[0], p.lon[0], p.lat[k], p.lon[k]) < 25.0) k++;
+                heading = (float) AudioTour.bearingDeg(p.lat[0], p.lon[0], p.lat[k], p.lon[k]);
+                rot = rot0 = rot1 = heading;
+            } else if (headingUp()) {
+                rot1 = heading;
+            }
             setDest(p.destLat, p.destLon, p.destName);
         } else {
             rot = rot0 = rot1 = 0;
