@@ -67,6 +67,7 @@ public class TripActivity extends Activity implements Drive.Listener {
         back.setTextColor(GOLDc);
         back.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
         back.setTypeface(MainActivity.light());
+        if (ufukOn) Ufuk.styleBack(back, "Yol Bilgisayarı");
         back.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {

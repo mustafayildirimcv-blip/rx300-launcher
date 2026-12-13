@@ -107,6 +107,17 @@ final class UfukArt {
 
     /** "‹  Başlık" (sol üst, dokununca geri). */
     void back(Canvas c, String title, float u) {
-        text(c, "‹  " + title, 48 * u, 52 * u, 22 * u, light, pal.dim, Paint.Align.LEFT);
+        float cx = 70 * u, cy = 48 * u, r = 27 * u;
+        p.setShader(null);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(Ufuk.alpha(pal.acc, 0x1C));
+        c.drawCircle(cx, cy, r, p);
+        stroke(Ufuk.alpha(pal.acc, 0xDD), 1.6f * u);
+        c.drawCircle(cx, cy, r, p);
+        stroke(pal.txt, 3.2f * u);
+        c.drawLine(cx + 4 * u, cy - 11 * u, cx - 7 * u, cy, p);
+        c.drawLine(cx - 7 * u, cy, cx + 4 * u, cy + 11 * u, p);
+        p.setStyle(Paint.Style.FILL);
+        text(c, title, 112 * u, 57 * u, 26 * u, med, pal.txt, Paint.Align.LEFT);
     }
 }

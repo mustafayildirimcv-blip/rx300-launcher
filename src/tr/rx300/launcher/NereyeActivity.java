@@ -123,6 +123,13 @@ public class NereyeActivity extends Activity {
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         TextView back = button("‹", 44);
+        if (Ufuk.enabled(this)) {
+            Ufuk.styleBack(back, "");
+            back.setText("‹");
+            back.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34);
+            back.setGravity(android.view.Gravity.CENTER);
+            back.setPadding(0, 0, 0, dp(4));
+        }
         back.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {

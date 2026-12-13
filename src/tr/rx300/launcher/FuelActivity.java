@@ -89,7 +89,17 @@ public class FuelActivity extends Activity implements Drive.Listener {
         title.setTextColor(TXT);
         title.setTextSize(30);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        top.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        if (ufukOn) {
+            Ufuk.styleBack(title, "Benzin");
+            title.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    finish();
+                }
+            });
+            top.addView(title, new LinearLayout.LayoutParams(-2, -2));
+            top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+        } else top.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         TextView refreshBtn = new TextView(this);
         refreshBtn.setText("Fiyat Yenile");
         refreshBtn.setTextColor(ACCC);

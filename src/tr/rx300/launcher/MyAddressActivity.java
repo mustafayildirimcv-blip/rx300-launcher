@@ -129,17 +129,14 @@ public class MyAddressActivity extends Activity {
         root.setPadding(dp(40), dp(22), dp(40), dp(18));
 
         TextView back = new TextView(this);
-        back.setText("‹  Adreslerim");
-        back.setTextColor(pl.dim);
-        back.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-        back.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        Ufuk.styleBack(back, "Adreslerim");
         back.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 finish();
             }
         });
-        root.addView(back);
+        root.addView(back, new LinearLayout.LayoutParams(-2, -2));
 
         TextView big = new TextView(this);
         big.setText("Ev ve İş");

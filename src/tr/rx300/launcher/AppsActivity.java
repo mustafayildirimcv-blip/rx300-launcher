@@ -94,13 +94,18 @@ public class AppsActivity extends Activity {
         title.setTypeface(MainActivity.light());
         title.setLetterSpacing(0.08f);
         title.setPadding(dp(4), dp(4), 0, dp(14));
+        if (ufukOn) Ufuk.styleBack(title, "Uygulamalar");
         title.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 finish();
             }
         });
-        root.addView(title);
+        if (ufukOn) {
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
+            tl.bottomMargin = dp(14);
+            root.addView(title, tl);
+        } else root.addView(title);
 
         GridView grid = new GridView(this);
         grid.setNumColumns(4);

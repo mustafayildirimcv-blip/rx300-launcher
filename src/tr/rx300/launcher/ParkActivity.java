@@ -106,6 +106,7 @@ public class ParkActivity extends Activity {
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         TextView back = chip("‹  Geri", false);
+        if (ufukOn) Ufuk.styleBack(back, "Geri");
         back.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {

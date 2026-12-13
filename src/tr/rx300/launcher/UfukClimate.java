@@ -114,8 +114,17 @@ final class UfukClimate extends View {
         drawSide(c, false);
         drawModes(c);
         drawBottom(c);
-        text(c, "‹  Klima", 48, 52, 22, light, pal.dim, Paint.Align.LEFT);
-        hit(B_BACK, 20, 10, 220, 80);
+        // geri: halka + ok + kalın başlık
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(Ufuk.alpha(pal.acc, down == B_BACK ? 0x40 : 0x1C));
+        c.drawCircle(70, 48, 27, p);
+        stroke(Ufuk.alpha(pal.acc, 0xDD), 1.6f);
+        c.drawCircle(70, 48, 27, p);
+        stroke(pal.txt, 3.2f);
+        c.drawLine(74, 37, 63, 48, p);
+        c.drawLine(63, 48, 74, 59, p);
+        text(c, "Klima", 112, 57, 26, med, pal.txt, Paint.Align.LEFT);
+        hit(B_BACK, 20, 0, 260, 96);
         c.restore();
         if (on()) postInvalidateDelayed(40);
     }

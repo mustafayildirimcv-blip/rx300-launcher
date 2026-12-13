@@ -118,6 +118,24 @@ final class Ufuk {
         setMode(c, (mode(c) + 1) % 3);
     }
 
+    /** Geri düğmesi (TextView): kalın, belirgin, ince halka çerçeveli "‹  Başlık". */
+    static void styleBack(android.widget.TextView t, String title) {
+        Pal pl = pal(t.getContext());
+        float d = t.getResources().getDisplayMetrics().density;
+        t.setText("‹   " + title);
+        t.setTextColor(pl.txt);
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 23);
+        t.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        t.setLetterSpacing(0.02f);
+        t.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        t.setPadding(Math.round(18 * d), Math.round(9 * d), Math.round(24 * d), Math.round(9 * d));
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(alpha(pl.acc, 0x16));
+        g.setCornerRadius(28 * d);
+        g.setStroke(Math.max(1, Math.round(1.5f * d)), alpha(pl.acc, 0xCC));
+        t.setBackground(g);
+    }
+
     static int alpha(int c, int a) {
         return (c & 0x00FFFFFF) | (Math.max(0, Math.min(255, a)) << 24);
     }
