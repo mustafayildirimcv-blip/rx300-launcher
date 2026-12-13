@@ -68,7 +68,7 @@ public final class BootIntroView extends View {
 
         BitmapFactory.Options opts = new BitmapFactory.Options();
         opts.inPreferredConfig = Bitmap.Config.RGB_565;
-        bmp = BitmapFactory.decodeResource(context.getResources(), R.drawable.rx300_intro, opts);
+        bmp = BitmapFactory.decodeResource(context.getResources(), context.getResources().getIdentifier("rx300_intro", "drawable", context.getPackageName()), opts);
 
         bgPaint.setColor(0xFF000000);
 

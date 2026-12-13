@@ -45,6 +45,26 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
     private MediaSessionManager msm;
     private MediaController ctl;
     private String title, artist;
+
+    // Ufuk ana ekranı için okuma
+    String uTitle() {
+        return title;
+    }
+
+    String uArtist() {
+        return artist;
+    }
+
+    boolean uPlaying() {
+        return playing;
+    }
+
+    /** Şarkının ilerlemesi 0..1 (bilinmiyorsa -1). */
+    float uProgress() {
+        if (dur <= 0) return -1;
+        long now = playing ? pos + (android.os.SystemClock.elapsedRealtime() - posAt) : pos;
+        return Math.max(0f, Math.min(1f, now / (float) dur));
+    }
     private Bitmap art;
     private boolean playing;
     private long pos, dur, posAt;

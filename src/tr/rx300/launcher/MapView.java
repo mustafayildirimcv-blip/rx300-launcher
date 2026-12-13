@@ -256,7 +256,7 @@ final class MapView extends View {
         if (now - sunCheck > 60000) {
             sunCheck = now;
             MapRender.Style s = nightMode ? MapRender.NIGHT : MapRender.DAY;
-            if (s != style) {
+            if (!ufuk && s != style) {
                 style = s;
                 tiles.evictAll();
             }
@@ -350,6 +350,7 @@ final class MapView extends View {
     }
 
     void setNightMode(boolean night) {
+        if (ufuk) return;
         if (nightMode == night && style == (night ? MapRender.NIGHT : MapRender.DAY)) return;
         nightMode = night;
         style = night ? MapRender.NIGHT : MapRender.DAY;
@@ -407,6 +408,107 @@ final class MapView extends View {
 
     private float cxs() {
         return (getWidth() - coverR) / 2f;
+    }
+
+    // ---------------------------------------------------------------- Ufuk: perspektifli zemin
+    private boolean ufuk;
+    private int ufukHz;
+    private int ufukVer = -1;
+    private Ufuk.Pal upal;
+    private final android.graphics.Matrix persp = new android.graphics.Matrix();
+    private final float[] qsrc = new float[8], qdst = new float[8];
+    private float qa, qb, qTop, qBot, qTopH, qBotH, qcos = 1, qsin;
+    private android.graphics.LinearGradient fogShader;
+    private int fogKey;
+    private final Paint fogP = new Paint();
+
+    /** Ufuk tasarımı: harita ufkun (hzPx) altına yatırılır; renkler paletten. */
+    void setUfuk(boolean on, int hzPx) {
+        ufuk = on;
+        ufukHz = hzPx;
+        ufukVer = -1;
+        if (on) follow = true;
+        invalidate();
+    }
+
+    boolean isUfuk() {
+        return ufuk;
+    }
+
+    void zoomStep(float dz) {
+        zoomAt(dz, cxs(), anchorY());
+        manualZoomUntil = System.currentTimeMillis() + 20000;
+    }
+
+    void recenter() {
+        follow = true;
+        manualZoomUntil = 0;
+        if (loc != null) animateTo(MapData.mx(loc.getLongitude()), MapData.my(loc.getLatitude()),
+                MapData.autoZoom(loc.hasSpeed() ? loc.getSpeed() * 3.6f : 0, junctionDist()));
+        invalidate();
+    }
+
+    private void ufukPrepare(int w, int h) {
+        Ufuk.Pal pl = Ufuk.pal(getContext());
+        if (pl != upal || ufukVer != Ufuk.version) {
+            boolean changed = pl != upal;
+            upal = pl;
+            ufukVer = Ufuk.version;
+            if (changed || style == MapRender.DAY || style == MapRender.NIGHT) {
+                style = Ufuk.mapStyle(pl);
+                tiles.evictAll();
+            }
+        }
+        cover = 0;
+        coverR = 0;
+        qa = cxs();
+        qb = anchorY();
+        qTop = qb - 0.55f * w;
+        qBot = qb + 0.12f * w;
+        qTopH = 0.86f * w;
+        qBotH = 0.26f * w;
+        qsrc[0] = qa - qTopH; qsrc[1] = qTop;
+        qsrc[2] = qa + qTopH; qsrc[3] = qTop;
+        qsrc[4] = qa + qBotH; qsrc[5] = qBot;
+        qsrc[6] = qa - qBotH; qsrc[7] = qBot;
+        qdst[0] = 0; qdst[1] = ufukHz;
+        qdst[2] = w; qdst[3] = ufukHz;
+        qdst[4] = w; qdst[5] = h;
+        qdst[6] = 0; qdst[7] = h;
+        persp.setPolyToPoly(qsrc, 0, qdst, 0, 4);
+    }
+
+    /** Döndürülmüş haritada yamuğu kapsayan yarıçap. */
+    private float ufukReach() {
+        return (float) Math.max(Math.hypot(qTopH, qb - qTop), Math.hypot(qBotH, qBot - qb));
+    }
+
+    /** Karonun merkezi (döndürme sonrası) yamuğun içinde mi (karo yarıçapı kadar pay ile). */
+    private boolean inQ(float x, float y, float x2, float y2) {
+        float mx = (x + x2) / 2 - qa, my = (y + y2) / 2 - qb;
+        float fx = qa + mx * qcos - my * qsin, fy = qb + mx * qsin + my * qcos;
+        float r = (x2 - x) * 0.75f;
+        if (fy < qTop - r || fy > qBot + r) return false;
+        float t = Math.max(0, Math.min(1, (fy - qTop) / (qBot - qTop)));
+        float half = qTopH + (qBotH - qTopH) * t;
+        return Math.abs(fx - qa) <= half + r;
+    }
+
+    /** Ufka doğru sis: zemin rengi uzakta haritayı örter. */
+    private void ufukFog(Canvas c, int w, int h) {
+        int g = style.land;
+        int key = g ^ (ufukHz * 31) ^ (h * 7);
+        if (fogShader == null || fogKey != key) {
+            fogKey = key;
+            float end = ufukHz + (h - ufukHz) * 0.42f;
+            fogShader = new android.graphics.LinearGradient(0, ufukHz, 0, end, new int[]{g, Ufuk.alpha(g, 0xB0), Ufuk.alpha(g, 0)},
+                    new float[]{0f, 0.35f, 1f}, android.graphics.Shader.TileMode.CLAMP);
+        }
+        fogP.setShader(fogShader);
+        c.drawRect(0, ufukHz, w, ufukHz + (h - ufukHz) * 0.42f + 1, fogP);
+        fogP.setShader(null);
+        fogP.setColor(g);
+        c.drawRect(0, 0, w, ufukHz, fogP);
     }
 
     private float anchorY() {
@@ -503,6 +605,7 @@ final class MapView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
+        if (ufuk) return false;              // ufukta dokunmaları UfukHome karşılar
         sgd.onTouchEvent(e);
         if (!sgd.isInProgress()) gd.onTouchEvent(e);
         return true;
@@ -535,6 +638,7 @@ final class MapView extends View {
         if (!animating) rot = rot1 = headingUp() ? rot1 : 0;
         cover = ls.coverBottom(this);
         coverR = Math.max(0, Math.min(w / 2, ls.coverRight(this)));
+        if (ufuk) ufukPrepare(w, h);
         c.save();
         c.drawColor(style.land);
         if (data == null) {
@@ -553,15 +657,29 @@ final class MapView extends View {
         int ty0 = (int) Math.floor(top / tsD), ty1 = (int) Math.floor((top + h) / tsD);
         float ay = anchorY();
         c.save();
-        if (rot != 0) {
-            c.rotate(-rot, cxs(), ay);
-            float D = (float) Math.hypot(Math.max(cxs(), w - cxs()), Math.max(ay, h - ay));
+        if (ufuk) {
+            c.concat(persp);
+            float D = ufukReach();
             tx0 = (int) Math.floor((left + cxs() - D) / tsD);
             tx1 = (int) Math.floor((left + cxs() + D) / tsD);
             ty0 = (int) Math.floor((top + ay - D) / tsD);
             ty1 = (int) Math.floor((top + ay + D) / tsD);
         }
+        if (rot != 0) {
+            c.rotate(-rot, cxs(), ay);
+            float D = ufuk ? ufukReach() : (float) Math.hypot(Math.max(cxs(), w - cxs()), Math.max(ay, h - ay));
+            tx0 = (int) Math.floor((left + cxs() - D) / tsD);
+            tx1 = (int) Math.floor((left + cxs() + D) / tsD);
+            ty0 = (int) Math.floor((top + ay - D) / tsD);
+            ty1 = (int) Math.floor((top + ay + D) / tsD);
+        }
+        if (ufuk) {
+            double rr = Math.toRadians(-rot);
+            qcos = (float) Math.cos(rr);
+            qsin = (float) Math.sin(rr);
+        }
         int visibleTiles = Math.max(1, (tx1 - tx0 + 1) * (ty1 - ty0 + 1));
+        if (ufuk) visibleTiles = Math.min(visibleTiles, 80);
         int targetCap = Math.max(128, visibleTiles * 2);
         if (tiles.maxSize() < targetCap) tiles.resize(targetCap);
         HashSet<Long> now = null;                          // yalnız eksik karo varsa kurulur (her karede değil)
@@ -571,6 +689,7 @@ final class MapView extends View {
                 if (tx < 0 || ty < 0 || tx >= n || ty >= n) continue;
                 float x = (float) (tx * tsD - left), y = (float) (ty * tsD - top);
                 float x2 = (float) ((tx + 1) * tsD - left), y2 = (float) ((ty + 1) * tsD - top);
+                if (ufuk && !inQ(x, y, x2, y2)) continue;   // perspektifte görünmeyen karo
                 dst.set(x, y, x2, y2);
                 long k = MapData.key(z, tx, ty);
                 Bitmap b = tiles.get(k);
@@ -608,6 +727,11 @@ final class MapView extends View {
         else drawDestOnly(c);
         drawMe(c);
         c.restore();                         // döndürme sonu
+        if (ufuk) {
+            ufukFog(c, w, h);
+            c.restore();
+            return;                          // yazılar ve düğmeler UfukHome'da
+        }
         c.save();
         c.scale(d, d);                       // düğmeler, kartlar ve baloncuk tasarım birimiyle çizilir
         float vw = (w - coverR) / d;        // sağdaki yüzen sütunun açık bıraktığı genişlik
@@ -645,7 +769,7 @@ final class MapView extends View {
                 boolean need = wanted.contains(k);
                 Bitmap b0 = null;
                 if (need) {
-                    TileDisk dk = disk;
+                    TileDisk dk = (s == MapRender.DAY || s == MapRender.NIGHT) ? disk : null;   // ufuk paletleri diske yazılmaz
                     boolean night = s == MapRender.NIGHT;
                     if (dk != null) b0 = dk.read(night, z, tx, ty, null);
                     if (b0 == null) {
@@ -802,6 +926,19 @@ final class MapView extends View {
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeJoin(Paint.Join.ROUND);
+        if (ufuk && upal != null) {
+            p.setColor(Ufuk.alpha(upal.route, 0x50));
+            p.setStrokeWidth(26 * d);
+            c.drawPath(routePath, p);
+            p.setColor(upal.route);
+            p.setStrokeWidth(10 * d);
+            c.drawPath(routePath, p);
+            p.setColor(upal.routeHi);
+            p.setStrokeWidth(3.5f * d);
+            c.drawPath(routePath, p);
+            p.setStyle(Paint.Style.FILL);
+            return;
+        }
         p.setColor(extreme ? 0xFF0E7490 : 0xFF1546B8);
         p.setStrokeWidth(12 * d);
         c.drawPath(routePath, p);
@@ -1006,6 +1143,19 @@ final class MapView extends View {
     private static final float[][] M_TURN = {{0, .45f}, {0, -.05f}, {.36f, -.05f}};
 
     /** Manevra simgesi (beyaz), merkez (x,y), boyut sz. */
+    private int manOverride;
+
+    /** Manevra simgesini başka bir görünüm (UfukHome) için verilen renkle çizer. */
+    void drawManeuver(Canvas c, RoutePlan.Man m, float x, float y, float sz, int color) {
+        manOverride = color;
+        try {
+            drawManIcon(c, m, x, y, sz);
+        } finally {
+            manOverride = 0;
+            p.setStyle(Paint.Style.FILL);
+        }
+    }
+
     private void drawManIcon(Canvas c, RoutePlan.Man m, float x, float y, float sz) {
         float k = m.right ? 1 : -1;
         float[][] pts;
@@ -1031,7 +1181,7 @@ final class MapView extends View {
             default:
                 pts = M_TURN;
         }
-        p.setColor(extreme ? 0xFF22D3EE : Theme.AMBER);
+        p.setColor(manOverride != 0 ? manOverride : (extreme ? 0xFF22D3EE : Theme.AMBER));
         if (m.type == RoutePlan.ARRIVE) {
             c.drawCircle(x, y - sz * .14f, sz * .2f, p);
             Path t = tmpPath;
@@ -1097,6 +1247,7 @@ final class MapView extends View {
         c.translate(x, y);
         c.rotate(heading);
         c.scale(d, d);
+        if (ufuk) c.scale(1.7f, 1.7f);
         arrow.rewind();
         arrow.moveTo(0, -17);
         arrow.lineTo(12, 13);
@@ -1108,7 +1259,7 @@ final class MapView extends View {
         c.translate(0, 2);
         c.drawPath(arrow, p);
         c.translate(0, -2);
-        p.setColor(0xFF2F7CF6);
+        p.setColor(ufuk && upal != null ? upal.txt : 0xFF2F7CF6);
         c.drawPath(arrow, p);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(2.5f);

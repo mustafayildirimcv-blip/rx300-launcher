@@ -133,6 +133,7 @@ public class MainActivity extends Activity {
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         addBatteryAlert(outer);
         applyDriveMode();
+        if (Ufuk.enabled(this)) setupUfuk(outer);
 
         handler.postDelayed(ov.autoPlay, 10000);   // araç açılınca müzik kaldığı yerden çalar
         hvac.start();
@@ -170,7 +171,7 @@ public class MainActivity extends Activity {
         }
 
         FrameLayout root = new FrameLayout(this);
-        root.addView(LeftBar.wrap(this, outer, LeftBar.LEXUS), new FrameLayout.LayoutParams(
+        root.addView(ufukHome != null ? outer : LeftBar.wrap(this, outer, LeftBar.LEXUS), new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         BootIntroView bootIntro = new BootIntroView(this);
         root.addView(bootIntro, new FrameLayout.LayoutParams(
@@ -457,8 +458,37 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        // Ana ekranda geri tuşu sadece tam ekran haritadan çıkar.
+        // Ana ekranda geri tuşu sadece tam ekran haritadan (ufukta: menü / palet sayfasından) çıkar.
+        if (ufukHome != null && ufukHome.back()) return;
         if (fullMap) setFullMap(false);
+    }
+
+    UfukHome ufukHome;
+
+    /**
+     * Ufuk tasarımı: eski yüzen kartlar, düğmeler ve klima dock'u kaldırılır; yerine haritanın üstünde
+     * tek bir UfukHome görünümü gelir. Harita perspektifli zemin olur (UfukHome boyutlanınca ufuk yüksekliğini verir).
+     */
+    private void setupUfuk(FrameLayout outer) {
+        View[] classic = {rightCol, mapModeButton, themeButton, tourButton, modeButton, gpsBadge, ov.panelBox, extremeHud};
+        for (View v : classic) {
+            if (v != null && v.getParent() == outer) outer.removeView(v);
+        }
+        if (ov.srchBar != null && ov.srchBar.getParent() instanceof android.view.ViewGroup)
+            ((android.view.ViewGroup) ov.srchBar.getParent()).removeView(ov.srchBar);
+        rightCol = null;
+        extremeMode = false;
+        if (map != null) map.setExtreme(false);
+        ufukHome = new UfukHome(this);
+        outer.addView(ufukHome, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        if (batteryAlert != null) batteryAlert.bringToFront();
+        outer.setBackgroundColor(Ufuk.pal(this).ground);
+        try {
+            getWindow().setStatusBarColor(Ufuk.pal(this).skyTop);
+            getWindow().setNavigationBarColor(Ufuk.pal(this).ground);
+        } catch (Throwable t) {
+            RxLog.w(t);
+        }
     }
 
     private View rightCol;

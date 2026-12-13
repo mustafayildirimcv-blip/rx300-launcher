@@ -1,0 +1,770 @@
+package tr.rx300.launcher;
+
+import android.content.Intent;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RadialGradient;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.Typeface;
+import android.view.MotionEvent;
+import android.view.View;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
+/**
+ * Ufuk tasarımında ana ekranın bütün yazı ve düğmeleri (haritanın üstünde tek görünüm).
+ * Üst: gökyüzü (saat ya da dönüş talimatı, hız, varış), ortada ufuk çizgisi, alt: klima şeridi.
+ * Kutu yok: dokunulacak yerler ince çizgi / halka / altı çizili yazı.
+ * Koordinatlar 1280×720 tasarımına göre, u = genişlik / 1280 ile ölçeklenir.
+ */
+final class UfukHome extends View {
+    static final float HZ = 250;          // ufuk çizgisinin tasarım yüksekliği
+
+    private final MainActivity a;
+    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path path = new Path();
+    private final RectF r = new RectF();
+    private float u = 1;
+    private Ufuk.Pal pal;
+    private Shader skyShader, glowShader, fadeShader;
+    private int shaderKey;
+    private final Typeface thin = Typeface.create("sans-serif-thin", Typeface.NORMAL);
+    private final Typeface light = Typeface.create("sans-serif-light", Typeface.NORMAL);
+    private final Typeface reg = Typeface.create("sans-serif", Typeface.NORMAL);
+    private final Typeface med = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    private final SimpleDateFormat clock = new SimpleDateFormat("HH:mm", Locale.GERMANY);
+    private final SimpleDateFormat date = new SimpleDateFormat("EEEE d MMMM", new Locale("tr", "TR"));
+    private final SimpleDateFormat eta = new SimpleDateFormat("HH:mm", Locale.GERMANY);
+    private final Date now = new Date();
+
+    static final int PAGE_HOME = 0, PAGE_MENU = 1, PAGE_PALETTE = 2;
+    private int page = PAGE_HOME;
+
+    // dokunma bölgeleri (tasarım biriminde)
+    private static final int H_NEREYE = 1, H_EV = 2, H_IS = 3, H_MUSIC = 4, H_MODE = 5, H_RADAR = 6, H_SPEED = 7,
+            H_STOP = 8, H_PLUS = 9, H_MINUS = 10, H_LOC = 11, H_POWER = 12, H_TL = 13, H_TR = 14, H_FAN = 15,
+            H_AUTO = 16, H_AC = 17, H_MENU = 18, H_MIC = 19, H_CLOSE = 20;
+    private static final int H_ITEM = 100, H_PMODE = 200, H_PDAY = 300, H_PNIGHT = 400;
+    private final int[] hitId = new int[64];
+    private final RectF[] hitR = new RectF[64];
+    private int hits;
+    private int downId = -1;
+    private long downAt;
+
+    UfukHome(MainActivity a) {
+        super(a);
+        this.a = a;
+        for (int i = 0; i < hitR.length; i++) hitR[i] = new RectF();
+        setContentDescription("Ana ekran");
+    }
+
+    int horizonPx() {
+        return Math.round(HZ * u);
+    }
+
+    void setPage(int pg) {
+        page = pg;
+        invalidate();
+    }
+
+    boolean back() {
+        if (page != PAGE_HOME) {
+            setPage(PAGE_HOME);
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int ow, int oh) {
+        u = w / 1280f;
+        shaderKey = 0;
+        if (a.map != null) a.map.setUfuk(true, horizonPx());
+    }
+
+    private final Runnable tick = new Runnable() {
+        @Override
+        public void run() {
+            invalidate();
+            postDelayed(this, 500);
+        }
+    };
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        post(tick);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        removeCallbacks(tick);
+        super.onDetachedFromWindow();
+    }
+
+    // ------------------------------------------------------------ çizim
+    @Override
+    protected void onDraw(Canvas c) {
+        int w = getWidth(), h = getHeight();
+        if (w == 0) return;
+        Ufuk.Pal pl = Ufuk.pal(getContext());
+        if (pl != pal) {
+            pal = pl;
+            shaderKey = 0;
+            if (a.map != null) a.map.invalidate();
+        }
+        prepareShaders(w, h);
+        hits = 0;
+        float hz = HZ * u;
+        // gökyüzü
+        p.setShader(skyShader);
+        c.drawRect(0, 0, w, hz, p);
+        p.setShader(glowShader);
+        c.drawRect(0, hz - 70 * u, w, hz + 70 * u, p);
+        p.setShader(null);
+        p.setColor(Ufuk.alpha(pal.acc, pal.dark ? 0x99 : 0x88));
+        c.drawRect(0, hz - Math.max(1, u * 0.5f), w, hz + Math.max(1, u * 0.5f), p);
+
+        c.save();
+        c.scale(u, u);
+        if (page == PAGE_MENU) {
+            drawMenu(c);
+        } else if (page == PAGE_PALETTE) {
+            drawPalette(c);
+        } else {
+            drawTop(c);
+            drawMapRings(c);
+        }
+        c.restore();
+        // alt klima şeridi (her sayfada)
+        p.setShader(fadeShader);
+        c.drawRect(0, h - 150 * u, w, h, p);
+        p.setShader(null);
+        c.save();
+        c.scale(u, u);
+        drawStrip(c);
+        c.restore();
+    }
+
+    private void prepareShaders(int w, int h) {
+        int key = pal.skyTop ^ (w * 31) ^ (h * 17) ^ pal.ground;
+        if (key == shaderKey && skyShader != null) return;
+        shaderKey = key;
+        float hz = HZ * u;
+        skyShader = new LinearGradient(0, 0, 0, hz, pal.skyTop, pal.skyBot, Shader.TileMode.CLAMP);
+        int glow = pal.dark ? Ufuk.alpha(0xFF50AAFF, 0x55) : 0xCCFFFFFF;
+        glowShader = new RadialGradient(w / 2f, hz, w * 0.42f, new int[]{glow, Ufuk.alpha(glow, 0)}, null, Shader.TileMode.CLAMP);
+        android.graphics.Matrix m = new android.graphics.Matrix();
+        m.setScale(1f, 0.12f, w / 2f, hz);
+        glowShader.setLocalMatrix(m);
+        int g = pal.dark ? pal.ground : pal.skyBot;
+        fadeShader = new LinearGradient(0, h - 150 * u, 0, h, Ufuk.alpha(g, 0), Ufuk.alpha(g, 0xEB), Shader.TileMode.CLAMP);
+    }
+
+    private void text(Canvas c, String s, float x, float y, float size, Typeface tf, int col, Paint.Align al) {
+        p.setStyle(Paint.Style.FILL);
+        p.setTypeface(tf);
+        p.setTextSize(size);
+        p.setColor(col);
+        p.setTextAlign(al);
+        c.drawText(s, x, y, p);
+    }
+
+    private float tw(String s, float size, Typeface tf) {
+        p.setTypeface(tf);
+        p.setTextSize(size);
+        return p.measureText(s);
+    }
+
+    private void hit(int id, float l, float t, float rr, float b) {
+        if (hits >= hitR.length) return;
+        hitId[hits] = id;
+        hitR[hits].set(l, t, rr, b);
+        hits++;
+    }
+
+    private void ring(Canvas c, float x, float y, float rad, int col, boolean pressed) {
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(1.2f);
+        p.setColor(col);
+        c.drawCircle(x, y, rad, p);
+        if (pressed) {
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(Ufuk.alpha(col, 0x30));
+            c.drawCircle(x, y, rad, p);
+        }
+        p.setStyle(Paint.Style.FILL);
+    }
+
+    private void stroke(int col, float wdt) {
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(wdt);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeJoin(Paint.Join.ROUND);
+        p.setColor(col);
+    }
+
+    private void drawTop(Canvas c) {
+        Drive dr = Drive.get(getContext());
+        // müzik çizgisi
+        MusicCard mc = a.music;
+        String ttl = mc != null ? mc.uTitle() : null;
+        float prog = mc != null ? mc.uProgress() : -1;
+        p.setColor(pal.line);
+        c.drawRect(40, 13, 1240, 15, p);
+        if (prog >= 0) {
+            p.setColor(pal.acc);
+            c.drawRect(40, 13, 40 + 1200 * prog, 15, p);
+        }
+        String mline = ttl == null || ttl.isEmpty() ? "Müzik" : ttl + (mc.uArtist() != null && !mc.uArtist().isEmpty() ? " — " + mc.uArtist() : "");
+        text(c, ellipsize(mline, 520, 15, reg), 40, 40, 15, reg, pal.dim, Paint.Align.LEFT);
+        hit(H_MUSIC, 30, 0, 600, 56);
+        // gündüz/gece düğmesi + radar noktası
+        boolean pd = downId == H_MODE;
+        ring(c, 1190, 38, 20, pal.acc, pd);
+        modeIcon(c, 1190, 38, Ufuk.mode(getContext()), pal.acc);
+        hit(H_MODE, 1162, 10, 1216, 66);
+        p.setColor(dr.radarOn() ? Ufuk.GREEN : Ufuk.RED);
+        c.drawCircle(1234, 38, 6, p);
+        hit(H_RADAR, 1218, 14, 1262, 62);
+
+        // hız (sol)
+        boolean hasLoc = dr.loc != null;
+        int kmh = (int) Math.round(Math.max(0, dr.kmh));
+        RoadIndex.Result rd = dr.road;
+        int lim = rd != null ? rd.limit : 0;
+        boolean hasLim = lim > 0 && lim < 255;
+        boolean over = hasLim && kmh > lim + 3;
+        text(c, hasLoc ? String.valueOf(kmh) : "–", 48, 150, 110, thin, over ? Ufuk.RED : (hasLoc ? pal.txt : pal.faint), Paint.Align.LEFT);
+        text(c, "km/sa", 54, 186, 18, light, pal.dim, Paint.Align.LEFT);
+        if (hasLim) {
+            float sx = 48 + tw(hasLoc ? String.valueOf(kmh) : "–", 110, thin) + 40;
+            stroke(Ufuk.RED, 3);
+            c.drawCircle(sx, 115, 23, p);
+            p.setStyle(Paint.Style.FILL);
+            text(c, String.valueOf(lim), sx, 121, lim >= 100 ? 16 : 18, med, pal.txt, Paint.Align.CENTER);
+        }
+        hit(H_SPEED, 30, 60, 300, 200);
+
+        NavController nc = a.navCtl;
+        NavSession ns = nc != null ? nc.session : null;
+        RoutePlan plan = ns != null ? ns.plan : null;
+        if (plan != null) drawNav(c, ns, plan);
+        else drawIdle(c);
+    }
+
+    private void drawIdle(Canvas c) {
+        long t = System.currentTimeMillis();
+        now.setTime(t);
+        text(c, clock.format(now), 640, 92, 84, thin, pal.txt, Paint.Align.CENTER);
+        text(c, date.format(now), 640, 124, 18, light, pal.dim, Paint.Align.CENTER);
+        // Nereye? çizgisi
+        boolean pn = downId == H_NEREYE;
+        stroke(pal.acc, pn ? 2.5f : 1.2f);
+        c.drawLine(440, 206, 840, 206, p);
+        searchIcon(c, 462, 188, pal.acc);
+        text(c, "Nereye?", 492, 196, 26, light, pal.txt, Paint.Align.LEFT);
+        hit(H_NEREYE, 430, 150, 748, 222);
+        homeIcon(c, 770, 188, downId == H_EV ? pal.acc : pal.dim);
+        hit(H_EV, 750, 160, 790, 222);
+        workIcon(c, 812, 190, downId == H_IS ? pal.acc : pal.dim);
+        hit(H_IS, 792, 160, 840, 222);
+    }
+
+    private void drawNav(Canvas c, NavSession ns, RoutePlan plan) {
+        RoutePlan.Man m = ns.nextMan();
+        double dist = ns.distToNext();
+        boolean arrived = ns.arrived;
+        String big = arrived ? "Vardınız" : RoutePlan.distShort(dist);
+        float bw = tw(big, 96, thin);
+        if (m != null && !arrived && a.map != null) a.map.drawManeuver(c, m, 640 - bw / 2 - 70, 92, 84, pal.warm);
+        text(c, big, 640, 120, 96, thin, pal.txt, Paint.Align.CENTER);
+        String sub = arrived ? plan.destName : (m == null ? "" : (m.road != null && !m.road.isEmpty() ? lower(m.verb()) + "  ·  " + m.road : m.verb()));
+        text(c, ellipsize(sub, 640, 24, light), 640, 166, 24, light, pal.dim, Paint.Align.CENTER);
+        // sağ: varış
+        double remS = ns.remainingS(), remM = ns.remainingM();
+        now.setTime(System.currentTimeMillis() + (long) (remS * 1000));
+        text(c, eta.format(now), 1150, 110, 56, thin, pal.txt, Paint.Align.RIGHT);
+        String dur = remS >= 3600 ? (long) (remS / 3600) + " sa " + Math.round((remS % 3600) / 60) + " dk" : Math.max(1, Math.round(remS / 60)) + " dk";
+        text(c, dur + " · " + RoutePlan.distShort(remM), 1150, 146, 18, light, pal.dim, Paint.Align.RIGHT);
+        if (plan.destName != null && !plan.destName.trim().isEmpty())
+            text(c, ellipsize(plan.destName.trim(), 300, 15, reg), 1150, 180, 15, reg, pal.dim, Paint.Align.RIGHT);
+        // rotayı bitir
+        boolean ps = downId == H_STOP;
+        ring(c, 1236, 226, 18, Ufuk.RED, ps);
+        stroke(Ufuk.RED, 2);
+        c.drawLine(1229, 219, 1243, 233, p);
+        c.drawLine(1243, 219, 1229, 233, p);
+        p.setStyle(Paint.Style.FILL);
+        text(c, "rotayı bitir", 1208, 231, 12, reg, pal.faint, Paint.Align.RIGHT);
+        hit(H_STOP, 1120, 200, 1262, 250);
+    }
+
+    private void drawMapRings(Canvas c) {
+        int col = pal.dark ? pal.faint : pal.dim;
+        int[] ids = {H_PLUS, H_MINUS, H_LOC};
+        for (int i = 0; i < 3; i++) {
+            float y = 380 + i * 60;
+            ring(c, 1236, y, 26, col, downId == ids[i]);
+            stroke(pal.txt, 2);
+            if (i == 0) {
+                c.drawLine(1228, y, 1244, y, p);
+                c.drawLine(1236, y - 8, 1236, y + 8, p);
+            } else if (i == 1) {
+                c.drawLine(1228, y, 1244, y, p);
+            } else {
+                c.drawCircle(1236, y, 8, p);
+                c.drawLine(1236, y - 13, 1236, y - 9, p);
+                c.drawLine(1236, y + 9, 1236, y + 13, p);
+                c.drawLine(1223, y, 1227, y, p);
+                c.drawLine(1245, y, 1249, y, p);
+                p.setStyle(Paint.Style.FILL);
+                c.drawCircle(1236, y, 2, p);
+            }
+            p.setStyle(Paint.Style.FILL);
+            hit(ids[i], 1200, y - 30, 1272, y + 30);
+        }
+    }
+
+    private void drawStrip(Canvas c) {
+        Climate.State st = a.climate != null ? a.climate.last : null;
+        boolean on = st != null && st.valid && st.power;
+        text(c, "KAPAT", 48, 616, 15, med, Ufuk.RED, Paint.Align.LEFT);
+        hit(H_POWER, 36, 596, 130, 628);
+        String tl = st != null && st.valid ? ClimateArt.tempText(ClimateArt.tempOf(st.tempL)) : "--";
+        String tr = st != null && st.valid ? ClimateArt.tempText(ClimateArt.tempOf(st.tempR)) : "--";
+        text(c, tl, 48, 684, 54, thin, on ? pal.cool : pal.faint, Paint.Align.LEFT);
+        hit(H_TL, 36, 630, 260, 704);
+        text(c, tr, 1232, 684, 54, thin, on ? pal.warm : pal.faint, Paint.Align.RIGHT);
+        hit(H_TR, 1020, 630, 1244, 704);
+        int fan = st != null ? Math.max(0, Math.min(Climate.FAN_MAX, st.fan)) : 0;
+        for (int i = 0; i < Climate.FAN_MAX; i++) {
+            p.setColor(on && i < fan ? pal.acc : pal.line);
+            r.set(520 + i * 30, 676, 540 + i * 30, 680);
+            c.drawRoundRect(r, 2, 2, p);
+        }
+        hit(H_FAN, 510, 650, 670, 704);
+        boolean auto = st != null && st.auto;
+        text(c, "AUTO", 700, 684, 16, med, auto ? pal.acc : pal.dim, Paint.Align.LEFT);
+        hit(H_AUTO, 690, 650, 770, 704);
+        boolean ac = st != null && st.ac;
+        text(c, "A/C", 780, 684, 16, ac ? med : reg, ac ? pal.txt : pal.dim, Paint.Align.LEFT);
+        hit(H_AC, 770, 650, 830, 704);
+        // menü noktaları ve mikrofon
+        if (page == PAGE_HOME) {
+            p.setColor(downId == H_MENU ? pal.acc : pal.dim);
+            for (int i = -1; i <= 1; i++) c.drawCircle(640 + i * 10, 644, 2.4f, p);
+            text(c, "menü", 640, 628, 12, reg, pal.faint, Paint.Align.CENTER);
+            hit(H_MENU, 590, 610, 690, 662);
+        } else {
+            text(c, "kapat ×", 640, 646, 14, reg, pal.dim, Paint.Align.CENTER);
+            hit(H_CLOSE, 580, 616, 700, 662);
+        }
+        micIcon(c, 880, 672, downId == H_MIC ? pal.acc : pal.dim);
+        hit(H_MIC, 850, 640, 910, 704);
+        p.setColor(pal.line);
+        c.drawRect(40, 711, 1240, 713, p);
+    }
+
+    // ------------------------------------------------------------ menü
+    private static final String[] M1 = {"Benzin", "Park", "Gösterge", "Müzik", "Radyo", "Klima"};
+    private static final String[] M2 = {"Uygulamalar", "Yolculuk", "Adreslerim", "Performans"};
+
+    private void drawMenu(Canvas c) {
+        text(c, "Ne yapalım?", 640, 70, 22, light, pal.dim, Paint.Align.CENTER);
+        for (int i = 0; i < M1.length; i++) {
+            float x = 140 + i * 200, y = 180;
+            boolean pr = downId == H_ITEM + i;
+            menuIcon(c, i, x, y - 62, pr ? pal.acc : pal.txt);
+            text(c, M1[i], x, y, 30, light, pr ? pal.acc : pal.txt, Paint.Align.CENTER);
+            hit(H_ITEM + i, x - 95, y - 100, x + 95, y + 30);
+        }
+        for (int i = 0; i < M2.length; i++) {
+            float x = 340 + i * 200, y = 360;
+            boolean pr = downId == H_ITEM + 10 + i;
+            menuIcon(c, 10 + i, x, y - 40, pr ? pal.acc : pal.dim);
+            text(c, M2[i], x, y, 22, light, pr ? pal.acc : pal.txt, Paint.Align.CENTER);
+            hit(H_ITEM + 10 + i, x - 95, y - 70, x + 95, y + 20);
+        }
+    }
+
+    private void openItem(int i) {
+        Class<?> k = null;
+        switch (i) {
+            case 0: k = FuelActivity.class; break;
+            case 1: k = ParkActivity.class; break;
+            case 2: a.openSpeed(); break;
+            case 3: k = MusicActivity.class; break;
+            case 4: k = RadioActivity.class; break;
+            case 5: k = ClimateActivity.class; break;
+            case 10: k = AppsActivity.class; break;
+            case 11: k = TripActivity.class; break;
+            case 12: k = MyAddressActivity.class; break;
+            case 13: k = PerfActivity.class; break;
+        }
+        setPage(PAGE_HOME);
+        if (k != null) {
+            try {
+                a.startActivity(new Intent(a, k));
+            } catch (Throwable t) {
+                RxLog.w(t);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ palet seçici
+    private void drawPalette(Canvas c) {
+        text(c, "Görünüm", 640, 80, 40, thin, pal.txt, Paint.Align.CENTER);
+        text(c, "renk değişikliği anında uygulanır", 640, 112, 15, light, pal.dim, Paint.Align.CENTER);
+        String[] mn = {"Otomatik", "Gündüz", "Gece"};
+        int cur = Ufuk.mode(getContext());
+        for (int i = 0; i < 3; i++) {
+            float x = 440 + i * 200;
+            boolean sel = cur == i;
+            modeIcon(c, x - 52, 186, i, sel ? pal.txt : pal.dim);
+            text(c, mn[i], x - 28, 194, 24, sel ? med : light, sel ? pal.txt : pal.dim, Paint.Align.LEFT);
+            if (sel) {
+                p.setColor(pal.acc);
+                c.drawRect(x - 70, 207, x + 92, 209, p);
+            }
+            hit(H_PMODE + i, x - 80, 160, x + 100, 220);
+        }
+        text(c, "Otomatik: güneş doğunca gündüz, batınca gece rengi", 640, 236, 14, light, pal.dim, Paint.Align.CENTER);
+        text(c, "GÜNDÜZ", 120, 318, 14, med, pal.dim, Paint.Align.LEFT);
+        int di = Ufuk.dayIndex(getContext());
+        for (int i = 0; i < Ufuk.DAY.length; i++) {
+            float x = 300 + i * 170;
+            chip(c, x, 330, Ufuk.DAY[i], di == i);
+            text(c, Ufuk.DAY[i].name, x, 390, 17, di == i ? med : light, di == i ? pal.txt : pal.dim, Paint.Align.CENTER);
+            hit(H_PDAY + i, x - 60, 280, x + 60, 400);
+        }
+        text(c, "GECE", 120, 468, 14, med, pal.dim, Paint.Align.LEFT);
+        chip(c, 300, 480, Ufuk.NIGHT, pal.dark);
+        text(c, "Gece", 300, 540, 17, med, pal.txt, Paint.Align.CENTER);
+        hit(H_PNIGHT, 240, 430, 360, 550);
+        text(c, "“renk kum” · “gece modu” · “gündüz modu” sesli de değişir", 640, 590, 14, light, pal.faint, Paint.Align.CENTER);
+    }
+
+    private void chip(Canvas c, float x, float y, Ufuk.Pal pp, boolean sel) {
+        p.setShader(new LinearGradient(0, y - 34, 0, y + 34, pp.skyTop, pp.ground, Shader.TileMode.CLAMP));
+        c.drawCircle(x, y, 34, p);
+        p.setShader(null);
+        c.save();
+        path.rewind();
+        path.addCircle(x, y, 34, Path.Direction.CW);
+        c.clipPath(path);
+        stroke(pp.acc, 3);
+        c.drawLine(x - 30, y + 8, x + 30, y + 2, p);
+        stroke(pp.route, 4);
+        c.drawLine(x - 6, y + 30, x + 10, y - 4, p);
+        c.restore();
+        stroke(pal.line, 1);
+        c.drawCircle(x, y, 34, p);
+        if (sel) {
+            stroke(pal.txt, 2);
+            c.drawCircle(x, y, 40, p);
+        }
+        p.setStyle(Paint.Style.FILL);
+    }
+
+    // ------------------------------------------------------------ simgeler (ince çizgi)
+    private void modeIcon(Canvas c, float x, float y, int mode, int col) {
+        if (mode == Ufuk.AUTO) {
+            stroke(col, 2);
+            c.drawCircle(x, y, 10, p);
+            p.setStyle(Paint.Style.FILL);
+            r.set(x - 10, y - 10, x + 10, y + 10);
+            c.drawArc(r, 90, 180, true, p);
+        } else if (mode == Ufuk.DAY_MODE) {
+            stroke(col, 2);
+            c.drawCircle(x, y, 7, p);
+            for (int k = 0; k < 8; k++) {
+                double t = Math.toRadians(k * 45);
+                c.drawLine(x + (float) (11 * Math.cos(t)), y + (float) (11 * Math.sin(t)), x + (float) (15 * Math.cos(t)), y + (float) (15 * Math.sin(t)), p);
+            }
+        } else {
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(col);
+            path.rewind();
+            path.addCircle(x, y, 11, Path.Direction.CW);
+            Path cut = new Path();
+            cut.addCircle(x + 7, y - 4, 10, Path.Direction.CW);
+            path.op(cut, Path.Op.DIFFERENCE);
+            c.drawPath(path, p);
+        }
+        p.setStyle(Paint.Style.FILL);
+    }
+
+    private void searchIcon(Canvas c, float x, float y, int col) {
+        stroke(col, 2);
+        c.drawCircle(x - 3, y - 3, 8, p);
+        c.drawLine(x + 3, y + 3, x + 11, y + 11, p);
+        p.setStyle(Paint.Style.FILL);
+    }
+
+    private void homeIcon(Canvas c, float x, float y, int col) {
+        stroke(col, 2);
+        path.rewind();
+        path.moveTo(x - 12, y - 1);
+        path.lineTo(x, y - 12);
+        path.lineTo(x + 12, y - 1);
+        c.drawPath(path, p);
+        path.rewind();
+        path.moveTo(x - 9, y - 3);
+        path.lineTo(x - 9, y + 11);
+        path.lineTo(x + 9, y + 11);
+        path.lineTo(x + 9, y - 3);
+        c.drawPath(path, p);
+        p.setStyle(Paint.Style.FILL);
+    }
+
+    private void workIcon(Canvas c, float x, float y, int col) {
+        stroke(col, 2);
+        r.set(x - 12, y - 6, x + 12, y + 11);
+        c.drawRoundRect(r, 2, 2, p);
+        path.rewind();
+        path.moveTo(x - 5, y - 6);
+        path.lineTo(x - 5, y - 11);
+        path.lineTo(x + 5, y - 11);
+        path.lineTo(x + 5, y - 6);
+        c.drawPath(path, p);
+        p.setStyle(Paint.Style.FILL);
+    }
+
+    private void micIcon(Canvas c, float x, float y, int col) {
+        stroke(col, 2);
+        r.set(x - 5, y - 13, x + 5, y + 3);
+        c.drawRoundRect(r, 5, 5, p);
+        r.set(x - 9, y - 7, x + 9, y + 7);
+        c.drawArc(r, 0, 180, false, p);
+        c.drawLine(x, y + 7, x, y + 12, p);
+        p.setStyle(Paint.Style.FILL);
+    }
+
+    private void menuIcon(Canvas c, int i, float x, float y, int col) {
+        stroke(col, 2);
+        switch (i) {
+            case 0: // benzin
+                r.set(x - 11, y - 13, x + 5, y + 13);
+                c.drawRoundRect(r, 2, 2, p);
+                c.drawLine(x - 7, y - 6, x + 1, y - 6, p);
+                path.rewind();
+                path.moveTo(x + 5, y - 6);
+                path.lineTo(x + 11, y - 1);
+                path.lineTo(x + 11, y + 9);
+                c.drawPath(path, p);
+                break;
+            case 1: // park
+                p.setStyle(Paint.Style.FILL);
+                text(c, "P", x, y + 10, 28, light, col, Paint.Align.CENTER);
+                break;
+            case 2: case 13: // gösterge / performans
+                r.set(x - 14, y - 14, x + 14, y + 14);
+                c.drawArc(r, 150, 240, false, p);
+                c.drawLine(x, y, x + 8, y - 7, p);
+                break;
+            case 3: // müzik
+                c.drawCircle(x - 7, y + 7, 4, p);
+                c.drawCircle(x + 5, y + 3, 4, p);
+                path.rewind();
+                path.moveTo(x - 3, y + 7);
+                path.lineTo(x - 3, y - 12);
+                path.lineTo(x + 9, y - 15);
+                path.lineTo(x + 9, y + 3);
+                c.drawPath(path, p);
+                break;
+            case 4: // radyo
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(col);
+                c.drawCircle(x, y, 3, p);
+                stroke(col, 2);
+                for (int k = 9; k <= 15; k += 6) {
+                    r.set(x - k, y - k, x + k, y + k);
+                    c.drawArc(r, -40, 80, false, p);
+                    c.drawArc(r, 140, 80, false, p);
+                }
+                break;
+            case 5: // klima (kar tanesi)
+                for (int k = 0; k < 3; k++) {
+                    double t = Math.toRadians(k * 60);
+                    float dx = (float) (12 * Math.cos(t)), dy = (float) (12 * Math.sin(t));
+                    c.drawLine(x - dx, y - dy, x + dx, y + dy, p);
+                }
+                break;
+            case 10: // uygulamalar
+                for (int k = 0; k < 4; k++) {
+                    float xx = x - 10 + (k % 2) * 12, yy = y - 10 + (k / 2) * 12;
+                    r.set(xx, yy, xx + 8, yy + 8);
+                    c.drawRect(r, p);
+                }
+                break;
+            case 11: // yolculuk
+                c.drawLine(x - 12, y + 10, x - 4, y - 10, p);
+                c.drawLine(x + 12, y + 10, x + 4, y - 10, p);
+                c.drawLine(x, y + 8, x, y + 3, p);
+                c.drawLine(x, y - 2, x, y - 6, p);
+                break;
+            case 12: // adreslerim
+                homeIcon(c, x, y, col);
+                break;
+        }
+        p.setStyle(Paint.Style.FILL);
+    }
+
+    private static String lower(String s) {
+        return s.isEmpty() ? s : s.substring(0, 1).toLowerCase(new Locale("tr", "TR")) + s.substring(1);
+    }
+
+    private String ellipsize(String s, float max, float size, Typeface tf) {
+        if (s == null) return "";
+        if (tw(s, size, tf) <= max) return s;
+        int n = s.length();
+        while (n > 1 && tw(s.substring(0, n) + "…", size, tf) > max) n--;
+        return s.substring(0, n) + "…";
+    }
+
+    // ------------------------------------------------------------ dokunma
+    private int find(float x, float y) {
+        float lx = x / u, ly = y / u;
+        for (int i = hits - 1; i >= 0; i--) if (hitR[i].contains(lx, ly)) return hitId[i];
+        return -1;
+    }
+
+    private final Runnable longPress = new Runnable() {
+        @Override
+        public void run() {
+            if (downId == H_MODE) {
+                downId = -1;
+                setPage(PAGE_PALETTE);
+                performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+            }
+        }
+    };
+
+    @Override
+    public boolean onTouchEvent(MotionEvent e) {
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                downId = find(e.getX(), e.getY());
+                downAt = System.currentTimeMillis();
+                if (downId < 0 && page != PAGE_HOME && e.getY() < getHeight() - 120 * u) {
+                    setPage(PAGE_HOME);              // menüde boş yere dokununca kapanır
+                    return true;
+                }
+                if (downId < 0) return false;        // haritaya geçsin
+                if (downId == H_MODE) postDelayed(longPress, 550);
+                invalidate();
+                return true;
+            case MotionEvent.ACTION_UP:
+                removeCallbacks(longPress);
+                int id = downId;
+                downId = -1;
+                if (id >= 0 && find(e.getX(), e.getY()) == id) act(id);
+                invalidate();
+                return true;
+            case MotionEvent.ACTION_CANCEL:
+                removeCallbacks(longPress);
+                downId = -1;
+                invalidate();
+                return true;
+        }
+        return true;
+    }
+
+    private void send(int cmd) {
+        if (a.climate == null || !a.climate.send(cmd, 0))
+            android.widget.Toast.makeText(a, "Komut gitmedi", android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    private void act(int id) {
+        if (id >= H_PNIGHT) {
+            Ufuk.setMode(getContext(), Ufuk.NIGHT_MODE);
+            invalidate();
+            return;
+        }
+        if (id >= H_PDAY) {
+            Ufuk.setDay(getContext(), id - H_PDAY);
+            if (Ufuk.mode(getContext()) == Ufuk.NIGHT_MODE) Ufuk.setMode(getContext(), Ufuk.DAY_MODE);
+            invalidate();
+            return;
+        }
+        if (id >= H_PMODE) {
+            Ufuk.setMode(getContext(), id - H_PMODE);
+            invalidate();
+            return;
+        }
+        if (id >= H_ITEM) {
+            openItem(id - H_ITEM);
+            return;
+        }
+        Climate.State st = a.climate != null ? a.climate.last : null;
+        switch (id) {
+            case H_NEREYE:
+                a.startActivity(new Intent(a, NereyeActivity.class));
+                break;
+            case H_EV:
+                a.nav.goTo("ev");
+                break;
+            case H_IS:
+                a.nav.goTo("is");
+                break;
+            case H_MUSIC:
+                a.startActivity(new Intent(a, MusicActivity.class));
+                break;
+            case H_MODE:
+                Ufuk.cycleMode(getContext());
+                String[] n = {"Otomatik renk", "Gündüz", "Gece"};
+                android.widget.Toast.makeText(a, n[Ufuk.mode(getContext())] + " · basılı tut: renk paleti", android.widget.Toast.LENGTH_SHORT).show();
+                break;
+            case H_RADAR: {
+                Drive dr = Drive.get(getContext());
+                dr.setRadar(!dr.radarOn());
+                break;
+            }
+            case H_SPEED:
+                a.openSpeed();
+                break;
+            case H_STOP:
+                if (a.navCtl != null) a.navCtl.stop();
+                break;
+            case H_PLUS:
+                if (a.map != null) a.map.zoomStep(1f);
+                break;
+            case H_MINUS:
+                if (a.map != null) a.map.zoomStep(-1f);
+                break;
+            case H_LOC:
+                if (a.map != null) a.map.recenter();
+                break;
+            case H_POWER:
+                if (st != null && st.power) send(Climate.POWER);
+                else if (a.ctl != null) a.ctl.powerOnFan2();
+                break;
+            case H_TL:
+            case H_TR:
+            case H_FAN:
+                a.startActivity(new Intent(a, ClimateActivity.class));
+                break;
+            case H_AUTO:
+                send(Climate.AUTO);
+                break;
+            case H_AC:
+                send(Climate.AC);
+                break;
+            case H_MENU:
+                setPage(PAGE_MENU);
+                break;
+            case H_CLOSE:
+                setPage(PAGE_HOME);
+                break;
+            case H_MIC:
+                a.voice.listen();
+                break;
+        }
+    }
+}
