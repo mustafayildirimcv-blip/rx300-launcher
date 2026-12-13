@@ -17,8 +17,10 @@ final class TripStats {
     private static double dayM, monthM, totalM, prevMonthM;
     private static long dayMs, monthMs, totalMs;
     private static double dayMaxKmh, monthMaxKmh, totalMaxKmh;
-    private static long lastSaveAt;
+    private static long lastSaveAt, lastDateCheckAt;
     private static double unsavedM;
+    private static final SimpleDateFormat DAY_FMT = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+    private static final SimpleDateFormat MON_FMT = new SimpleDateFormat("yyyy-MM", Locale.US);
 
     private TripStats() {
     }
@@ -80,6 +82,9 @@ final class TripStats {
     }
 
     private static void rolloverIfNeeded(Context c) {
+        long now = System.currentTimeMillis();
+        if (now - lastDateCheckAt < 10_000L && !dayKey.isEmpty() && !monthKey.isEmpty()) return;
+        lastDateCheckAt = now;
         String today = todayStr();
         String mon = monthStr();
         boolean changed = false;
@@ -125,11 +130,11 @@ final class TripStats {
     }
 
     private static String todayStr() {
-        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        return DAY_FMT.format(new Date());
     }
 
     private static String monthStr() {
-        return new SimpleDateFormat("yyyy-MM", Locale.US).format(new Date());
+        return MON_FMT.format(new Date());
     }
 
     static synchronized double dayKm(Context c) { ensureLoaded(c); return dayM / 1000.0; }

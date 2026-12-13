@@ -329,53 +329,70 @@ public class RadioActivity extends Activity implements RadioService.Listener {
 
         @Override
         public View getView(int pos, View cv, ViewGroup parent) {
-            LinearLayout row = new LinearLayout(RadioActivity.this);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(16), dp(10), dp(14), dp(10));
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(CARD);
-            bg.setCornerRadius(dp(12));
-            bg.setStroke(1, LINE);
-            row.setBackground(bg);
+            LinearLayout row;
+            TextView t, sub, fav;
+            if (cv instanceof LinearLayout && cv.getTag() instanceof TextView[]) {
+                row = (LinearLayout) cv;
+                TextView[] views = (TextView[]) cv.getTag();
+                t = views[0];
+                sub = views[1];
+                fav = views[2];
+            } else {
+                row = new LinearLayout(RadioActivity.this);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(dp(16), dp(10), dp(14), dp(10));
+                GradientDrawable bg = new GradientDrawable();
+                bg.setColor(CARD);
+                bg.setCornerRadius(dp(12));
+                bg.setStroke(1, LINE);
+                row.setBackground(bg);
+
+                LinearLayout col = new LinearLayout(RadioActivity.this);
+                col.setOrientation(LinearLayout.VERTICAL);
+
+                t = new TextView(RadioActivity.this);
+                t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+                t.setTypeface(Typeface.DEFAULT_BOLD);
+                t.setSingleLine(true);
+                t.setEllipsize(TextUtils.TruncateAt.END);
+                col.addView(t);
+
+                sub = new TextView(RadioActivity.this);
+                sub.setTextColor(DIM);
+                sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+                sub.setSingleLine(true);
+                sub.setEllipsize(TextUtils.TruncateAt.END);
+                col.addView(sub);
+
+                row.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+                fav = pill("♡", Color.TRANSPARENT, DIM);
+                row.addView(fav);
+                row.setTag(new TextView[]{t, sub, fav});
+            }
 
             final RadioApi.Station st = stations.get(pos);
-            LinearLayout col = new LinearLayout(RadioActivity.this);
-            col.setOrientation(LinearLayout.VERTICAL);
-            col.setOnClickListener(new View.OnClickListener() {
+            ((View) t.getParent()).setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     RadioService.play(RadioActivity.this, st.name, st.sub, st.url);
                 }
             });
-
-            TextView t = new TextView(RadioActivity.this);
             t.setText(st.name);
             t.setTextColor(st.url.equals(RadioService.curUrl) ? ACC : TXT);
-            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-            t.setTypeface(Typeface.DEFAULT_BOLD);
-            t.setSingleLine(true);
-            t.setEllipsize(TextUtils.TruncateAt.END);
-            col.addView(t);
-
-            TextView sub = new TextView(RadioActivity.this);
             sub.setText(st.sub);
-            sub.setTextColor(DIM);
-            sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            sub.setSingleLine(true);
-            sub.setEllipsize(TextUtils.TruncateAt.END);
-            col.addView(sub);
-
-            row.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
 
             boolean isFav = favIds.contains(st.id);
-            TextView fav = pill(isFav ? "♥" : "♡", isFav ? 0xFF2B1820 : Color.TRANSPARENT, isFav ? 0xFFFB7185 : DIM);
+            fav.setText(isFav ? "♥" : "♡");
+            fav.setTextColor(isFav ? 0xFFFB7185 : DIM);
+            if (fav.getBackground() instanceof GradientDrawable) {
+                ((GradientDrawable) fav.getBackground()).setColor(isFav ? 0xFF2B1820 : Color.TRANSPARENT);
+            }
             fav.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     toggleFav(st);
                 }
             });
-            row.addView(fav);
             return row;
         }
     }

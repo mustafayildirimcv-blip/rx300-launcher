@@ -534,11 +534,15 @@ public class NereyeActivity extends Activity {
         return readList("fav_dest");
     }
 
+    private final java.util.HashSet<String> favKeys = new java.util.HashSet<>();
+    private boolean favKeysLoaded;
+
     private boolean isFavorite(AddressIndex.Hit h) {
-        for (AddressIndex.Hit x : favorites()) {
-            if (x.title.equals(h.title) && x.sub.equals(h.sub)) return true;
+        if (!favKeysLoaded) {
+            favKeysLoaded = true;
+            for (AddressIndex.Hit x : favorites()) favKeys.add(x.title + "\t" + x.sub);
         }
-        return false;
+        return favKeys.contains(h.title + "\t" + h.sub);
     }
 
     private void toggleFavorite(AddressIndex.Hit h) {
@@ -559,6 +563,9 @@ public class NereyeActivity extends Activity {
             sb.append(x.title).append('\t').append(x.sub).append('\t').append(x.lat).append('\t').append(x.lon);
         }
         prefs.edit().putString("fav_dest", sb.toString()).apply();
+        favKeysLoaded = true;
+        favKeys.clear();
+        for (AddressIndex.Hit x : favs) favKeys.add(x.title + "\t" + x.sub);
     }
 
     private List<AddressIndex.Hit> recents() {

@@ -59,7 +59,12 @@ final class SendToCar {
                     registerNsd();
                     while (running) {
                         final Socket s = server.accept();
-                        handleClient(s);
+                        Bg.run(new Runnable() {
+                            @Override
+                            public void run() {
+                                handleClient(s);
+                            }
+                        });
                     }
                 } catch (Throwable ignored) {
                 }

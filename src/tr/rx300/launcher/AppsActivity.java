@@ -35,7 +35,7 @@ public class AppsActivity extends Activity {
 
     private List<Apps.App> apps;
     private PackageManager pm;
-    private final Map<String, Drawable> iconCache = new HashMap<>();
+    private final java.util.Map<String, Drawable> iconCache = new java.util.concurrent.ConcurrentHashMap<>();
 
     int dp(float v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
@@ -49,6 +49,20 @@ public class AppsActivity extends Activity {
         getWindow().setNavigationBarColor(MainActivity.BG);
         pm = getPackageManager();
         apps = Apps.load(this);
+        Bg.run(new Runnable() {
+            @Override
+            public void run() {
+                for (Apps.App app : apps) {
+                    String key = app.info.activityInfo.packageName + "/" + app.info.activityInfo.name;
+                    if (!iconCache.containsKey(key)) {
+                        try {
+                            iconCache.put(key, app.info.loadIcon(pm));
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                }
+            }
+        });
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
