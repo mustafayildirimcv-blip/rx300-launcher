@@ -28,6 +28,7 @@ final class DriveAlerts {
 
     /** Göl, şato, manastır ve geçitlerin yakınından geçerken radyoyu kısıp kısa bilgi verir. */
     private void audioTour(Drive d) {
+        if (!a.prefs.getBoolean("audio_tour", false)) return;
         if (d.loc == null || Speech.get(a).busy()) return;
         String msg = audioTour.check(
                 System.currentTimeMillis(),

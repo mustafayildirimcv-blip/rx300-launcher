@@ -105,6 +105,7 @@ public class MainActivity extends Activity {
         outer.addView(rightCol, rcp);
         addMapModeButton(outer, g);
         addThemeButton(outer, g);
+        addTourButton(outer, g);
         gpsBadge = new GpsBadge(this);
         FrameLayout.LayoutParams gpsLp = new FrameLayout.LayoutParams(dp(96), dp(Dims.SEARCH_H), Gravity.TOP | Gravity.RIGHT);
         gpsLp.topMargin = g;
@@ -432,6 +433,7 @@ public class MainActivity extends Activity {
     private View rightCol;
     private TextView mapModeButton;
     private View themeButton;
+    private TextView tourButton;
     private static final int MAP_MODE_WIDTH = 192;
     private GpsBadge gpsBadge;
     private int dockH;
@@ -523,6 +525,43 @@ public class MainActivity extends Activity {
         lp.topMargin = gap;
         lp.rightMargin = 2 * gap + dp(96);
         parent.addView(themeButton, lp);
+    }
+
+    private void addTourButton(FrameLayout parent, int gap) {
+        tourButton = new TextView(this);
+        tourButton.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dp(19));
+        tourButton.setTypeface(Theme.medium());
+        tourButton.setGravity(Gravity.CENTER);
+        tourButton.setPadding(dp(16), 0, dp(16), 0);
+        tourButton.setFocusable(true);
+        styleTourButton(prefs.getBoolean("audio_tour", false));
+        tourButton.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                boolean next = !prefs.getBoolean("audio_tour", false);
+                prefs.edit().putBoolean("audio_tour", next).apply();
+                styleTourButton(next);
+                android.widget.Toast.makeText(MainActivity.this,
+                        next ? "Gizli Rehber aktif" : "Gizli Rehber pasif",
+                        android.widget.Toast.LENGTH_SHORT).show();
+            }
+        });
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, dp(44), Gravity.BOTTOM | Gravity.RIGHT);
+        lp.bottomMargin = dockH + dp(24);
+        lp.rightMargin = gap;
+        parent.addView(tourButton, lp);
+    }
+
+    private void styleTourButton(boolean on) {
+        if (tourButton == null) return;
+        tourButton.setText(on ? "Rehber: Açık" : "Rehber: Kapalı");
+        tourButton.setTextColor(on ? 0xFF6EE7B7 : Theme.TXT2);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(Theme.R_BTN));
+        bg.setColor(on ? 0xCC0D2E25 : Theme.GLASS);
+        bg.setStroke(Math.max(1, dp(1)), on ? 0xFF34D399 : Theme.STROKE);
+        tourButton.setBackground(new android.graphics.drawable.RippleDrawable(
+                ColorStateList.valueOf(Theme.GLASS_PRESSED), bg, null));
     }
 
     /**
