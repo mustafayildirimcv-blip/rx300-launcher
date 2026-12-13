@@ -18,13 +18,14 @@ public class BotService extends Service {
 
     static void ensure(Context c) {
         if (active) return;
-        active = true;
         try {
             Intent i = new Intent(c, BotService.class);
             if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i);
             else c.startService(i);
-        } catch (Throwable ignored) {
+            active = true;
+        } catch (Throwable t) {
             active = false;
+            android.util.Log.w("RXTG", "BotService.ensure err: " + t);
         }
     }
 

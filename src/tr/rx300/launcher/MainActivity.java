@@ -631,6 +631,8 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
         Drive.get(this).start();
+        String tgTok = prefs.getString("tg_bot_token", "").trim();
+        if (!tgTok.isEmpty()) BotService.ensure(this);
         if (code == 78 && res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
             voice.listen();
         }

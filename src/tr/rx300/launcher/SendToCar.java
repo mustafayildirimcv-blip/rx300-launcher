@@ -211,6 +211,7 @@ final class SendToCar {
         }
 
         String text = msg.optString("text", "").trim();
+        android.util.Log.i("RXTG", "msg chat=" + chatId + " owner=" + allowedChat + " pass=" + passengerMode + " txt=" + text);
         if (text.isEmpty()) return;
         String lower = text.toLowerCase(Locale.US);
 
