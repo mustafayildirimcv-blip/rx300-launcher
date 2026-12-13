@@ -149,7 +149,13 @@ public class RadioService extends Service {
                 public void onPrepared(MediaPlayer player) {
                     loading = false;
                     playing = true;
+                    try {
+                        android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+                        if (am != null) am.requestAudioFocus(null, android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.AUDIOFOCUS_GAIN);
+                    } catch (Throwable ignored) {
+                    }
                     player.start();
+                    android.util.Log.i("RXRAD", "playing: " + curName);
                     startFg();
                     publishSession();
                     notifyUi();
@@ -161,6 +167,7 @@ public class RadioService extends Service {
                     loading = false;
                     playing = false;
                     lastError = "Akış açılamadı (" + what + ")";
+                    android.util.Log.w("RXRAD", "mp error " + what + "/" + extra + " url=" + curUrl);
                     publishSession();
                     notifyUi();
                     return true;
