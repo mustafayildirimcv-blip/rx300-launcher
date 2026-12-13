@@ -124,14 +124,21 @@ final class OnlineSearch {
     }
 
     private static double[] extractLatLon(String s) {
+        return extractLatLon(s, true);
+    }
+
+    private static double[] extractLatLon(String s, boolean allowQueryCenter) {
         if (s == null) return null;
         String decoded = s;
         try {
             if (s.contains("%")) decoded = URLDecoder.decode(s, "UTF-8");
         } catch (Throwable ignored) {
         }
+        Pattern[] pats = allowQueryCenter
+                ? new Pattern[]{PAT_RAW, PAT_3D4D, PAT_AT, PAT_Q}
+                : new Pattern[]{PAT_RAW, PAT_3D4D, PAT_AT};
         for (String cand : new String[]{s, decoded}) {
-            for (Pattern p : new Pattern[]{PAT_RAW, PAT_3D4D, PAT_AT, PAT_Q}) {
+            for (Pattern p : pats) {
                 Matcher m = p.matcher(cand);
                 if (m.find()) {
                     try {
@@ -189,7 +196,7 @@ final class OnlineSearch {
                     int n;
                     while (sb.length() < 131072 && (n = br.read(buf)) > 0) sb.append(buf, 0, n);
                 }
-                double[] bodyLl = extractLatLon(sb.toString());
+                double[] bodyLl = extractLatLon(sb.toString(), false);
                 if (bodyLl != null) return bodyLl;
                 int mp = cur.indexOf("/maps/place/");
                 if (mp >= 0) {
@@ -202,7 +209,7 @@ final class OnlineSearch {
                         if (!hits.isEmpty()) return new double[]{hits.get(0).lat, hits.get(0).lon};
                     }
                 }
-                return null;
+                return extractLatLon(sb.toString(), true);
             } catch (Throwable ignored) {
                 return null;
             } finally {
