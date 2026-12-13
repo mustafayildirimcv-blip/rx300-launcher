@@ -256,7 +256,13 @@ final class NavController implements Drive.Listener {
                             RouteGraph.Path p = graph.route(s, t);
                             Perf.mark("rota hesabı (" + (p == null ? "yok" : p.visited + " düğüm") + ")", t0);
                             if (p == null) err = "Rota bulunamadı";
-                            else plan = RoutePlan.build(graph, p);
+                            else {
+                                plan = RoutePlan.build(graph, p);
+                                android.util.Log.i("RXROUTE", String.format(java.util.Locale.US,
+                                        "from=%.5f,%.5f s=%d[%s,%s,%s] -> to=%.5f,%.5f t=%d[%s] len=%.0fm vis=%d",
+                                        here.getLatitude(), here.getLongitude(), s.edge, graph.name(s.edge), s.allowFwd, s.allowBwd,
+                                        lat, lon, t.edge, graph.name(t.edge), plan.length, p.visited));
+                            }
                         }
                     }
                 } catch (Throwable t) {
