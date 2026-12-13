@@ -17,9 +17,9 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 
 /**
- * Ufuk tasarımına uygun açılış (≈3,6 sn). Araç fotoğrafı sabit durur; hareket eden yalnız ışık:
- * ufuk çizgisi ortadan iki yana çizilir, araç karanlıktan belirir, zeminde yansıması ve perspektif
- * ızgara açılır, ufuk boyunca bir ışık süzülür, üstte ince "RX 300" ve saate göre selam; sonra solar.
+ * Açılış (≈3,6 sn). Araç fotoğrafı sabit durur; hareket eden yalnız ışık: araç karanlıktan belirir,
+ * altında yumuşak ışık havuzu ve zeminde yansıması, gövdesinin üstünden ince bir parlama geçer,
+ * üstte ince "RX 300" ve saate göre selam; sonra solar.
  * Açılış her zaman gece renginde (sinematik); bitince ana ekran kendi paletiyle görünür.
  * Dokununca hemen kapanır.
  */
@@ -89,23 +89,16 @@ final class UfukIntro extends View {
         p.setColor(Ufuk.alpha(0xFF000000, A));
         c.drawRect(0, 0, w, h, p);
 
-        // perspektif ızgara (ufkun altında açılır)
-        float g = seg(ms, 900, 2000) * all;
-        if (g > 0) {
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(Math.max(1, u));
-            float vx = w / 2f;
-            for (int i = -14; i <= 14; i++) {
-                p.setColor(Ufuk.alpha(pl.acc, (int) (46 * g)));
-                c.drawLine(vx + i * w * 0.0047f, hz, vx + i * w * 0.11f, h, p);
-            }
-            for (int k = 1; k <= 12; k++) {
-                float t = k / 12f;
-                float y = hz + (h - hz) * (float) Math.pow(t, 2.2);
-                p.setColor(Ufuk.alpha(pl.acc, (int) ((18 + 50 * t) * g)));
-                c.drawLine(0, y, w, y, p);
-            }
-            p.setStyle(Paint.Style.FILL);
+        // zeminde aracın altında yumuşak ışık havuzu
+        float pool = seg(ms, 500, 1600) * all;
+        if (pool > 0) {
+            RadialGradient pg = new RadialGradient(w / 2f, hz, w * 0.4f, new int[]{Ufuk.alpha(0xFF6E8CB4, (int) (90 * pool)), 0x006E8CB4}, null, Shader.TileMode.CLAMP);
+            android.graphics.Matrix m = new android.graphics.Matrix();
+            m.setScale(1f, 0.16f, w / 2f, hz);
+            pg.setLocalMatrix(m);
+            p.setShader(pg);
+            c.drawRect(0, hz - w * 0.1f, w, hz + w * 0.1f, p);
+            p.setShader(null);
         }
 
         // araç: sabit, karanlıktan belirir; zeminde yansıması
@@ -148,37 +141,18 @@ final class UfukIntro extends View {
             p.setAlpha(255);
         }
 
-        // ufuk çizgisi: ortadan iki yana çizilir, sonra parlar
-        float line = seg(ms, 0, 900);
-        float half = w / 2f * line;
-        p.setColor(Ufuk.alpha(pl.acc, (int) (200 * all)));
-        c.drawRect(w / 2f - half, hz - Math.max(1, u * 0.6f), w / 2f + half, hz + Math.max(1, u * 0.6f), p);
-        float glowA = seg(ms, 600, 1400) * all;
-        if (glowA > 0) {
-            if (fade == null || key != ((w * 31) ^ h)) {
-                fade = new RadialGradient(0, 0, 1, new int[]{Ufuk.alpha(0xFF50AAFF, 0x90), 0x0050AAFF}, null, Shader.TileMode.CLAMP);
-            }
-            android.graphics.Matrix m = new android.graphics.Matrix();
-            m.setScale(w * 0.45f, w * 0.05f);
-            m.postTranslate(w / 2f, hz);
-            fade.setLocalMatrix(m);
-            p.setShader(fade);
-            p.setAlpha(Math.round(255 * glowA));
-            c.drawRect(0, hz - w * 0.06f, w, hz + w * 0.06f, p);
+        // aracın üstünden soldan sağa geçen ince parlama (gövdede ışık yansıması gibi)
+        float sweep = seg(ms, 1400, 2700);
+        if (car != null && sweep > 0 && sweep < 1 && !dst.isEmpty()) {
+            float x = dst.left + dst.width() * (sweep * 1.2f - 0.1f);
+            c.save();
+            c.clipRect(dst.left, dst.top, dst.right, hz);
+            p.setShader(new LinearGradient(x - 90 * u, 0, x + 90 * u, 0, new int[]{0x00FFFFFF, Ufuk.alpha(0xFFFFFFFF, (int) (70 * all)), 0x00FFFFFF},
+                    null, Shader.TileMode.CLAMP));
+            c.rotate(18, x, (dst.top + hz) / 2f);
+            c.drawRect(x - 90 * u, dst.top - 200 * u, x + 90 * u, hz + 200 * u, p);
             p.setShader(null);
-            p.setAlpha(255);
-        }
-        // ufuk boyunca süzülen ışık
-        float sweep = seg(ms, 1300, 2600);
-        if (sweep > 0 && sweep < 1) {
-            float x = -w * 0.1f + w * 1.2f * sweep;
-            RadialGradient sg = new RadialGradient(x, hz, 160 * u, new int[]{Ufuk.alpha(0xFFFFFFFF, (int) (200 * all)), 0x00FFFFFF}, null, Shader.TileMode.CLAMP);
-            android.graphics.Matrix m = new android.graphics.Matrix();
-            m.setScale(1f, 0.08f, x, hz);
-            sg.setLocalMatrix(m);
-            p.setShader(sg);
-            c.drawRect(x - 170 * u, hz - 20 * u, x + 170 * u, hz + 20 * u, p);
-            p.setShader(null);
+            c.restore();
         }
 
         // yazılar
