@@ -38,6 +38,7 @@ final class MapRender {
     private final Paint txt = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
+    private final Path labelPath = new Path();
 
     MapRender() {
         fill.setStyle(Paint.Style.FILL);
@@ -257,16 +258,17 @@ final class MapRender {
             minx = Math.min(minx, x[j]); maxx = Math.max(maxx, x[j]);
             miny = Math.min(miny, y[j]); maxy = Math.max(maxy, y[j]);
         }
-        for (float[] q : new float[][]{a, b}) {
-            minx = Math.min(minx, q[0]); maxx = Math.max(maxx, q[0]);
-            miny = Math.min(miny, q[1]); maxy = Math.max(maxy, q[1]);
-        }
+        minx = Math.min(minx, Math.min(a[0], b[0]));
+        maxx = Math.max(maxx, Math.max(a[0], b[0]));
+        miny = Math.min(miny, Math.min(a[1], b[1]));
+        maxy = Math.max(maxy, Math.max(a[1], b[1]));
         RectF r = new RectF(minx - size * 0.6f, miny - size * 0.6f, maxx + size * 0.6f, maxy + size * 0.6f);
         if (r.left < 2 || r.top < 2 || r.right > TS - 2 || r.bottom > TS - 2) return false;
         for (RectF u : used) if (RectF.intersects(u, r)) return false;
         used.add(r);
         boolean rev = b[0] < a[0];
-        Path tp = new Path();
+        Path tp = labelPath;
+        tp.rewind();
         if (!rev) {
             tp.moveTo(x[0], y[0]);
             for (int j = 1; j < n; j++) tp.lineTo(x[j], y[j]);

@@ -416,18 +416,7 @@ final class SendToCar {
                     .put("chat_id", chatId)
                     .put("text", caption)
                     .put("reply_markup", markup);
-            byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
-            HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-            conn.setRequestMethod("POST");
-            conn.setDoOutput(true);
-            conn.setConnectTimeout(4000);
-            conn.setReadTimeout(4000);
-            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-            try (OutputStream os = conn.getOutputStream()) {
-                os.write(bytes);
-            }
-            conn.getResponseCode();
-            conn.disconnect();
+            telegramPost(url, body);
         } catch (Throwable ignored) {
         }
     }
@@ -446,39 +435,57 @@ final class SendToCar {
             String url = "https://api.telegram.org/bot" + token + "/answerCallbackQuery?callback_query_id="
                     + URLEncoder.encode(cbId, "UTF-8")
                     + "&text=" + URLEncoder.encode(text, "UTF-8");
-            HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-            conn.setConnectTimeout(3000);
-            conn.setReadTimeout(3000);
-            conn.getResponseCode();
-            conn.disconnect();
+            telegramGet(url, 3000);
         } catch (Throwable ignored) {
         }
     }
 
     private void sendLocationTelegram(String token, long chatId, double lat, double lon) {
-        try {
-            String url = String.format(Locale.US,
-                    "https://api.telegram.org/bot%s/sendLocation?chat_id=%d&latitude=%.6f&longitude=%.6f",
-                    token, chatId, lat, lon);
-            HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-            conn.setConnectTimeout(4000);
-            conn.setReadTimeout(4000);
-            conn.getResponseCode();
-            conn.disconnect();
-        } catch (Throwable ignored) {
-        }
+        String url = String.format(Locale.US,
+                "https://api.telegram.org/bot%s/sendLocation?chat_id=%d&latitude=%.6f&longitude=%.6f",
+                token, chatId, lat, lon);
+        telegramGet(url, 4000);
     }
 
     private void replyTelegram(String token, long chatId, String text) {
         try {
             String url = "https://api.telegram.org/bot" + token + "/sendMessage?chat_id="
                     + chatId + "&text=" + URLEncoder.encode(text, "UTF-8");
-            HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+            telegramGet(url, 4000);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void telegramGet(String url, int timeoutMs) {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setConnectTimeout(timeoutMs);
+            conn.setReadTimeout(timeoutMs);
+            conn.getResponseCode();
+        } catch (Throwable ignored) {
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    private static void telegramPost(String url, JSONObject body) {
+        HttpURLConnection conn = null;
+        try {
+            byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
+            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setRequestMethod("POST");
+            conn.setDoOutput(true);
             conn.setConnectTimeout(4000);
             conn.setReadTimeout(4000);
+            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(bytes);
+            }
             conn.getResponseCode();
-            conn.disconnect();
         } catch (Throwable ignored) {
+        } finally {
+            if (conn != null) conn.disconnect();
         }
     }
 

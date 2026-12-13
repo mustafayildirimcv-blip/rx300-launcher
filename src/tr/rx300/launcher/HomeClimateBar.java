@@ -27,6 +27,14 @@ final class HomeClimateBar extends View {
     private final Actions act;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF[] hit = new RectF[9];
+    private final RectF br = new RectF(), fr = new RectF(), tmpBar = new RectF(), cp = new RectF();
+    private LinearGradient klShader;
+    private float klL, klT, klR, klB;
+    private boolean klPressed;
+    private final LinearGradient[] capShader = new LinearGradient[2];
+    private final float[] capL = new float[2], capR = new float[2];
+    private final int[] capState = {-1, -1};
+    private static final float[] GRAD_POS = {0f, 0.5f, 1f};
     private int down = -1;
     private Climate.State st;
     private float d;
@@ -57,7 +65,7 @@ final class HomeClimateBar extends View {
         int w = getWidth(), h = getHeight();
         boolean run = on();
         // Tasarım 2: yüzen cam dock (kenar boşluğunu yerleşim veriyor)
-        RectF br = new RectF(0, 0, w, h - 4 * d);
+        br.set(0, 0, w, h - 4 * d);
         Theme.glass(c, p, br, Theme.R_PILL * d, d, false);
         p.setStyle(Paint.Style.FILL);
         float y0 = br.top + 12 * d, y1 = br.bottom - 12 * d, x = br.left + 12 * d, ch = y1 - y0;
@@ -78,9 +86,14 @@ final class HomeClimateBar extends View {
         // KLİMA: buzdan sıcağa geçen zemin + dönen fan
         hit[B_PAGE].set(x, y0, x + 150 * d, y1);
         RectF kl = hit[B_PAGE];
-        p.setShader(new LinearGradient(kl.left, kl.top, kl.right, kl.bottom,
-                new int[]{alpha(0xFF2E86FF, down == B_PAGE ? 200 : 120), alpha(0xFF6A5CFF, down == B_PAGE ? 170 : 80), alpha(0xFFFF8A4C, down == B_PAGE ? 200 : 110)},
-                new float[]{0, 0.5f, 1}, Shader.TileMode.CLAMP));
+        boolean kp = down == B_PAGE;
+        if (klShader == null || klPressed != kp || klL != kl.left || klT != kl.top || klR != kl.right || klB != kl.bottom) {
+            klL = kl.left; klT = kl.top; klR = kl.right; klB = kl.bottom; klPressed = kp;
+            klShader = new LinearGradient(klL, klT, klR, klB,
+                    new int[]{alpha(0xFF2E86FF, kp ? 200 : 120), alpha(0xFF6A5CFF, kp ? 170 : 80), alpha(0xFFFF8A4C, kp ? 200 : 110)},
+                    GRAD_POS, Shader.TileMode.CLAMP);
+        }
+        p.setShader(klShader);
         c.drawRoundRect(kl, 16 * d, 16 * d, p);
         p.setShader(null);
         p.setStyle(Paint.Style.STROKE);
@@ -103,7 +116,7 @@ final class HomeClimateBar extends View {
         capsule(c, x, y0, x + capW, y1, B_LDN, B_LUP, run);
         x += capW + gap;
         // fan
-        RectF fr = new RectF(x, y0, x + fanW, y1);
+        fr.set(x, y0, x + fanW, y1);
         p.setColor(0x10FFFFFF);
         c.drawRoundRect(fr, 16 * d, 16 * d, p);
         float bw = ch * 0.85f;
@@ -128,7 +141,8 @@ final class HomeClimateBar extends View {
         for (int i = 0; i < 5; i++) {
             float bh = ch * (0.2f + 0.1f * i), bx = bx0 + i * step + step * 0.25f;
             p.setColor(i < lv ? 0xFF7CC8FF : 0x30FFFFFF);
-            c.drawRoundRect(new RectF(bx, fr.centerY() + ch * 0.28f - bh, bx + step * 0.5f, fr.centerY() + ch * 0.28f), 2 * d, 2 * d, p);
+            tmpBar.set(bx, fr.centerY() + ch * 0.28f - bh, bx + step * 0.5f, fr.centerY() + ch * 0.28f);
+            c.drawRoundRect(tmpBar, 2 * d, 2 * d, p);
         }
         x += fanW + gap;
         // AUTO
@@ -185,11 +199,18 @@ final class HomeClimateBar extends View {
     }
 
     private void capsule(Canvas c, float l, float t, float r, float b, int idDn, int idUp, boolean run) {
-        RectF cp = new RectF(l, t, r, b);
+        cp.set(l, t, r, b);
         float rr = cp.height() / 2;
         boolean pd = down == idDn, pu = down == idUp;
-        p.setShader(new LinearGradient(l, 0, r, 0, new int[]{alpha(0xFF4C9BFF, pd ? 150 : 34), 0x0EFFFFFF, alpha(0xFFFF8A4C, pu ? 150 : 34)},
-                new float[]{0, 0.5f, 1}, Shader.TileMode.CLAMP));
+        int slot = idDn == B_LDN ? 0 : 1;
+        int stKey = (pd ? 1 : 0) | (pu ? 2 : 0);
+        if (capShader[slot] == null || capState[slot] != stKey || capL[slot] != l || capR[slot] != r) {
+            capL[slot] = l; capR[slot] = r; capState[slot] = stKey;
+            capShader[slot] = new LinearGradient(l, 0, r, 0,
+                    new int[]{alpha(0xFF4C9BFF, pd ? 150 : 34), 0x0EFFFFFF, alpha(0xFFFF8A4C, pu ? 150 : 34)},
+                    GRAD_POS, Shader.TileMode.CLAMP);
+        }
+        p.setShader(capShader[slot]);
         c.drawRoundRect(cp, rr, rr, p);
         p.setShader(null);
         p.setStyle(Paint.Style.STROKE);
