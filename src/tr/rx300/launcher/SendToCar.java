@@ -35,7 +35,8 @@ import java.util.Locale;
  */
 final class SendToCar {
     static final int PORT = 8300;
-    private final MainActivity a;
+    private static SendToCar inst;
+    private final Context a;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private volatile boolean running;
     private ServerSocket server;
@@ -45,8 +46,13 @@ final class SendToCar {
     private java.lang.ref.SoftReference<AddressIndex> ixCache;
     private volatile java.util.List<RadioApi.Station> tgStations = java.util.Collections.emptyList();
 
-    SendToCar(MainActivity a) {
-        this.a = a;
+    static synchronized SendToCar get(Context c) {
+        if (inst == null) inst = new SendToCar(c.getApplicationContext());
+        return inst;
+    }
+
+    private SendToCar(Context c) {
+        this.a = c.getApplicationContext();
     }
 
     void start() {
@@ -262,9 +268,10 @@ final class SendToCar {
                 ui.post(new Runnable() {
                     @Override
                     public void run() {
-                        if (a.ctl != null) {
-                            a.ctl.tempTo(true, temp);
-                            a.ctl.tempTo(false, temp);
+                        MainActivity m = MainActivity.current;
+                        if (m != null && m.ctl != null) {
+                            m.ctl.tempTo(true, temp);
+                            m.ctl.tempTo(false, temp);
                         }
                     }
                 });
@@ -281,7 +288,8 @@ final class SendToCar {
                 ui.post(new Runnable() {
                     @Override
                     public void run() {
-                        if (a.ctl != null) a.ctl.fanTo(fan);
+                        MainActivity m = MainActivity.current;
+                        if (m != null && m.ctl != null) m.ctl.fanTo(fan);
                     }
                 });
                 replyTelegram(token, chatId, "Fan kademesi " + fan + " olarak ayarlandı.");
@@ -329,7 +337,8 @@ final class SendToCar {
         sb.append("RX300 Durum:\n");
         sb.append(String.format(Locale.GERMANY, "• Hız: %d km/h\n", Math.round(d.kmh)));
         sb.append(String.format(Locale.GERMANY, "• Bugün: %.1f km | Bu Ay: %.1f km\n", dayKm, monKm));
-        Climate.State st = a.climate != null ? a.climate.last : null;
+        MainActivity m = MainActivity.current;
+        Climate.State st = m != null && m.climate != null ? m.climate.last : null;
         if (st != null && st.valid) {
             sb.append(String.format(Locale.GERMANY, "• Klima: %s (Sol %.1f° / Sağ %.1f°)\n",
                     st.power ? "Açık" : "Kapalı", st.tempL / 2.0f, st.tempR / 2.0f));
@@ -422,9 +431,10 @@ final class SendToCar {
         ui.post(new Runnable() {
             @Override
             public void run() {
-                if (a.ctl != null) {
-                    a.ctl.tempTo(true, temp);
-                    a.ctl.tempTo(false, temp);
+                MainActivity m = MainActivity.current;
+                if (m != null && m.ctl != null) {
+                    m.ctl.tempTo(true, temp);
+                    m.ctl.tempTo(false, temp);
                 }
             }
         });
@@ -435,7 +445,8 @@ final class SendToCar {
         ui.post(new Runnable() {
             @Override
             public void run() {
-                if (a.ctl != null) a.ctl.fanTo(fan);
+                MainActivity m = MainActivity.current;
+                if (m != null && m.ctl != null) m.ctl.fanTo(fan);
             }
         });
         return "Fan " + fan;
@@ -653,8 +664,9 @@ final class SendToCar {
         ui.post(new Runnable() {
             @Override
             public void run() {
-                if (a.nav != null) {
-                    a.nav.navigateTo(String.format(Locale.US, "%.6f,%.6f", lat, lon), title);
+                MainActivity m = MainActivity.current;
+                if (m != null && m.nav != null) {
+                    m.nav.navigateTo(String.format(Locale.US, "%.6f,%.6f", lat, lon), title);
                 }
                 Toast.makeText(a, "Telefondan rota: " + title, Toast.LENGTH_LONG).show();
             }
@@ -747,11 +759,12 @@ final class SendToCar {
         ui.post(new Runnable() {
             @Override
             public void run() {
-                if (a.climate == null) return;
-                if ("power".equals(cmd)) a.climate.send(Climate.POWER, 0);
-                else if ("defog".equals(cmd)) a.climate.send(Climate.FRONT_DEFOG, 0);
-                else if ("auto".equals(cmd)) a.climate.send(Climate.AUTO, 0);
-                else if ("recirc".equals(cmd)) a.climate.send(Climate.RECIRC, 0);
+                MainActivity m = MainActivity.current;
+                if (m == null || m.climate == null) return;
+                if ("power".equals(cmd)) m.climate.send(Climate.POWER, 0);
+                else if ("defog".equals(cmd)) m.climate.send(Climate.FRONT_DEFOG, 0);
+                else if ("auto".equals(cmd)) m.climate.send(Climate.AUTO, 0);
+                else if ("recirc".equals(cmd)) m.climate.send(Climate.RECIRC, 0);
             }
         });
         return "Klima komutu gönderildi (" + cmd + ")";

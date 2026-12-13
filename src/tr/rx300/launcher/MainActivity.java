@@ -24,6 +24,7 @@ import java.util.Locale;
  * Sesli komutlar VoiceController'da, sürüş uyarıları DriveAlerts'te, navigasyon NavLauncher/NavController'da.
  */
 public class MainActivity extends Activity {
+    static volatile MainActivity current;
     final DriveAlerts alerts = new DriveAlerts(this);
     final NavLauncher nav = new NavLauncher(this);
     final VoiceController voice = new VoiceController(this);
@@ -75,6 +76,7 @@ public class MainActivity extends Activity {
         PerfMonitor.get(this).start(getApplication());
         PerfMonitor.get(this).watch(this);
         super.onCreate(b);
+        current = this;
         Ui.apply(this);   // ekran boyutuna göre ölçek (tasarım 1280×720)
         getWindow().setStatusBarColor(Ui.BG);
         getWindow().setNavigationBarColor(Ui.BG);
@@ -137,7 +139,7 @@ public class MainActivity extends Activity {
         handler.postDelayed(btBoot, 15000);
         handler.postDelayed(btBoot, 40000);
         Drive.get(this).add(alerts.driveL);
-        sendToCar = new SendToCar(this);
+        sendToCar = SendToCar.get(this);
         sendToCar.start();
         BtSource.watch(this);
         Speech.get(this).warm();
@@ -349,11 +351,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (current == this) current = null;
         if (fullAnim != null) fullAnim.cancel();
         handler.removeCallbacksAndMessages(null);   // bekleyen gecikmeli işler eski ekranı tutmasın
         hvac.stop();
         btSay.stop();
-        if (sendToCar != null) sendToCar.stop();
         Drive.get(this).remove(alerts.driveL);
         try {
             getApplicationContext().unregisterReceiver(screenOn);

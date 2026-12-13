@@ -53,6 +53,8 @@ public class BotService extends Service {
                     .build();
             startForeground(89, n);
         }
+        String tok = getSharedPreferences("rx", MODE_PRIVATE).getString("tg_bot_token", "").trim();
+        if (!tok.isEmpty()) SendToCar.get(this).start();
         return START_STICKY;
     }
 
