@@ -2,17 +2,18 @@ package tr.rx300.launcher;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
-import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.view.MotionEvent;
 import android.view.View;
 
 /**
- * Ana ekranın altındaki ince klima çubuğu (soldan sağa):
- * KAPAT (kırmızı) · KLİMA (klima sayfasını açar; klima açıkken fanı döner) · sürücü sıcaklığı ˅ ˄ · fan − ▮▮▮ + · AUTO · ˅ ˄ yolcu sıcaklığı.
+ * Ana ekranın altındaki simetrik Liquid Glass klima çubuğu:
+ * Sol: Güç (⏻) · Sürücü Sıcaklığı [⌄|⌃]
+ * Orta: Klima Sayfası (fan ikonu) · Fan [− ▮▮▮▮▮ +] · AUTO
+ * Sağ: Yolcu Sıcaklığı [⌄|⌃] · Derece
  */
 final class HomeClimateBar extends View {
     interface Actions {
@@ -28,13 +29,8 @@ final class HomeClimateBar extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF[] hit = new RectF[9];
     private final RectF br = new RectF(), fr = new RectF(), tmpBar = new RectF(), cp = new RectF(), powerArc = new RectF();
-    private LinearGradient klShader;
-    private float klL, klT, klR, klB;
-    private boolean klPressed;
-    private final LinearGradient[] capShader = new LinearGradient[2];
-    private final float[] capL = new float[2], capR = new float[2];
-    private final int[] capState = {-1, -1};
-    private static final float[] GRAD_POS = {0f, 0.5f, 1f};
+    private final Path blade = new Path();
+    private final Typeface lightTf = Typeface.create("sans-serif-light", Typeface.NORMAL);
     private int down = -1;
     private Climate.State st;
     private float d;
@@ -63,105 +59,118 @@ final class HomeClimateBar extends View {
     protected void onDraw(Canvas c) {
         d = getResources().getDisplayMetrics().density;
         int w = getWidth(), h = getHeight();
+        if (w == 0 || h == 0) return;
         boolean run = on();
-        // Tasarım 2: yüzen cam dock (kenar boşluğunu yerleşim veriyor)
+
         br.set(0, 0, w, h - 4 * d);
         Theme.glass(c, p, br, Theme.R_PILL * d, d, false);
         p.setStyle(Paint.Style.FILL);
-        float y0 = br.top + 12 * d, y1 = br.bottom - 12 * d, x = br.left + 12 * d, ch = y1 - y0;
-        // GÜÇ (On/Off ikonu, kompakt ve belirgin)
-        hit[B_POWER].set(x, y0, x + 64 * d, y1);
+
+        float pad = 14 * d;
+        float y0 = br.top + 13 * d, y1 = br.bottom - 13 * d, ch = y1 - y0;
+        float rad = ch * 0.5f;
+        float right = br.right - pad;
+        float x = br.left + pad;
+
+        // 1. GÜÇ (⏻) — kompakt dairesel/hap buton, tek tasarım dili
+        float pwSize = ch;
+        hit[B_POWER].set(x, y0, x + pwSize, y1);
         RectF pw = hit[B_POWER];
-        p.setColor(down == B_POWER ? (run ? 0xFF15803D : 0xFF991B1B) : (run ? 0xFF16A34A : 0x2ADC2626));
-        c.drawRoundRect(pw, 16 * d, 16 * d, p);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(1.5f * d);
-        p.setColor(run ? 0xFF4ADE80 : 0xFFEF4444);
-        c.drawRoundRect(pw, 16 * d, 16 * d, p);
-        float pcx = pw.centerX(), pcy = pw.centerY() + 1f * d, pr = ch * 0.27f;
+        boolean pwDown = down == B_POWER;
+        pill(c, pw, rad,
+                pwDown ? (run ? 0x5534D399 : 0x44EF4444) : (run ? 0x2834D399 : 0x16FFFFFF),
+                run ? 0xAA34D399 : 0x66EF4444);
+        float pcx = pw.centerX(), pcy = pw.centerY() + 1f * d, pr = ch * 0.25f;
         powerArc.set(pcx - pr, pcy - pr, pcx + pr, pcy + pr);
-        p.setStrokeWidth(3.2f * d);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(2.6f * d);
         p.setStrokeCap(Paint.Cap.ROUND);
-        p.setColor(run ? 0xFFFFFFFF : 0xFFFCA5A5);
+        p.setColor(run ? 0xFF6EE7B7 : 0xFFF87171);
         c.drawArc(powerArc, -55f, 290f, false, p);
         c.drawLine(pcx, pcy - pr * 1.15f, pcx, pcy - pr * 0.1f, p);
         p.setStyle(Paint.Style.FILL);
-        x = pw.right + 10 * d;
-        // KLİMA: buzdan sıcağa geçen zemin + dönen fan ikonu (yazısız)
-        hit[B_PAGE].set(x, y0, x + 72 * d, y1);
-        RectF kl = hit[B_PAGE];
-        boolean kp = down == B_PAGE;
-        if (klShader == null || klPressed != kp || klL != kl.left || klT != kl.top || klR != kl.right || klB != kl.bottom) {
-            klL = kl.left; klT = kl.top; klR = kl.right; klB = kl.bottom; klPressed = kp;
-            klShader = new LinearGradient(klL, klT, klR, klB,
-                    new int[]{alpha(0xFF2E86FF, kp ? 200 : 120), alpha(0xFF6A5CFF, kp ? 170 : 80), alpha(0xFFFF8A4C, kp ? 200 : 110)},
-                    GRAD_POS, Shader.TileMode.CLAMP);
-        }
-        p.setShader(klShader);
-        c.drawRoundRect(kl, 16 * d, 16 * d, p);
-        p.setShader(null);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(d);
-        p.setColor(0x40FFFFFF);
-        c.drawRoundRect(kl, 16 * d, 16 * d, p);
-        p.setStyle(Paint.Style.FILL);
-        fan(c, kl.centerX(), kl.centerY(), ch * 0.34f);
-        x = kl.right + 22 * d;
-        // sürücü sıcaklığı
-        float right = br.right - 12 * d;
-        float tempW = 96 * d, capW = 132 * d, fanW = 230 * d, autoW = 96 * d;
-        float rest = right - x;
-        float used = 2 * tempW + 2 * capW + fanW + autoW;
-        float gap = Math.max(8 * d, (rest - used) / 6f);
-        text(c, temp(st == null ? -1 : st.tempL), x, (y0 + y1) / 2, 30, false, run ? 0xFFF3F6FA : 0xFF5A6474, Paint.Align.LEFT);
-        x += tempW + gap * 0.3f;
+        x = pw.right + 16 * d;
+
+        // 2. SOL BÖLGE: Sürücü sıcaklığı + kapsül
+        float tempW = 86 * d, capW = 122 * d, tGap = 6 * d;
+        text(c, temp(st == null ? -1 : st.tempL), x, (y0 + y1) * 0.5f, 28, false, run ? 0xFFF3F6FA : 0xFF5A6474, Paint.Align.LEFT);
+        x += tempW + tGap;
         capsule(c, x, y0, x + capW, y1, B_LDN, B_LUP, run);
-        x += capW + gap;
-        // fan
-        fr.set(x, y0, x + fanW, y1);
-        p.setColor(0x10FFFFFF);
-        c.drawRoundRect(fr, 16 * d, 16 * d, p);
-        float bw = ch * 0.85f;
+        float leftEnd = x + capW;
+
+        // 3. SAĞ BÖLGE: Yolcu kapsülü + sıcaklığı (simetrik ayna)
+        float rx = right;
+        text(c, temp(st == null ? -1 : st.tempR), rx, (y0 + y1) * 0.5f, 28, false, run ? 0xFFF3F6FA : 0xFF5A6474, Paint.Align.RIGHT);
+        rx -= tempW + tGap;
+        capsule(c, rx - capW, y0, rx, y1, B_RDN, B_RUP, run);
+        float rightStart = rx - capW;
+
+        // 4. ORTA GRUP (tam ortalanmış): Klima ikonu + Fan [− ▮▮▮▮▮ +] + AUTO
+        float klW = ch, fanW = 204 * d, autoW = 84 * d, cGap = 12 * d;
+        float centerW = klW + cGap + fanW + cGap + autoW;
+        float minGap = 10 * d;
+        float cx0 = (w - centerW) * 0.5f;
+        if (cx0 < leftEnd + minGap) cx0 = leftEnd + minGap;
+        if (cx0 + centerW > rightStart - minGap) cx0 = rightStart - minGap - centerW;
+        if (cx0 < leftEnd + 4 * d) cx0 = leftEnd + 4 * d;
+
+        // Klima sayfası butonu (sade Liquid Glass hap, anlamsız gradient yok)
+        hit[B_PAGE].set(cx0, y0, cx0 + klW, y1);
+        RectF kl = hit[B_PAGE];
+        pill(c, kl, rad, down == B_PAGE ? 0x33FFFFFF : 0x16FFFFFF, down == B_PAGE ? 0x66FFFFFF : 0x2EFFFFFF);
+        fan(c, kl.centerX(), kl.centerY(), ch * 0.30f, run ? 0xFFF3F6FA : 0xFF8A93A3);
+
+        // Fan hız çubuğu
+        float fx0 = kl.right + cGap;
+        fr.set(fx0, y0, fx0 + fanW, y1);
+        pill(c, fr, rad, 0x14FFFFFF, 0x26FFFFFF);
+        float bw = ch * 0.86f;
         hit[B_FDN].set(fr.left, fr.top, fr.left + bw, fr.bottom);
         hit[B_FUP].set(fr.right - bw, fr.top, fr.right, fr.bottom);
         for (int i = 0; i < 2; i++) {
             RectF r = i == 0 ? hit[B_FDN] : hit[B_FUP];
             if (down == (i == 0 ? B_FDN : B_FUP)) {
-                p.setColor(alpha(0xFF5CB8FF, 110));
-                c.drawRoundRect(r, 16 * d, 16 * d, p);
+                p.setColor(0x385CB8FF);
+                c.drawRoundRect(r, rad, rad, p);
             }
             p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(3 * d);
+            p.setStrokeWidth(2.6f * d);
             p.setStrokeCap(Paint.Cap.ROUND);
             p.setColor(run ? 0xFFE6ECF4 : 0xFF5A6474);
-            c.drawLine(r.centerX() - 8 * d, r.centerY(), r.centerX() + 8 * d, r.centerY(), p);
-            if (i == 1) c.drawLine(r.centerX(), r.centerY() - 8 * d, r.centerX(), r.centerY() + 8 * d, p);
+            c.drawLine(r.centerX() - 7 * d, r.centerY(), r.centerX() + 7 * d, r.centerY(), p);
+            if (i == 1) c.drawLine(r.centerX(), r.centerY() - 7 * d, r.centerX(), r.centerY() + 7 * d, p);
             p.setStyle(Paint.Style.FILL);
         }
-        float bx0 = fr.left + bw, bx1 = fr.right - bw, step = (bx1 - bx0) / 5f;
+        float bx0 = fr.left + bw + 4 * d, bx1 = fr.right - bw - 4 * d, step = (bx1 - bx0) / 5f;
         int lv = run ? fanLevel() : 0;
+        float baseBottom = fr.centerY() + ch * 0.24f;
         for (int i = 0; i < 5; i++) {
-            float bh = ch * (0.2f + 0.1f * i), bx = bx0 + i * step + step * 0.25f;
-            p.setColor(i < lv ? 0xFF7CC8FF : 0x30FFFFFF);
-            tmpBar.set(bx, fr.centerY() + ch * 0.28f - bh, bx + step * 0.5f, fr.centerY() + ch * 0.28f);
+            float bh = ch * (0.20f + 0.08f * i);
+            float bx = bx0 + i * step + step * 0.22f;
+            p.setColor(i < lv ? 0xFF67E8F9 : 0x2EFFFFFF);
+            tmpBar.set(bx, baseBottom - bh, bx + step * 0.56f, baseBottom);
             c.drawRoundRect(tmpBar, 2 * d, 2 * d, p);
         }
-        x += fanW + gap;
+
         // AUTO
-        hit[B_AUTO].set(x, y0, x + autoW, y1);
+        float ax0 = fr.right + cGap;
+        hit[B_AUTO].set(ax0, y0, ax0 + autoW, y1);
         boolean au = run && st.auto;
-        if (au || down == B_AUTO) {
-            p.setColor(alpha(0xFF5CB8FF, down == B_AUTO ? 110 : 50));
-            c.drawRoundRect(hit[B_AUTO], 16 * d, 16 * d, p);
-        } else {
-            p.setColor(0x10FFFFFF);
-            c.drawRoundRect(hit[B_AUTO], 16 * d, 16 * d, p);
-        }
-        text(c, "AUTO", hit[B_AUTO].centerX(), hit[B_AUTO].centerY(), 15, au, au ? 0xFFEAF5FF : 0xFF8A93A3, Paint.Align.CENTER);
-        x += autoW + gap;
-        // yolcu
-        capsule(c, x, y0, x + capW, y1, B_RDN, B_RUP, run);
-        text(c, temp(st == null ? -1 : st.tempR), right, (y0 + y1) / 2, 30, false, run ? 0xFFF3F6FA : 0xFF5A6474, Paint.Align.RIGHT);
+        pill(c, hit[B_AUTO], rad,
+                down == B_AUTO ? 0x4438BDF8 : (au ? 0x2E38BDF8 : 0x14FFFFFF),
+                au || down == B_AUTO ? 0xAA38BDF8 : 0x26FFFFFF);
+        text(c, "AUTO", hit[B_AUTO].centerX(), hit[B_AUTO].centerY(), 14, au, au ? 0xFFE0F2FE : 0xFF94A3B8, Paint.Align.CENTER);
+    }
+
+    private void pill(Canvas c, RectF r, float rad, int fillCol, int strokeCol) {
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(fillCol);
+        c.drawRoundRect(r, rad, rad, p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(Math.max(1f, d));
+        p.setColor(strokeCol);
+        c.drawRoundRect(r, rad, rad, p);
+        p.setStyle(Paint.Style.FILL);
     }
 
     private int fanLevel() {
@@ -174,18 +183,16 @@ final class HomeClimateBar extends View {
     }
 
     private void text(Canvas c, String s, float x, float cy, float sz, boolean bold, int col, Paint.Align al) {
-        p.setTypeface(bold ? Typeface.DEFAULT_BOLD : Typeface.create("sans-serif-light", Typeface.NORMAL));
+        p.setTypeface(bold ? Theme.bold() : lightTf);
         p.setTextSize(sz * d);
         p.setTextAlign(al);
         p.setColor(col);
-        c.drawText(s, x, cy + sz * d * 0.36f, p);
+        c.drawText(s, x, cy + sz * d * 0.35f, p);
     }
 
-    private final android.graphics.Path blade = new android.graphics.Path();
-
-    /** Dört kanatlı fan simgesi (sabit). */
-    private void fan(Canvas c, float x, float y, float r) {
-        p.setColor(0xFFFFFFFF);
+    /** Dört kanatlı fan simgesi. */
+    private void fan(Canvas c, float x, float y, float r, int col) {
+        p.setColor(col);
         blade.reset();
         blade.moveTo(x, y);
         blade.cubicTo(x + r * 0.15f, y - r * 0.9f, x + r * 0.85f, y - r * 0.85f, x + r * 0.55f, y - r * 0.15f);
@@ -196,40 +203,36 @@ final class HomeClimateBar extends View {
             c.drawPath(blade, p);
             c.restore();
         }
-        p.setColor(0xFF1B2A44);
+        p.setColor(0xFF141B26);
         c.drawCircle(x, y, r * 0.18f, p);
     }
 
     private void capsule(Canvas c, float l, float t, float r, float b, int idDn, int idUp, boolean run) {
         cp.set(l, t, r, b);
-        float rr = cp.height() / 2;
+        float rr = cp.height() * 0.5f;
         boolean pd = down == idDn, pu = down == idUp;
-        int slot = idDn == B_LDN ? 0 : 1;
-        int stKey = (pd ? 1 : 0) | (pu ? 2 : 0);
-        if (capShader[slot] == null || capState[slot] != stKey || capL[slot] != l || capR[slot] != r) {
-            capL[slot] = l; capR[slot] = r; capState[slot] = stKey;
-            capShader[slot] = new LinearGradient(l, 0, r, 0,
-                    new int[]{alpha(0xFF4C9BFF, pd ? 150 : 34), 0x0EFFFFFF, alpha(0xFFFF8A4C, pu ? 150 : 34)},
-                    GRAD_POS, Shader.TileMode.CLAMP);
-        }
-        p.setShader(capShader[slot]);
-        c.drawRoundRect(cp, rr, rr, p);
-        p.setShader(null);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(d);
-        p.setColor(0x1FFFFFFF);
-        c.drawRoundRect(cp, rr, rr, p);
-        c.drawLine(cp.centerX(), cp.top + cp.height() * 0.28f, cp.centerX(), cp.bottom - cp.height() * 0.28f, p);
+        pill(c, cp, rr, 0x14FFFFFF, 0x26FFFFFF);
         hit[idDn].set(l, t, cp.centerX(), b);
         hit[idUp].set(cp.centerX(), t, r, b);
-        chevron(c, (l + cp.centerX()) / 2, cp.centerY(), 10 * d, false, pd ? 0xFFCDEBFF : run ? 0xFF9FD4FF : 0xFF5A6474);
-        chevron(c, (cp.centerX() + r) / 2, cp.centerY(), 10 * d, true, pu ? 0xFFFFD2A8 : run ? 0xFFFFC08A : 0xFF5A6474);
+        if (pd) {
+            p.setColor(0x3860A5FA);
+            c.drawRoundRect(hit[idDn], rr, rr, p);
+        } else if (pu) {
+            p.setColor(0x38FB923C);
+            c.drawRoundRect(hit[idUp], rr, rr, p);
+        }
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(Math.max(1f, d));
+        p.setColor(0x26FFFFFF);
+        c.drawLine(cp.centerX(), cp.top + cp.height() * 0.28f, cp.centerX(), cp.bottom - cp.height() * 0.28f, p);
+        chevron(c, (l + cp.centerX()) * 0.5f, cp.centerY(), 8.5f * d, false, pd ? 0xFFCDEBFF : run ? 0xFF93C5FD : 0xFF5A6474);
+        chevron(c, (cp.centerX() + r) * 0.5f, cp.centerY(), 8.5f * d, true, pu ? 0xFFFFD2A8 : run ? 0xFFFDBA74 : 0xFF5A6474);
         p.setStyle(Paint.Style.FILL);
     }
 
     private void chevron(Canvas c, float x, float y, float s, boolean up, int col) {
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(3 * d);
+        p.setStrokeWidth(2.6f * d);
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setColor(col);
         float k = up ? -1 : 1;
