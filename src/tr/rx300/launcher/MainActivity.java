@@ -108,12 +108,14 @@ public class MainActivity extends Activity {
         addMapModeButton(outer, g);
         addThemeButton(outer, g);
         addTourButton(outer, g);
+        addModeButton(outer, g);
         gpsBadge = new GpsBadge(this);
         FrameLayout.LayoutParams gpsLp = new FrameLayout.LayoutParams(dp(96), dp(Dims.SEARCH_H), Gravity.TOP | Gravity.RIGHT);
         gpsLp.topMargin = g;
         gpsLp.rightMargin = g;
         outer.addView(gpsBadge, gpsLp);
         map.setNightMode(prefs.getBoolean("map_night", Theme.DARK_MAP));
+        extremeMode = prefs.getBoolean("extreme_mode", false);
 
         // alt: yüzen klima dock'u
         ov.panelBox = new LinearLayout(this);
@@ -125,6 +127,7 @@ public class MainActivity extends Activity {
         dlp.rightMargin = g;
         dlp.bottomMargin = dp(12);
         outer.addView(ov.panelBox, dlp);
+        applyDriveMode();
 
         handler.postDelayed(ov.autoPlay, 10000);   // araç açılınca müzik kaldığı yerden çalar
         hvac.start();
@@ -250,6 +253,10 @@ public class MainActivity extends Activity {
         @Override
         public void onDrive(Drive d) {
             gpsBadge.update();
+            float stealthAlpha = (extremeMode && d.kmh >= 100) ? 0.25f : 1f;
+            if (ov.srchBar != null) ov.srchBar.setAlpha(stealthAlpha);
+            if (themeButton != null) themeButton.setAlpha(stealthAlpha);
+            if (tourButton != null) tourButton.setAlpha(stealthAlpha);
             android.location.Location l = d.loc;
             if (l == null) return;
             lastLoc = l;
@@ -436,6 +443,8 @@ public class MainActivity extends Activity {
     private View mapModeButton;
     private View themeButton;
     private TextView tourButton;
+    private TextView modeButton;
+    private boolean extremeMode;
     private static final int MAP_MODE_WIDTH = Dims.SEARCH_H;
     private GpsBadge gpsBadge;
     private int dockH;
@@ -578,6 +587,58 @@ public class MainActivity extends Activity {
         lp.bottomMargin = dockH + dp(24);
         lp.rightMargin = gap;
         parent.addView(tourButton, lp);
+    }
+
+    private void addModeButton(FrameLayout parent, int gap) {
+        modeButton = new TextView(this);
+        modeButton.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dp(19));
+        modeButton.setTypeface(Theme.medium());
+        modeButton.setGravity(Gravity.CENTER);
+        modeButton.setPadding(dp(16), 0, dp(16), 0);
+        modeButton.setFocusable(true);
+        styleModeButton(extremeMode);
+        modeButton.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                extremeMode = !extremeMode;
+                prefs.edit().putBoolean("extreme_mode", extremeMode).apply();
+                applyDriveMode();
+                android.widget.Toast.makeText(MainActivity.this,
+                        extremeMode ? "Sürüş Modu: Extreme (Kinetic Monolith)" : "Sürüş Modu: Daily",
+                        android.widget.Toast.LENGTH_SHORT).show();
+            }
+        });
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, dp(44), Gravity.BOTTOM | Gravity.RIGHT);
+        lp.bottomMargin = dockH + dp(24);
+        lp.rightMargin = gap + dp(172);
+        parent.addView(modeButton, lp);
+    }
+
+    private void styleModeButton(boolean on) {
+        if (modeButton == null) return;
+        modeButton.setText(on ? "Mod: Extreme" : "Mod: Daily");
+        modeButton.setTextColor(on ? 0xFF67E8F9 : Theme.TXT2);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(Theme.R_BTN));
+        bg.setColor(on ? 0xCC0A1F2C : Theme.GLASS);
+        bg.setStroke(Math.max(1, dp(1)), on ? 0xFF67E8F9 : Theme.STROKE);
+        modeButton.setBackground(new android.graphics.drawable.RippleDrawable(
+                ColorStateList.valueOf(Theme.GLASS_PRESSED), bg, null));
+    }
+
+    private void applyDriveMode() {
+        styleModeButton(extremeMode);
+        if (map != null) {
+            map.setExtreme(extremeMode);
+            map.setNightMode(extremeMode || prefs.getBoolean("map_night", Theme.DARK_MAP));
+        }
+        if (homeBar != null) homeBar.setExtreme(extremeMode);
+        if (music != null) music.setExtreme(extremeMode);
+        if (themeButton != null) themeButton.invalidate();
+        float stealthAlpha = (extremeMode && Drive.get(this).kmh >= 100) ? 0.25f : 1f;
+        if (ov.srchBar != null) ov.srchBar.setAlpha(stealthAlpha);
+        if (themeButton != null) themeButton.setAlpha(stealthAlpha);
+        if (tourButton != null) tourButton.setAlpha(stealthAlpha);
     }
 
     private void styleTourButton(boolean on) {

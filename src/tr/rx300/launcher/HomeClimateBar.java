@@ -34,6 +34,13 @@ final class HomeClimateBar extends View {
     private int down = -1;
     private Climate.State st;
     private float d;
+    private boolean extreme;
+
+    void setExtreme(boolean on) {
+        if (extreme == on) return;
+        extreme = on;
+        invalidate();
+    }
 
     HomeClimateBar(Context c, Actions a) {
         super(c);
@@ -63,7 +70,16 @@ final class HomeClimateBar extends View {
         boolean run = on();
 
         br.set(0, 0, w, h - 4 * d);
-        Theme.glass(c, p, br, Theme.R_PILL * d, d, false);
+        if (!extreme) {
+            Theme.glass(c, p, br, Theme.R_PILL * d, d, false);
+        } else {
+            // Extreme (Kinetic Monolith): kutusuz alt zemin + 2px parlayan camgöbeği ufuk çizgisi
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0x9905070B);
+            c.drawRect(0, br.top + 8 * d, w, h, p);
+            p.setColor(0xAA67E8F9);
+            c.drawRect(br.left + 16 * d, h - 3 * d, br.right - 16 * d, h - 1 * d, p);
+        }
         p.setStyle(Paint.Style.FILL);
 
         float pad = 14 * d;
@@ -77,9 +93,11 @@ final class HomeClimateBar extends View {
         hit[B_POWER].set(x, y0, x + pwSize, y1);
         RectF pw = hit[B_POWER];
         boolean pwDown = down == B_POWER;
-        pill(c, pw, rad,
-                pwDown ? (run ? 0x5534D399 : 0x44EF4444) : (run ? 0x2834D399 : 0x16FFFFFF),
-                run ? 0xAA34D399 : 0x66EF4444);
+        if (!extreme) {
+            pill(c, pw, rad,
+                    pwDown ? (run ? 0x5534D399 : 0x44EF4444) : (run ? 0x2834D399 : 0x16FFFFFF),
+                    run ? 0xAA34D399 : 0x66EF4444);
+        }
         float pcx = pw.centerX(), pcy = pw.centerY() + 1f * d, pr = ch * 0.25f;
         powerArc.set(pcx - pr, pcy - pr, pcx + pr, pcy + pr);
         p.setStyle(Paint.Style.STROKE);
@@ -117,13 +135,15 @@ final class HomeClimateBar extends View {
         // Klima sayfası butonu (sade Liquid Glass hap, anlamsız gradient yok)
         hit[B_PAGE].set(cx0, y0, cx0 + klW, y1);
         RectF kl = hit[B_PAGE];
-        pill(c, kl, rad, down == B_PAGE ? 0x33FFFFFF : 0x16FFFFFF, down == B_PAGE ? 0x66FFFFFF : 0x2EFFFFFF);
-        fan(c, kl.centerX(), kl.centerY(), ch * 0.30f, run ? 0xFFF3F6FA : 0xFF8A93A3);
+        if (!extreme) {
+            pill(c, kl, rad, down == B_PAGE ? 0x33FFFFFF : 0x16FFFFFF, down == B_PAGE ? 0x66FFFFFF : 0x2EFFFFFF);
+        }
+        fan(c, kl.centerX(), kl.centerY(), ch * 0.30f, run ? (extreme ? 0xFF67E8F9 : 0xFFF3F6FA) : 0xFF8A93A3);
 
         // Fan hız çubuğu
         float fx0 = kl.right + cGap;
         fr.set(fx0, y0, fx0 + fanW, y1);
-        pill(c, fr, rad, 0x14FFFFFF, 0x26FFFFFF);
+        if (!extreme) pill(c, fr, rad, 0x14FFFFFF, 0x26FFFFFF);
         float bw = ch * 0.86f;
         hit[B_FDN].set(fr.left, fr.top, fr.left + bw, fr.bottom);
         hit[B_FUP].set(fr.right - bw, fr.top, fr.right, fr.bottom);
@@ -156,10 +176,12 @@ final class HomeClimateBar extends View {
         float ax0 = fr.right + cGap;
         hit[B_AUTO].set(ax0, y0, ax0 + autoW, y1);
         boolean au = run && st.auto;
-        pill(c, hit[B_AUTO], rad,
-                down == B_AUTO ? 0x4438BDF8 : (au ? 0x2E38BDF8 : 0x14FFFFFF),
-                au || down == B_AUTO ? 0xAA38BDF8 : 0x26FFFFFF);
-        text(c, "AUTO", hit[B_AUTO].centerX(), hit[B_AUTO].centerY(), 14, au, au ? 0xFFE0F2FE : 0xFF94A3B8, Paint.Align.CENTER);
+        if (!extreme) {
+            pill(c, hit[B_AUTO], rad,
+                    down == B_AUTO ? 0x4438BDF8 : (au ? 0x2E38BDF8 : 0x14FFFFFF),
+                    au || down == B_AUTO ? 0xAA38BDF8 : 0x26FFFFFF);
+        }
+        text(c, "AUTO", hit[B_AUTO].centerX(), hit[B_AUTO].centerY(), 14, au, au ? (extreme ? 0xFF67E8F9 : 0xFFE0F2FE) : 0xFF94A3B8, Paint.Align.CENTER);
     }
 
     private void pill(Canvas c, RectF r, float rad, int fillCol, int strokeCol) {
@@ -211,7 +233,9 @@ final class HomeClimateBar extends View {
         cp.set(l, t, r, b);
         float rr = cp.height() * 0.5f;
         boolean pd = down == idDn, pu = down == idUp;
-        pill(c, cp, rr, 0x14FFFFFF, 0x26FFFFFF);
+        if (!extreme) {
+            pill(c, cp, rr, 0x14FFFFFF, 0x26FFFFFF);
+        }
         hit[idDn].set(l, t, cp.centerX(), b);
         hit[idUp].set(cp.centerX(), t, r, b);
         if (pd) {
@@ -221,10 +245,12 @@ final class HomeClimateBar extends View {
             p.setColor(0x38FB923C);
             c.drawRoundRect(hit[idUp], rr, rr, p);
         }
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(Math.max(1f, d));
-        p.setColor(0x26FFFFFF);
-        c.drawLine(cp.centerX(), cp.top + cp.height() * 0.28f, cp.centerX(), cp.bottom - cp.height() * 0.28f, p);
+        if (!extreme) {
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(Math.max(1f, d));
+            p.setColor(0x26FFFFFF);
+            c.drawLine(cp.centerX(), cp.top + cp.height() * 0.28f, cp.centerX(), cp.bottom - cp.height() * 0.28f, p);
+        }
         chevron(c, (l + cp.centerX()) * 0.5f, cp.centerY(), 8.5f * d, false, pd ? 0xFFCDEBFF : run ? 0xFF93C5FD : 0xFF5A6474);
         chevron(c, (cp.centerX() + r) * 0.5f, cp.centerY(), 8.5f * d, true, pu ? 0xFFFFD2A8 : run ? 0xFFFDBA74 : 0xFF5A6474);
         p.setStyle(Paint.Style.FILL);
