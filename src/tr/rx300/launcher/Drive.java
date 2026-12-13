@@ -137,6 +137,7 @@ final class Drive {
     private final LocationListener gps = new LocationListener() {
         @Override
         public void onLocationChanged(Location l) {
+            if (Demo.running) return;   // tanıtımda emülatörün sabit konumu taklit sürüşü bozmasın
             noteGpsFix(l);
             feed(l);
         }
