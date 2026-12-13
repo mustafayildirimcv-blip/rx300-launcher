@@ -316,21 +316,23 @@ final class UfukHome extends View {
         double dist = ns.distToNext();
         boolean arrived = ns.arrived;
         String big = arrived ? "Vardınız" : RoutePlan.distShort(dist);
-        float bw = tw(big, 96, thin);
-        if (m != null && !arrived && a.map != null) a.map.drawManeuver(c, m, 640 - bw / 2 - 70, 92, 84, pal.warm);
-        text(c, big, 640, 120, 96, thin, pal.txt, Paint.Align.CENTER);
+        // okunaklılık: kalın rakam ve yazılar (ince yazı güneşte ve sarsıntıda zor okunuyordu)
+        float bw = tw(big, 88, med);
+        if (m != null && !arrived && a.map != null) a.map.drawManeuver(c, m, 640 - bw / 2 - 74, 88, 96, pal.warm);
+        text(c, big, 640, 118, 88, med, pal.txt, Paint.Align.CENTER);
         String sub = arrived ? plan.destName : (m == null ? "" : (m.road != null && !m.road.isEmpty() ? lower(m.verb()) + "  ·  " + m.road : m.verb()));
-        text(c, ellipsize(sub, 640, 24, light), 640, 166, 24, light, pal.dim, Paint.Align.CENTER);
+        text(c, ellipsize(sub, 680, 28, med), 640, 168, 28, med, Ufuk.mix(pal.txt, pal.dim, 0.25f), Paint.Align.CENTER);
         String rt = radarText();
-        if (rt != null) text(c, rt, 640, 206, 20, med, Ufuk.RED, Paint.Align.CENTER);
+        if (rt != null) text(c, rt, 640, 210, 22, med, Ufuk.RED, Paint.Align.CENTER);
         // sağ: varış
         double remS = ns.remainingS(), remM = ns.remainingM();
         now.setTime(System.currentTimeMillis() + (long) (remS * 1000));
-        text(c, eta.format(now), 1150, 110, 56, thin, pal.txt, Paint.Align.RIGHT);
+        text(c, eta.format(now), 1150, 108, 56, med, pal.txt, Paint.Align.RIGHT);
+        text(c, "VARIŞ", 1150, 60, 13, med, pal.dim, Paint.Align.RIGHT);
         String dur = remS >= 3600 ? (long) (remS / 3600) + " sa " + Math.round((remS % 3600) / 60) + " dk" : Math.max(1, Math.round(remS / 60)) + " dk";
-        text(c, dur + " · " + RoutePlan.distShort(remM), 1150, 146, 18, light, pal.dim, Paint.Align.RIGHT);
+        text(c, dur + "  ·  " + RoutePlan.distShort(remM), 1150, 144, 22, med, Ufuk.mix(pal.txt, pal.dim, 0.25f), Paint.Align.RIGHT);
         if (plan.destName != null && !plan.destName.trim().isEmpty())
-            text(c, ellipsize(plan.destName.trim(), 300, 15, reg), 1150, 180, 15, reg, pal.dim, Paint.Align.RIGHT);
+            text(c, ellipsize(plan.destName.trim(), 300, 18, med), 1150, 176, 18, med, pal.dim, Paint.Align.RIGHT);
         // rotayı bitir
         boolean ps = downId == H_STOP;
         ring(c, 1236, 226, 18, Ufuk.RED, ps);
@@ -338,7 +340,7 @@ final class UfukHome extends View {
         c.drawLine(1229, 219, 1243, 233, p);
         c.drawLine(1243, 219, 1229, 233, p);
         p.setStyle(Paint.Style.FILL);
-        text(c, "rotayı bitir", 1208, 231, 12, reg, pal.faint, Paint.Align.RIGHT);
+        text(c, "rotayı bitir", 1208, 232, 14, med, pal.dim, Paint.Align.RIGHT);
         hit(H_STOP, 1120, 200, 1262, 250);
     }
 
