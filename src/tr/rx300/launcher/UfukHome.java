@@ -316,14 +316,21 @@ final class UfukHome extends View {
         double dist = ns.distToNext();
         boolean arrived = ns.arrived;
         String big = arrived ? "Vardınız" : RoutePlan.distShort(dist);
+        String rt = radarText();
+        if (rt != null && !arrived) {
+            // radar anı: manevra kartı geçici olarak büyük radar uyarısına yer verir; manevra tek satırda kalır
+            text(c, "Radar", 640, 120, 96, thin, Ufuk.RED, Paint.Align.CENTER);
+            text(c, rt.substring(5).trim(), 640, 166, 26, light, Ufuk.RED, Paint.Align.CENTER);
+            String man = m == null ? big : big + "  ·  " + (m.road != null && !m.road.isEmpty() ? lower(m.verb()) + "  ·  " + m.road : m.verb());
+            text(c, ellipsize(man, 640, 20, med), 640, 204, 20, med, pal.dim, Paint.Align.CENTER);
+        } else {
         // okunaklılık: kalın rakam ve yazılar (ince yazı güneşte ve sarsıntıda zor okunuyordu)
         float bw = tw(big, 88, med);
         if (m != null && !arrived && a.map != null) a.map.drawManeuver(c, m, 640 - bw / 2 - 74, 88, 96, pal.warm);
         text(c, big, 640, 118, 88, med, pal.txt, Paint.Align.CENTER);
         String sub = arrived ? plan.destName : (m == null ? "" : (m.road != null && !m.road.isEmpty() ? lower(m.verb()) + "  ·  " + m.road : m.verb()));
         text(c, ellipsize(sub, 680, 28, med), 640, 168, 28, med, Ufuk.mix(pal.txt, pal.dim, 0.25f), Paint.Align.CENTER);
-        String rt = radarText();
-        if (rt != null) text(c, rt, 640, 210, 22, med, Ufuk.RED, Paint.Align.CENTER);
+        }
         // sağ: varış
         double remS = ns.remainingS(), remM = ns.remainingM();
         now.setTime(System.currentTimeMillis() + (long) (remS * 1000));
