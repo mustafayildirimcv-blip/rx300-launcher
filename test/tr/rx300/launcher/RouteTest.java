@@ -11,10 +11,20 @@ final class RouteTest {
     }
 
     static void run() throws Exception {
+        Check.eq("süre: 7 dk", RoutePlan.durShort(7 * 60), "7 dk");
+        Check.eq("süre: 59,7 dk -> 1 sa 0 dk", RoutePlan.durShort(3582), "1 sa 0 dk");
+        Check.eq("süre: 1 sa 60 dk olmaz", RoutePlan.durShort(7190), "2 sa 0 dk");
+        Check.eq("süre: 1 sa 5 dk", RoutePlan.durShort(3900), "1 sa 5 dk");
+        Check.eq("süre: en az 1 dk", RoutePlan.durShort(10), "1 dk");
+
         java.io.File f = new java.io.File(System.getenv("RX_ROUTE") != null ? System.getenv("RX_ROUTE") : "/home/claude/mapwork/route.bin");
         gr = RouteGraph.open(f);
         if (gr == null) { Check.skip("rota: route.bin yok"); return; }
         Check.ok("rota: ağ yüklendi (" + gr.N + " düğüm)", gr.N > 100000);
+        // hedef tek yönlü bir kenara oturuyor ve oraya o yönden girilemiyor: diğer kenar denenmeli
+        RouteGraph.Snap so = gr.snap(48.17310, 11.54660, Double.NaN, 300);
+        Check.ok("rota: Olympiapark -> Bayerstraße 6 (ilk deneme başarısız, yedek kenar)", gr.route(so, gr.snap(48.139488, 11.56256, Double.NaN, 400)) == null);
+        Check.ok("rota: Olympiapark -> Bayerstraße 6 yedekle bulunur", gr.routeTo(so, 48.139488, 11.56256, 400) != null);
 
         Check.eq("mesafe ifadesi 300", RoutePlan.distPhrase(310), "300 metre sonra");
         Check.eq("mesafe ifadesi 1,5 km", RoutePlan.distPhrase(1480), "1,5 kilometre sonra");

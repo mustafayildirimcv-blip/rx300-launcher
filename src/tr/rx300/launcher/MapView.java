@@ -256,7 +256,7 @@ final class MapView extends View {
         if (now - sunCheck > 60000) {
             sunCheck = now;
             MapRender.Style s = nightMode ? MapRender.NIGHT : MapRender.DAY;
-            if (s != style) {
+            if (!ufuk && !ufukFlat && s != style) {
                 style = s;
                 tiles.evictAll();
             }
@@ -350,6 +350,7 @@ final class MapView extends View {
     }
 
     void setNightMode(boolean night) {
+        if (ufuk || ufukFlat) return;
         if (nightMode == night && style == (night ? MapRender.NIGHT : MapRender.DAY)) return;
         nightMode = night;
         style = night ? MapRender.NIGHT : MapRender.DAY;
@@ -407,6 +408,373 @@ final class MapView extends View {
 
     private float cxs() {
         return (getWidth() - coverR) / 2f;
+    }
+
+    // ---------------------------------------------------------------- Ufuk: perspektifli zemin
+    private boolean ufuk;
+    private int ufukHz;
+    private int ufukVer = -1;
+    private Ufuk.Pal upal;
+    private final android.graphics.Matrix persp = new android.graphics.Matrix();
+    private final float[] qsrc = new float[8], qdst = new float[8];
+    private float qa, qb, qTop, qBot, qTopH, qBotH, qcos = 1, qsin;
+    private android.graphics.LinearGradient fogShader;
+    private int fogKey;
+    private final Paint fogP = new Paint();
+
+    /** Ufuk tasarımı: harita ufkun (hzPx) altına yatırılır; renkler paletten. */
+    void setUfuk(boolean on, int hzPx) {
+        ufuk = on;
+        ufukHz = hzPx;
+        ufukVer = -1;
+        if (on) follow = true;
+        invalidate();
+    }
+
+    boolean isUfuk() {
+        return ufuk;
+    }
+
+    void zoomStep(float dz) {
+        zoomAt(dz, cxs(), anchorY());
+        manualZoomUntil = System.currentTimeMillis() + 20000;
+    }
+
+    void recenter() {
+        follow = true;
+        manualZoomUntil = 0;
+        if (loc != null) animateTo(MapData.mx(loc.getLongitude()), MapData.my(loc.getLatitude()),
+                MapData.autoZoom(loc.hasSpeed() ? loc.getSpeed() * 3.6f : 0, junctionDist()));
+        invalidate();
+    }
+
+    private boolean ufukFlat;
+
+    /** Düz harita (benzin, park) Ufuk paletinin renkleriyle; perspektif yok. */
+    void setUfukFlat(boolean on) {
+        ufukFlat = on;
+        ufukVer = -1;
+        invalidate();
+    }
+
+    private void ufukStyle() {
+        Ufuk.Pal pl = Ufuk.pal(getContext());
+        if (pl != upal || ufukVer != Ufuk.version) {
+            boolean changed = pl != upal;
+            upal = pl;
+            ufukVer = Ufuk.version;
+            if (changed || style == MapRender.DAY || style == MapRender.NIGHT) {
+                style = Ufuk.mapStyle(pl);
+                tiles.evictAll();
+            }
+        }
+    }
+
+    private void ufukPrepare(int w, int h) {
+        ufukStyle();
+        cover = 0;
+        coverR = 0;
+        qa = cxs();
+        qb = anchorY();
+        // hıza göre bakış: yavaşken daha tepeden (yakın ve net), hızlanınca kamera yatar, ufuk açılır
+        float target = (float) Math.min(1, Math.max(0, Drive.get(getContext()).kmh) / 110.0);
+        tilt = tilt < 0 ? target : tilt + (target - tilt) * 0.06f;
+        if (Math.abs(target - tilt) > 0.01f) postInvalidateDelayed(33);
+        qTop = qb - (0.45f + 0.17f * tilt) * w;
+        qBot = qb + 0.12f * w;
+        qTopH = (0.76f + 0.14f * tilt) * w;
+        qBotH = 0.26f * w;
+        qsrc[0] = qa - qTopH; qsrc[1] = qTop;
+        qsrc[2] = qa + qTopH; qsrc[3] = qTop;
+        qsrc[4] = qa + qBotH; qsrc[5] = qBot;
+        qsrc[6] = qa - qBotH; qsrc[7] = qBot;
+        qdst[0] = 0; qdst[1] = ufukHz;
+        qdst[2] = w; qdst[3] = ufukHz;
+        qdst[4] = w; qdst[5] = h;
+        qdst[6] = 0; qdst[7] = h;
+        persp.setPolyToPoly(qsrc, 0, qdst, 0, 4);
+    }
+
+    private float tilt = -1;
+
+    /**
+     * Ufuk çizgisinde bir noktanın ekran x'i (yön-yukarı haritada, araçtan o noktaya bakış açısıyla).
+     * Görüş alanı dışındaysa kenara yapışır; out[0] = -1 sol, +1 sağ, 0 içeride.
+     */
+    float horizonX(double lat, double lon, int[] out) {
+        int w = getWidth();
+        if (w == 0 || loc == null || qb <= qTop) {
+            if (out != null) out[0] = 0;
+            return Float.NaN;
+        }
+        double la0 = meLat(), lo0 = meLon();
+        double brg = Math.toDegrees(Math.atan2((lon - lo0) * Math.cos(Math.toRadians(la0)), lat - la0));
+        double rel = RoutePlan.norm(brg - rot);
+        double tanTop = qTopH / (qb - qTop);
+        double x = w / 2.0 + Math.tan(Math.toRadians(Math.max(-89, Math.min(89, rel)))) / tanTop * (w / 2.0);
+        int side = Math.abs(rel) > 80 || x < 0 || x > w ? (rel < 0 ? -1 : 1) : 0;
+        if (out != null) out[0] = side;
+        if (side != 0) return side < 0 ? 0 : w;
+        return (float) x;
+    }
+
+    /** Döndürülmüş haritada yamuğu kapsayan yarıçap. */
+    private float ufukReach() {
+        return (float) Math.max(Math.hypot(qTopH, qb - qTop), Math.hypot(qBotH, qBot - qb));
+    }
+
+    /** Karonun merkezi (döndürme sonrası) yamuğun içinde mi (karo yarıçapı kadar pay ile). */
+    private boolean inQ(float x, float y, float x2, float y2) {
+        float mx = (x + x2) / 2 - qa, my = (y + y2) / 2 - qb;
+        float fx = qa + mx * qcos - my * qsin, fy = qb + mx * qsin + my * qcos;
+        float r = (x2 - x) * 0.75f;
+        if (fy < qTop - r || fy > qBot + r) return false;
+        float t = Math.max(0, Math.min(1, (fy - qTop) / (qBot - qTop)));
+        float half = qTopH + (qBotH - qTopH) * t;
+        return Math.abs(fx - qa) <= half + r;
+    }
+
+    private boolean ufukRoute;
+    private final Path pastPath = new Path(), chev = new Path(), ufukChev = new Path(), cone = new Path();
+    private final Path ufukPath = new Path();
+    private final android.graphics.Matrix ufukM = new android.graphics.Matrix();
+    private final float[] ufukPt = new float[2];
+
+    /**
+     * Rota ve araç işareti perspektifli tuvale değil, ekrana çizilir: noktalar aynı dönüş + perspektif
+     * matrisiyle taşınır (bazı sürücülerde perspektifli tuvalde kalın çizgi görünmüyordu).
+     */
+    private void ufukOverlay(Canvas c, float ay) {
+        ufukM.set(persp);
+        if (rot != 0) ufukM.preRotate(-rot, cxs(), ay);
+        c.save();
+        c.clipRect(0, ufukHz, getWidth(), getHeight());
+        if (ufukRoute && upal != null && !pastPath.isEmpty()) {
+            pastPath.transform(ufukM, ufukPath);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeJoin(Paint.Join.ROUND);
+            p.setColor(Ufuk.alpha(upal.route, 0x48));
+            p.setStrokeWidth(6 * d);
+            c.drawPath(ufukPath, p);
+            p.setStyle(Paint.Style.FILL);
+        }
+        if (upal != null) ufukPins(c);
+        if (ufukRoute && upal != null) {
+            routePath.transform(ufukM, ufukPath);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeJoin(Paint.Join.ROUND);
+            p.setColor(Ufuk.alpha(upal.route, 0x50));
+            p.setStrokeWidth(24 * d);
+            c.drawPath(ufukPath, p);
+            p.setColor(upal.route);
+            p.setStrokeWidth(9 * d);
+            c.drawPath(ufukPath, p);
+            p.setColor(upal.routeHi);
+            p.setStrokeWidth(3 * d);
+            c.drawPath(ufukPath, p);
+            p.setStyle(Paint.Style.FILL);
+        }
+        if (ufukRoute && upal != null) ufukTurnArrows(c);
+        if (loc != null && upal != null) {
+            // takipte ok kameranın merkezinde: kamera sabit hızla kaydığı için ok da akıcı ilerler
+            if (follow) {
+                ufukPt[0] = cxs();
+                ufukPt[1] = ay;
+            } else {
+                ufukPt[0] = sx(MapData.mx(meLon()));
+                ufukPt[1] = sy(MapData.my(meLat()));
+            }
+            ufukM.mapPoints(ufukPt);
+            if (upal.dark) headlights(c, ufukPt[0], ufukPt[1]);
+            streetLabel(c, ufukPt[0], ufukPt[1] + 40 * d);
+            c.save();
+            c.translate(ufukPt[0], ufukPt[1]);
+            c.rotate(heading - rot);
+            c.scale(1.7f * d, 1.7f * d);
+            arrow.rewind();
+            arrow.moveTo(0, -17);
+            arrow.lineTo(12, 13);
+            arrow.lineTo(0, 6);
+            arrow.lineTo(-12, 13);
+            arrow.close();
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0x33000000);
+            c.translate(0, 2);
+            c.drawPath(arrow, p);
+            c.translate(0, -2);
+            p.setColor(upal.txt);
+            c.drawPath(arrow, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(2f);
+            p.setStrokeJoin(Paint.Join.ROUND);
+            p.setColor(upal.dark ? 0xFF000000 : 0xFFFFFFFF);
+            c.drawPath(arrow, p);
+            p.setStyle(Paint.Style.FILL);
+            c.restore();
+        }
+        c.restore();
+    }
+
+    // ------------------------------------------------------------ ufuk: yola çizilen dönüş okları
+    private void ufukTurnArrows(Canvas c) {
+        if (ns == null || ns.arrived || route == null || route.lat == null || route.cum == null) return;
+        RoutePlan.Man m = ns.nextMan();
+        double dist = ns.distToNext();
+        if (m == null || dist > 250 || dist < 0) return;
+        double lat0 = meLat();
+        float ppm = (float) (worldPx() / (40075016.686 * Math.cos(Math.toRadians(lat0))));   // metre başına piksel
+        float L = 5 * ppm, W = 6.5f * ppm;
+        long t = System.currentTimeMillis();
+        int n = 0;
+        for (int i = 0; i < 6; i++) {
+            double s = m.at - 36 + i * 12;
+            if (s < ns.progress + 4) continue;
+            double[] a = HorizonBend.at(route.lat, route.lon, route.cum, s), b = HorizonBend.at(route.lat, route.lon, route.cum, s + 3);
+            float x0 = sx(MapData.mx(a[1])), y0 = sy(MapData.my(a[0])), x1 = sx(MapData.mx(b[1])), y1 = sy(MapData.my(b[0]));
+            float dx = x1 - x0, dy = y1 - y0, len = (float) Math.hypot(dx, dy);
+            if (len < 0.01f) continue;
+            dx /= len;
+            dy /= len;
+            float px = -dy, py = dx;
+            chev.rewind();
+            chev.moveTo(x0 + dx * L * 0.5f, y0 + dy * L * 0.5f);
+            chev.lineTo(x0 - dx * L * 0.5f + px * W * 0.5f, y0 - dy * L * 0.5f + py * W * 0.5f);
+            chev.lineTo(x0 - dx * L * 0.15f, y0 - dy * L * 0.15f);
+            chev.lineTo(x0 - dx * L * 0.5f - px * W * 0.5f, y0 - dy * L * 0.5f - py * W * 0.5f);
+            chev.close();
+            chev.transform(ufukM, ufukChev);
+            // dönüşe doğru akan ışık dalgası
+            float wave = (float) Math.max(0, Math.cos(t / 260.0 - i * 0.9));
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(Ufuk.alpha(0xFFFFFFFF, (int) (110 + 145 * wave)));
+            c.drawPath(ufukChev, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1.5f * d);
+            p.setColor(upal.route);
+            c.drawPath(ufukChev, p);
+            p.setStyle(Paint.Style.FILL);
+            n++;
+        }
+        if (n > 0) postInvalidateDelayed(40);
+    }
+
+    // ------------------------------------------------------------ ufuk: zeminde dik duran işaretler
+    private final float[] pinPt = new float[2];
+
+    private void ufukPins(Canvas c) {
+        int h = getHeight();
+        float span = Math.max(1, h - ufukHz);
+        if (route == null && zoom >= 13.5f && pinRows != null) {
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setTypeface(Typeface.DEFAULT_BOLD);
+            for (int i = 0; i < pinRows.length; i++) {
+                pinPt[0] = sx(pinX[i]);
+                pinPt[1] = sy(pinY[i]);
+                ufukM.mapPoints(pinPt);
+                float x = pinPt[0], y = pinPt[1];
+                if (y < ufukHz + 6 || y > h + 30 || x < -30 || x > getWidth() + 30) continue;
+                float k = (y - ufukHz) / span, sc = 0.45f + 0.8f * k;
+                int al = (int) (255 * Math.min(1, k / 0.22f));                 // ufukta sisin içinden belirir
+                float r = 9 * sc * d, stem = 16 * sc * d;
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(Math.max(1, 1.6f * sc * d));
+                p.setColor(Ufuk.alpha(upal.dim, al));
+                c.drawLine(x, y, x, y - stem, p);
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(Ufuk.alpha(0x33000000, al / 2));
+                c.drawOval(x - r * 0.8f, y - r * 0.25f, x + r * 0.8f, y + r * 0.25f, p);
+                p.setColor(Ufuk.alpha(ParkActivity.typeColor((Integer) pinRows[i][0]), al));
+                c.drawCircle(x, y - stem - r, r, p);
+                p.setColor(Ufuk.alpha(0xFFFFFFFF, al));
+                p.setTextSize(r * 1.3f);
+                c.drawText("P", x, y - stem - r + r * 0.45f, p);
+            }
+        }
+        if (!Double.isNaN(destLat)) {
+            pinPt[0] = sx(MapData.mx(destLon));
+            pinPt[1] = sy(MapData.my(destLat));
+            ufukM.mapPoints(pinPt);
+            float x = pinPt[0], y = pinPt[1];
+            if (y >= ufukHz + 4 && y <= h + 40) {
+                float k = (y - ufukHz) / span, sc = 0.6f + 0.9f * k;
+                int al = (int) (255 * Math.min(1, k / 0.15f));
+                float r = 11 * sc * d, stem = 30 * sc * d;
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(2 * sc * d);
+                p.setColor(Ufuk.alpha(0xFFE53935, al));
+                c.drawLine(x, y, x, y - stem, p);
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(Ufuk.alpha(0x40000000, al / 2));
+                c.drawOval(x - r, y - r * 0.3f, x + r, y + r * 0.3f, p);
+                p.setColor(Ufuk.alpha(0xFFE53935, al));
+                c.drawCircle(x, y - stem - r, r, p);
+                p.setColor(Ufuk.alpha(0xFFFFFFFF, al));
+                c.drawCircle(x, y - stem - r, r * 0.38f, p);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ ufuk: gece far ışığı ve sokak adı
+    private android.graphics.Shader coneShader;
+    private int coneKey;
+
+    private void headlights(Canvas c, float x, float y) {
+        float top = ufukHz + (y - ufukHz) * 0.35f, half = getWidth() * 0.16f;
+        int key = (int) x * 31 + (int) y * 7 + (int) top;
+        if (coneShader == null || key != coneKey) {
+            coneKey = key;
+            coneShader = new android.graphics.LinearGradient(0, y, 0, top, new int[]{0x40FFE9C2, 0x18FFE9C2, 0x00FFE9C2},
+                    new float[]{0f, 0.45f, 1f}, android.graphics.Shader.TileMode.CLAMP);
+        }
+        cone.rewind();
+        cone.moveTo(x - 9 * d, y - 6 * d);
+        cone.lineTo(x + 9 * d, y - 6 * d);
+        cone.lineTo(x + half, top);
+        cone.lineTo(x - half, top);
+        cone.close();
+        p.setStyle(Paint.Style.FILL);
+        p.setShader(coneShader);
+        c.drawPath(cone, p);
+        p.setShader(null);
+    }
+
+    private final RectF lblR = new RectF();
+    private final Typeface lblTf = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+
+    private void streetLabel(Canvas c, float x, float y) {
+        RoadIndex.Result rd = Drive.get(getContext()).road;
+        if (rd == null || rd.dist > 40) return;
+        String s = rd.name != null && !rd.name.isEmpty() ? rd.name : rd.ref;
+        if (s == null || s.isEmpty()) return;
+        p.setTypeface(lblTf);
+        p.setTextSize(13 * d);
+        p.setTextAlign(Paint.Align.CENTER);
+        float tw = Math.min(p.measureText(s), 260 * d);
+        lblR.set(x - tw / 2 - 10 * d, y - 13 * d, x + tw / 2 + 10 * d, y + 7 * d);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(Ufuk.alpha(upal.dark ? upal.ground : 0xFFFFFFFF, 0xD8));
+        c.drawRoundRect(lblR, 10 * d, 10 * d, p);
+        p.setColor(upal.txt);
+        c.drawText(s, x, y + 1.5f * d, p);
+    }
+
+    /** Ufka doğru sis: zemin rengi uzakta haritayı örter. */
+    private void ufukFog(Canvas c, int w, int h) {
+        int g = style.land;
+        int key = g ^ (ufukHz * 31) ^ (h * 7);
+        if (fogShader == null || fogKey != key) {
+            fogKey = key;
+            float end = ufukHz + (h - ufukHz) * 0.42f;
+            fogShader = new android.graphics.LinearGradient(0, ufukHz, 0, end, new int[]{g, Ufuk.alpha(g, 0xB0), Ufuk.alpha(g, 0)},
+                    new float[]{0f, 0.35f, 1f}, android.graphics.Shader.TileMode.CLAMP);
+        }
+        fogP.setShader(fogShader);
+        c.drawRect(0, ufukHz, w, ufukHz + (h - ufukHz) * 0.42f + 1, fogP);
+        fogP.setShader(null);
+        fogP.setColor(g);
+        c.drawRect(0, 0, w, ufukHz, fogP);
     }
 
     private float anchorY() {
@@ -503,6 +871,7 @@ final class MapView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
+        if (ufuk) return false;              // ufukta dokunmaları UfukHome karşılar
         sgd.onTouchEvent(e);
         if (!sgd.isInProgress()) gd.onTouchEvent(e);
         return true;
@@ -523,8 +892,8 @@ final class MapView extends View {
         int w = getWidth(), h = getHeight();
         if (w == 0) return;
         if (animating) {
-            float t = Math.min(1f, (System.currentTimeMillis() - animStart) / (float) ANIM);
-            float e = t * (2 - t);
+            float t = Math.min(1f, (System.currentTimeMillis() - animStart) / (float) (ufuk ? 1050 : ANIM));
+            float e = ufuk ? t : t * (2 - t);     // ufukta sabit hızla kayar (saniyede bir gelen konumda nabız yapmasın)
             cx = ax0 + (ax1 - ax0) * e;
             cy = ay0 + (ay1 - ay0) * e;
             zoom = az0 + (az1 - az0) * e;
@@ -535,6 +904,8 @@ final class MapView extends View {
         if (!animating) rot = rot1 = headingUp() ? rot1 : 0;
         cover = ls.coverBottom(this);
         coverR = Math.max(0, Math.min(w / 2, ls.coverRight(this)));
+        if (ufuk) ufukPrepare(w, h);
+        else if (ufukFlat) ufukStyle();
         c.save();
         c.drawColor(style.land);
         if (data == null) {
@@ -553,15 +924,29 @@ final class MapView extends View {
         int ty0 = (int) Math.floor(top / tsD), ty1 = (int) Math.floor((top + h) / tsD);
         float ay = anchorY();
         c.save();
-        if (rot != 0) {
-            c.rotate(-rot, cxs(), ay);
-            float D = (float) Math.hypot(Math.max(cxs(), w - cxs()), Math.max(ay, h - ay));
+        if (ufuk) {
+            c.concat(persp);
+            float D = ufukReach();
             tx0 = (int) Math.floor((left + cxs() - D) / tsD);
             tx1 = (int) Math.floor((left + cxs() + D) / tsD);
             ty0 = (int) Math.floor((top + ay - D) / tsD);
             ty1 = (int) Math.floor((top + ay + D) / tsD);
         }
+        if (rot != 0) {
+            c.rotate(-rot, cxs(), ay);
+            float D = ufuk ? ufukReach() : (float) Math.hypot(Math.max(cxs(), w - cxs()), Math.max(ay, h - ay));
+            tx0 = (int) Math.floor((left + cxs() - D) / tsD);
+            tx1 = (int) Math.floor((left + cxs() + D) / tsD);
+            ty0 = (int) Math.floor((top + ay - D) / tsD);
+            ty1 = (int) Math.floor((top + ay + D) / tsD);
+        }
+        if (ufuk) {
+            double rr = Math.toRadians(-rot);
+            qcos = (float) Math.cos(rr);
+            qsin = (float) Math.sin(rr);
+        }
         int visibleTiles = Math.max(1, (tx1 - tx0 + 1) * (ty1 - ty0 + 1));
+        if (ufuk) visibleTiles = Math.min(visibleTiles, 80);
         int targetCap = Math.max(128, visibleTiles * 2);
         if (tiles.maxSize() < targetCap) tiles.resize(targetCap);
         HashSet<Long> now = null;                          // yalnız eksik karo varsa kurulur (her karede değil)
@@ -571,6 +956,7 @@ final class MapView extends View {
                 if (tx < 0 || ty < 0 || tx >= n || ty >= n) continue;
                 float x = (float) (tx * tsD - left), y = (float) (ty * tsD - top);
                 float x2 = (float) ((tx + 1) * tsD - left), y2 = (float) ((ty + 1) * tsD - top);
+                if (ufuk && !inQ(x, y, x2, y2)) continue;   // perspektifte görünmeyen karo
                 dst.set(x, y, x2, y2);
                 long k = MapData.key(z, tx, ty);
                 Bitmap b = tiles.get(k);
@@ -603,11 +989,20 @@ final class MapView extends View {
         }
         wanted = now == null ? java.util.Collections.<Long>emptySet() : now;
         if (miss != null) for (long[] m : miss) request((int) m[0], (int) m[1], (int) m[2]);
+        ufukRoute = false;
         drawRoute(c);
-        if (route == null) drawPins(c);
-        else drawDestOnly(c);
-        drawMe(c);
+        if (!ufuk) {
+            if (route == null) drawPins(c);
+            else drawDestOnly(c);
+        }
+        if (!ufuk) drawMe(c);
         c.restore();                         // döndürme sonu
+        if (ufuk) {
+            ufukFog(c, w, h);
+            ufukOverlay(c, ay);
+            c.restore();
+            return;                          // yazılar ve düğmeler UfukHome'da
+        }
         c.save();
         c.scale(d, d);                       // düğmeler, kartlar ve baloncuk tasarım birimiyle çizilir
         float vw = (w - coverR) / d;        // sağdaki yüzen sütunun açık bıraktığı genişlik
@@ -645,7 +1040,7 @@ final class MapView extends View {
                 boolean need = wanted.contains(k);
                 Bitmap b0 = null;
                 if (need) {
-                    TileDisk dk = disk;
+                    TileDisk dk = (s == MapRender.DAY || s == MapRender.NIGHT) ? disk : null;   // ufuk paletleri diske yazılmaz
                     boolean night = s == MapRender.NIGHT;
                     if (dk != null) b0 = dk.read(night, z, tx, ty, null);
                     if (b0 == null) {
@@ -779,6 +1174,16 @@ final class MapView extends View {
             ly = (float) (oy + rY[i0] * ws);
         }
         routePath.moveTo(lx, ly);
+        pastPath.rewind();
+        if (ufuk && ns != null && i0 > 0 && route.cum != null) {
+            // son 3 km: sönük çizilir, ilerleme bir bakışta görünsün
+            double back = ns.progress - 3000;
+            int j = i0;
+            while (j > 0 && route.cum[j] > back) j--;
+            pastPath.moveTo((float) (ox + rX[j] * ws), (float) (oy + rY[j] * ws));
+            for (int k = j + 1; k <= i0; k++) pastPath.lineTo((float) (ox + rX[k] * ws), (float) (oy + rY[k] * ws));
+            pastPath.lineTo(lx, ly);
+        }
         float minStep = 2 * d;
         // yalnız ekrana (dönme payıyla) değen parçalar yola eklenir: yakın zumda uzun rotanın binlerce
         // noktası her karede çizgiye çevrilmez
@@ -802,6 +1207,24 @@ final class MapView extends View {
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeJoin(Paint.Join.ROUND);
+        if (ufuk) {                       // perspektifte çizgi ekranda ayrıca çizilir (ufukOverlay)
+            ufukRoute = true;
+            p.setStyle(Paint.Style.FILL);
+            return;
+        }
+        if (ufukFlat && upal != null) {
+            p.setColor(Ufuk.alpha(upal.route, 0x50));
+            p.setStrokeWidth(26 * d);
+            c.drawPath(routePath, p);
+            p.setColor(upal.route);
+            p.setStrokeWidth(10 * d);
+            c.drawPath(routePath, p);
+            p.setColor(upal.routeHi);
+            p.setStrokeWidth(3.5f * d);
+            c.drawPath(routePath, p);
+            p.setStyle(Paint.Style.FILL);
+            return;
+        }
         p.setColor(extreme ? 0xFF0E7490 : 0xFF1546B8);
         p.setStrokeWidth(12 * d);
         c.drawPath(routePath, p);
@@ -854,7 +1277,7 @@ final class MapView extends View {
         double remS = ns != null ? ns.remainingS() : route.timeS, remM = ns != null ? ns.remainingM() : route.length;
         etaDate.setTime(System.currentTimeMillis() + (long) (remS * 1000));
         String eta = etaFmt.format(etaDate);
-        String dur = remS >= 3600 ? (long) (remS / 3600) + " sa " + Math.round((remS % 3600) / 60) + " dk" : Math.max(1, Math.round(remS / 60)) + " dk";
+        String dur = RoutePlan.durShort(remS);
         float fullW = getWidth() / d;
         float bw = Math.min(460, fullW - 120), bh = 66;
         float bl = (fullW - bw) / 2, bt = visibleHeight - bh - BOTTOM_MARGIN;
@@ -1006,6 +1429,19 @@ final class MapView extends View {
     private static final float[][] M_TURN = {{0, .45f}, {0, -.05f}, {.36f, -.05f}};
 
     /** Manevra simgesi (beyaz), merkez (x,y), boyut sz. */
+    private int manOverride;
+
+    /** Manevra simgesini başka bir görünüm (UfukHome) için verilen renkle çizer. */
+    void drawManeuver(Canvas c, RoutePlan.Man m, float x, float y, float sz, int color) {
+        manOverride = color;
+        try {
+            drawManIcon(c, m, x, y, sz);
+        } finally {
+            manOverride = 0;
+            p.setStyle(Paint.Style.FILL);
+        }
+    }
+
     private void drawManIcon(Canvas c, RoutePlan.Man m, float x, float y, float sz) {
         float k = m.right ? 1 : -1;
         float[][] pts;
@@ -1031,7 +1467,7 @@ final class MapView extends View {
             default:
                 pts = M_TURN;
         }
-        p.setColor(extreme ? 0xFF22D3EE : Theme.AMBER);
+        p.setColor(manOverride != 0 ? manOverride : (extreme ? 0xFF22D3EE : Theme.AMBER));
         if (m.type == RoutePlan.ARRIVE) {
             c.drawCircle(x, y - sz * .14f, sz * .2f, p);
             Path t = tmpPath;
@@ -1097,6 +1533,7 @@ final class MapView extends View {
         c.translate(x, y);
         c.rotate(heading);
         c.scale(d, d);
+        if (ufuk) c.scale(1.7f, 1.7f);
         arrow.rewind();
         arrow.moveTo(0, -17);
         arrow.lineTo(12, 13);
@@ -1108,7 +1545,7 @@ final class MapView extends View {
         c.translate(0, 2);
         c.drawPath(arrow, p);
         c.translate(0, -2);
-        p.setColor(0xFF2F7CF6);
+        p.setColor(ufuk && upal != null ? upal.txt : 0xFF2F7CF6);
         c.drawPath(arrow, p);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(2.5f);

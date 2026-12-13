@@ -3,6 +3,7 @@ apkFileName: rx300.apk
 compressionType: false
 doNotCompress:
 - resources.arsc
+- mp4
 isFrameworkApk: false
 packageInfo:
   forcedPackageId: '127'

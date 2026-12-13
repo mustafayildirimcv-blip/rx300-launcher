@@ -36,7 +36,11 @@ import java.util.Locale;
 public class NereyeActivity extends Activity {
 
     static final String FILE = "adres_oberbayern_v2.bin";
-    private static final int BG = 0xFF0A0C10, CARD = 0xFF161B24, LINE = 0xFF2A313D, TXT = 0xFFF2F5FA, DIM = 0xFF8A93A3, ACC = 0xFF8FE9FF;
+    // renkler: klasik koyu tema; Ufuk açıksa onCreate'te paletten gelir
+    private int BG = 0xFF0A0C10, CARD = 0xFF161B24, LINE = 0xFF2A313D, TXT = 0xFFF2F5FA, DIM = 0xFF8A93A3, ACC = 0xFF8FE9FF;
+    private int FAINT = 0xFF5D6675, KEY = 0xFF1A202B, KEY2 = 0xFF28303E, KEYN = 0xFF212D40, KLINE = 0xFF273244, KLINE2 = 0xFF384457,
+            KLINEN = 0xFF33445E, NUM = 0xFF93C5FD, PRESS = 0xFF334155, PSTROKE = 0xFF60A5FA, GO = 0xFF2563EB, HOT = 0xFF67E8F9,
+            STAR = 0xFFFBBF24, KBG = 0xFF10141C, KBGL = 0xFF263040, SPACE = 0xFF1F2735, SPACEL = 0xFF2F3B4E, ROWDN = 0xFF1C2330, FAVDN = 0xFF243042;
 
     private static volatile AddressIndex index;
 
@@ -87,6 +91,29 @@ public class NereyeActivity extends Activity {
         bgThread.start();
         bg = new Handler(bgThread.getLooper());
 
+        if (Ufuk.enabled(this)) {
+            // Ufuk: açık/koyu palet, kutusuz tuşlar (ince çizgi), vurgu paletin rengi
+            Ufuk.Pal pl = Ufuk.pal(this);
+            BG = pl.dark ? pl.ground : pl.skyBot;
+            CARD = Ufuk.mix(BG, pl.txt, 0.04f);
+            LINE = pl.line;
+            TXT = pl.txt;
+            DIM = pl.dim;
+            ACC = pl.acc;
+            FAINT = pl.faint;
+            KEY = KEY2 = KEYN = SPACE = BG;
+            KLINE = KLINE2 = KLINEN = SPACEL = KBGL = pl.line;
+            NUM = pl.acc;
+            PRESS = Ufuk.mix(BG, pl.acc, 0.18f);
+            PSTROKE = pl.acc;
+            GO = pl.acc;
+            HOT = pl.acc;
+            STAR = pl.warm;
+            KBG = BG;
+            ROWDN = FAVDN = Ufuk.mix(BG, pl.acc, 0.12f);
+            getWindow().setStatusBarColor(pl.dark ? pl.skyTop : pl.skyTop);
+            getWindow().setNavigationBarColor(BG);
+        }
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
@@ -96,6 +123,13 @@ public class NereyeActivity extends Activity {
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         TextView back = button("‹", 44);
+        if (Ufuk.enabled(this)) {
+            Ufuk.styleBack(back, "");
+            back.setText("‹");
+            back.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34);
+            back.setGravity(android.view.Gravity.CENTER);
+            back.setPadding(0, 0, 0, dp(4));
+        }
         back.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -105,7 +139,7 @@ public class NereyeActivity extends Activity {
         top.addView(back, new LinearLayout.LayoutParams(dp(64), dp(64)));
         q = new EditText(this);
         q.setHint("Nereye?  Adres, sokak ya da yer");
-        q.setHintTextColor(0xFF5D6675);
+        q.setHintTextColor(FAINT);
         q.setTextColor(TXT);
         q.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
         q.setSingleLine(true);
@@ -116,7 +150,7 @@ public class NereyeActivity extends Activity {
         GradientDrawable qb = new GradientDrawable();
         qb.setColor(CARD);
         qb.setCornerRadius(dp(18));
-        qb.setStroke(Math.max(1, dp(1)), 0xFF3C4656);
+        qb.setStroke(Math.max(1, dp(1)), LINE);
         q.setBackground(qb);
         LinearLayout.LayoutParams qp = new LinearLayout.LayoutParams(0, dp(64), 1f);
         qp.leftMargin = dp(8);
@@ -225,9 +259,9 @@ public class NereyeActivity extends Activity {
         kb.setLayoutParams(kbp);
         kb.setPadding(dp(6), dp(8), dp(6), dp(8));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF10141C);
+        bg.setColor(KBG);
         bg.setCornerRadius(dp(16));
-        bg.setStroke(Math.max(1, dp(1)), 0xFF263040);
+        bg.setStroke(Math.max(1, dp(1)), KBGL);
         kb.setBackground(bg);
 
         String[][] rows = {
@@ -248,9 +282,9 @@ public class NereyeActivity extends Activity {
             rlp.bottomMargin = gap;
             for (final String label : r) {
                 boolean bk = "⌫".equals(label);
-                int bgCol = bk ? 0xFF28303E : (isNumRow ? 0xFF212D40 : 0xFF1A202B);
-                int stCol = bk ? 0xFF384457 : (isNumRow ? 0xFF33445E : 0xFF273244);
-                int txtCol = isNumRow ? 0xFF93C5FD : TXT;
+                int bgCol = bk ? KEY2 : (isNumRow ? KEYN : KEY);
+                int stCol = bk ? KLINE2 : (isNumRow ? KLINEN : KLINE);
+                int txtCol = isNumRow ? NUM : TXT;
                 final TextView k = keyBtn(label, bgCol, stCol, txtCol);
                 if (!bk) keyViews.put(label.toLowerCase(Locale.ROOT), k);
                 k.setOnClickListener(new View.OnClickListener() {
@@ -276,7 +310,7 @@ public class NereyeActivity extends Activity {
         bot.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52));
 
-        TextView clear = keyBtn("Temizle", 0xFF28303E, 0xFF384457, TXT);
+        TextView clear = keyBtn("Temizle", KEY2, KLINE2, TXT);
         clear.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
@@ -287,7 +321,7 @@ public class NereyeActivity extends Activity {
         clp.leftMargin = gap / 2; clp.rightMargin = gap / 2;
         bot.addView(clear, clp);
 
-        TextView space = keyBtn("BOŞLUK", 0xFF1F2735, 0xFF2F3B4E, TXT);
+        TextView space = keyBtn("BOŞLUK", SPACE, SPACEL, TXT);
         space.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
@@ -298,7 +332,7 @@ public class NereyeActivity extends Activity {
         slp.leftMargin = gap / 2; slp.rightMargin = gap / 2;
         bot.addView(space, slp);
 
-        TextView go = keyBtn("Git", 0xFF2563EB, 0xFF60A5FA, TXT);
+        TextView go = keyBtn("Git", GO, PSTROKE, 0xFFFFFFFF);
         go.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
@@ -322,9 +356,9 @@ public class NereyeActivity extends Activity {
         t.setGravity(Gravity.CENTER);
         StateListDrawable st = new StateListDrawable();
         GradientDrawable dn = new GradientDrawable();
-        dn.setColor(0xFF334155);
+        dn.setColor(PRESS);
         dn.setCornerRadius(dp(10));
-        dn.setStroke(Math.max(1, dp(1)), 0xFF60A5FA);
+        dn.setStroke(Math.max(1, dp(1)), PSTROKE);
         GradientDrawable nm = new GradientDrawable();
         nm.setColor(color);
         nm.setCornerRadius(dp(10));
@@ -404,7 +438,7 @@ public class NereyeActivity extends Activity {
             TextView tv = e.getValue();
             tv.setAlpha(1f);
             tv.setTypeface(Theme.medium());
-            tv.setTextColor(Character.isDigit(ch) ? 0xFF93C5FD : TXT);
+            tv.setTextColor(Character.isDigit(ch) ? NUM : TXT);
         }
     }
 
@@ -448,15 +482,15 @@ public class NereyeActivity extends Activity {
             if (isDig && !typingDigits) {
                 tv.setAlpha(0.60f);
                 tv.setTypeface(Theme.medium());
-                tv.setTextColor(0xFF93C5FD);
+                tv.setTextColor(NUM);
             } else if (next.contains(ch)) {
                 tv.setAlpha(1f);
                 tv.setTypeface(Theme.bold());
-                tv.setTextColor(0xFF67E8F9);
+                tv.setTextColor(HOT);
             } else {
                 tv.setAlpha(0.30f);
                 tv.setTypeface(Theme.medium());
-                tv.setTextColor(isDig ? 0xFF93C5FD : TXT);
+                tv.setTextColor(isDig ? NUM : TXT);
             }
         }
     }
@@ -595,7 +629,7 @@ public class NereyeActivity extends Activity {
         favList.removeAllViews();
         TextView fh = new TextView(this);
         fh.setText("★  YILDIZLILAR");
-        fh.setTextColor(0xFFFBBF24);
+        fh.setTextColor(STAR);
         fh.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         fh.setLetterSpacing(0.1f);
         fh.setPadding(dp(14), dp(6), 0, dp(6));
@@ -698,7 +732,7 @@ public class NereyeActivity extends Activity {
         r.setPadding(0, dp(6), dp(16), dp(6));
         StateListDrawable s = new StateListDrawable();
         GradientDrawable dn = new GradientDrawable();
-        dn.setColor(0xFF1C2330);
+        dn.setColor(ROWDN);
         dn.setCornerRadius(dp(14));
         s.addState(new int[]{android.R.attr.state_pressed}, dn);
         s.addState(new int[]{}, new android.graphics.drawable.ColorDrawable(0));
@@ -752,7 +786,7 @@ public class NereyeActivity extends Activity {
         final TextView star = new TextView(this);
         final boolean[] fav = {isFavorite(h)};
         star.setText(fav[0] ? "★" : "☆");
-        star.setTextColor(fav[0] ? 0xFFFBBF24 : DIM);
+        star.setTextColor(fav[0] ? STAR : DIM);
         star.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
         star.setGravity(Gravity.CENTER);
         star.setOnClickListener(new View.OnClickListener() {
@@ -760,7 +794,7 @@ public class NereyeActivity extends Activity {
                 toggleFavorite(h);
                 fav[0] = !fav[0];
                 star.setText(fav[0] ? "★" : "☆");
-                star.setTextColor(fav[0] ? 0xFFFBBF24 : DIM);
+                star.setTextColor(fav[0] ? STAR : DIM);
                 refreshFavorites();
             }
         });
@@ -793,7 +827,7 @@ public class NereyeActivity extends Activity {
         t.setGravity(Gravity.CENTER);
         StateListDrawable s = new StateListDrawable();
         GradientDrawable dn = new GradientDrawable();
-        dn.setColor(0xFF243042);
+        dn.setColor(FAVDN);
         dn.setCornerRadius(dp(16));
         GradientDrawable nm = new GradientDrawable();
         nm.setColor(CARD);
@@ -817,7 +851,8 @@ public class NereyeActivity extends Activity {
         @Override
         protected void onDraw(Canvas c) {
             float d = getResources().getDisplayMetrics().density, cx = getWidth() / 2f, cy = getHeight() / 2f;
-            int col = type == 0 ? ACC : type == 2 ? 0xFF3FB37F : type == 9 ? 0xFFB9C2D0 : 0xFF6B7585;
+            Ufuk.Pal up = Ufuk.enabled(getContext()) ? Ufuk.pal(getContext()) : null;
+            int col = type == 0 ? (up != null ? up.acc : 0xFF8FE9FF) : type == 2 ? 0xFF3FB37F : type == 9 ? 0xFFB9C2D0 : 0xFF6B7585;
             p.setColor((col & 0x00FFFFFF) | 0x26000000);
             c.drawCircle(cx, cy, 22 * d, p);
             p.setColor(col);
@@ -836,7 +871,7 @@ public class NereyeActivity extends Activity {
                 path.lineTo(cx, cy + 12 * d);
                 path.close();
                 c.drawPath(path, p);
-                p.setColor(0xFF0A0C10);
+                p.setColor(up != null ? (up.dark ? up.ground : up.skyBot) : 0xFF0A0C10);
                 c.drawCircle(cx, cy - 3 * d, 3.2f * d, p);
             }
         }

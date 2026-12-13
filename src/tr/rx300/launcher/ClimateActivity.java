@@ -60,6 +60,21 @@ public class ClimateActivity extends Activity {
         // ekranda görünmeyen klima paneli: hava yönü ve fan adımlarını (modeTo / fanTo) o yürütür
         ctl = new ClimateCtl(this);
         ctl.setClimate(MainActivity.sharedClimate);
+        if (Ufuk.enabled(this)) {
+            // Ufuk tasarımı: araçlı klima sayfası
+            ufuk = new UfukClimate(this, new UfukClimate.Act() {
+                @Override public void send(int cmd) { ClimateActivity.this.send(cmd); }
+                @Override public void mode(int i) { ctl.modeTo(i); }
+                @Override public void fan(int n) { ctl.fanTo(n); }
+                @Override public void power() { press(ClimateArt.B_POWER); }
+                @Override public void back() { finish(); }
+            });
+            Ufuk.Pal pl = Ufuk.pal(this);
+            getWindow().setStatusBarColor(pl.skyTop);
+            getWindow().setNavigationBarColor(pl.dark ? pl.ground : pl.skyBot);
+            setContentView(ufuk);
+            return;
+        }
         setContentView(LeftBar.wrap(this, root, -1));
     }
 
@@ -84,11 +99,14 @@ public class ClimateActivity extends Activity {
         if (scene != null) scene.art.release();
     }
 
+    private UfukClimate ufuk;
+
     void onClimate(Climate.State s) {
         st = s;
         air = from(s);
         ctl.update(s);
         scene.invalidate();
+        if (ufuk != null) ufuk.set(s);
     }
 
     private Climate.State st;
@@ -189,6 +207,10 @@ public class ClimateActivity extends Activity {
                 swX = e.getRawX();
                 swY = e.getRawY();
                 int[] xy = new int[2];
+                if (ufuk != null) {
+                    swOk = !ufuk.inControls(e.getY());
+                    break;
+                }
                 scene.getLocationOnScreen(xy);
                 swOk = swY < xy[1] + scene.art.barTop();   // alt çubuktaki düğmelerle karışmasın
                 break;

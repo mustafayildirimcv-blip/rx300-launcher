@@ -216,6 +216,27 @@ final class RouteGraph {
         int visited;
     }
 
+    /**
+     * Hedefe rota: en yakın yola oturtulan hedef ulaşılamıyorsa (ör. çift şeritli yolun yalnız bir yönü, dönüş
+     * yasaklarıyla kapalı kenar) yakındaki diğer yön/kenarlar da denenir, en kısa süreli rota seçilir.
+     */
+    Path routeTo(Snap s, double lat, double lon, double maxM) {
+        Snap t = snap(lat, lon, Double.NaN, maxM);
+        if (s == null || t == null) return null;
+        Path p = route(s, t);
+        if (p != null) return p;
+        Path best = null;
+        java.util.HashSet<Integer> tried = new java.util.HashSet<>();
+        tried.add(t.edge);
+        for (double hd = 0; hd < 360; hd += 45) {
+            Snap u = snap(lat, lon, hd, Math.min(maxM, 150));
+            if (u == null || !tried.add(u.edge)) continue;
+            Path q = route(s, u);
+            if (q != null && (best == null || q.timeS < best.timeS)) best = q;
+        }
+        return best;
+    }
+
     synchronized Path route(Snap s, Snap t) {
         if (s == null || t == null) return null;
         if (g == null) {

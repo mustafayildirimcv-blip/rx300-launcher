@@ -23,7 +23,22 @@ import java.util.Locale;
  * Soldan sağa kaydırınca göstergeye döner. İstasyonlar internetsiz (OSM, res/raw/fuel_osm.txt).
  */
 public class FuelActivity extends Activity implements Drive.Listener {
-    private static final int BG = 0xFF0A0C10, CARD = 0xFF161B24, LINE = 0xFF2A313D, TXT = 0xFFF2F5FA, DIM = 0xFF8A93A3;
+    // renkler: klasik koyu; Ufuk açıksa onCreate'te paletten
+    private int BG = 0xFF0A0C10, CARD = 0xFF161B24, LINE = 0xFF2A313D, TXT = 0xFFF2F5FA, DIM = 0xFF8A93A3, ACCC = 0xFF8FE9FF, PRESS = 0xFF243042;
+    private boolean ufukOn;
+
+    private void ufukColors() {
+        if (!Ufuk.enabled(this)) return;
+        ufukOn = true;
+        Ufuk.Pal pl = Ufuk.pal(this);
+        BG = pl.dark ? pl.ground : pl.skyBot;
+        CARD = Ufuk.mix(BG, pl.txt, pl.dark ? 0.06f : 0.04f);
+        LINE = pl.line;
+        TXT = pl.txt;
+        DIM = pl.dim;
+        ACCC = pl.acc;
+        PRESS = Ufuk.mix(BG, pl.acc, 0.15f);
+    }
     static final int AMBER = 0xFFF59E0B;
     static final int MAX_ROWS = 15;
 
@@ -54,6 +69,7 @@ public class FuelActivity extends Activity implements Drive.Listener {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        ufukColors();
         Ui.apply(this);
         ensureData(this);
         getWindow().setStatusBarColor(BG);
@@ -73,10 +89,20 @@ public class FuelActivity extends Activity implements Drive.Listener {
         title.setTextColor(TXT);
         title.setTextSize(30);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        top.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        if (ufukOn) {
+            Ufuk.styleBack(title, "Benzin");
+            title.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    finish();
+                }
+            });
+            top.addView(title, new LinearLayout.LayoutParams(-2, -2));
+            top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+        } else top.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         TextView refreshBtn = new TextView(this);
         refreshBtn.setText("Fiyat Yenile");
-        refreshBtn.setTextColor(0xFF8FE9FF);
+        refreshBtn.setTextColor(ACCC);
         refreshBtn.setTextSize(13);
         refreshBtn.setPadding(dp(10), dp(4), dp(10), dp(4));
         refreshBtn.setOnClickListener(new View.OnClickListener() {
@@ -139,6 +165,7 @@ public class FuelActivity extends Activity implements Drive.Listener {
             public void onStopNav() {
             }
         });
+        if (ufukOn) map.setUfukFlat(true);
         map.setFuelPins(FuelData.all(), new Runnable() {
             @Override public void run() {
                 finish();
@@ -150,7 +177,7 @@ public class FuelActivity extends Activity implements Drive.Listener {
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(0, -1, 56);
         mp.leftMargin = dp(16);
         root.addView(mb, mp);
-        setContentView(LeftBar.wrap(this, root, -1));
+        setContentView(ufukOn ? root : LeftBar.wrap(this, root, -1));
     }
 
     @Override
@@ -269,7 +296,7 @@ public class FuelActivity extends Activity implements Drive.Listener {
         v.setPadding(dp(14), dp(8), dp(16), dp(8));
         StateListDrawable s = new StateListDrawable();
         GradientDrawable dn = new GradientDrawable();
-        dn.setColor(0xFF243042);
+        dn.setColor(PRESS);
         dn.setCornerRadius(dp(16));
         GradientDrawable up = new GradientDrawable();
         up.setColor(CARD);

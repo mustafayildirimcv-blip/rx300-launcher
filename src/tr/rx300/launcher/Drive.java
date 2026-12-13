@@ -137,6 +137,7 @@ final class Drive {
     private final LocationListener gps = new LocationListener() {
         @Override
         public void onLocationChanged(Location l) {
+            if (Demo.running) return;   // tanıtımda emülatörün sabit konumu taklit sürüşü bozmasın
             noteGpsFix(l);
             feed(l);
         }
@@ -162,6 +163,12 @@ final class Drive {
         }
     }
 
+    /** Tanıtım modu: taklit konum (gerçek GPS gibi işlenir). */
+    void demoFeed(Location l) {
+        noteGpsFix(l);
+        feed(l);
+    }
+
     private void feed(final Location l) {
         long now = System.currentTimeMillis();
         boolean isGps = LocationManager.GPS_PROVIDER.equals(l.getProvider());
@@ -182,7 +189,7 @@ final class Drive {
             resetTrip();
             tripStart = now;
         }
-        if (prev != null && v > 3 && (!l.hasAccuracy() || l.getAccuracy() < 40)) {
+        if (prev != null && v > 3 && !Demo.running && (!l.hasAccuracy() || l.getAccuracy() < 40)) {
             double d = prev.distanceTo(l);
             long dt = now - tripLast;
             if (d < 200 && dt < 10000) {
@@ -191,7 +198,7 @@ final class Drive {
                 TripStats.record(ctx, d, dt, v);
             }
         }
-        if (v > maxKmh && v < 260 && (!l.hasAccuracy() || l.getAccuracy() < 25)) maxKmh = v;
+        if (v > maxKmh && v < 260 && !Demo.running && (!l.hasAccuracy() || l.getAccuracy() < 25)) maxKmh = v;
         prev = l;
         tripLast = now;
         loc = l;

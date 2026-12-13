@@ -29,7 +29,22 @@ import java.util.Locale;
  * Bir satıra dokununca ana ekran navigasyonu oraya rota başlatır (Nereye? ile aynı yol: MainActivity "nav_ll").
  */
 public class ParkActivity extends Activity {
-    private static final int BG = 0xFF0A0C10, CARD = 0xFF161B24, LINE = 0xFF2A313D, TXT = 0xFFF2F5FA, DIM = 0xFF8A93A3;
+    // renkler: klasik koyu; Ufuk açıksa onCreate'te paletten
+    private int BG = 0xFF0A0C10, CARD = 0xFF161B24, LINE = 0xFF2A313D, TXT = 0xFFF2F5FA, DIM = 0xFF8A93A3, ACCC = 0xFF8FE9FF, PRESS = 0xFF243042;
+    private boolean ufukOn;
+
+    private void ufukColors() {
+        if (!Ufuk.enabled(this)) return;
+        ufukOn = true;
+        Ufuk.Pal pl = Ufuk.pal(this);
+        BG = pl.dark ? pl.ground : pl.skyBot;
+        CARD = Ufuk.mix(BG, pl.txt, pl.dark ? 0.06f : 0.04f);
+        LINE = pl.line;
+        TXT = pl.txt;
+        DIM = pl.dim;
+        ACCC = pl.acc;
+        PRESS = Ufuk.mix(BG, pl.acc, 0.15f);
+    }
     static final int C_PR = 0xFF3B82F6, C_PAID = 0xFFEF4444, C_SHOP = 0xFF10B981, C_FREE = 0xFF14B8A6;
 
     static int typeColor(int t) {
@@ -75,6 +90,7 @@ public class ParkActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        ufukColors();
         Ui.apply(this);   // ekran boyutuna göre ölçek (tasarım 1280×720)
         ensureData(this);
         if (popup()) {
@@ -85,11 +101,18 @@ public class ParkActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
         root.setPadding(dp(20), dp(14), dp(20), 0);
+        if (ufukOn) {
+            Ufuk.Pal pl = Ufuk.pal(this);
+            root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{pl.skyTop, pl.skyBot, BG, BG}));
+            root.setPadding(dp(36), dp(20), dp(36), 0);
+            getWindow().setStatusBarColor(pl.skyTop);
+        }
 
         // üst çubuk: geri + başlık + filtreler
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         TextView back = chip("‹  Geri", false);
+        if (ufukOn) Ufuk.styleBack(back, "Geri");
         back.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -102,6 +125,10 @@ public class ParkActivity extends Activity {
         title.setTextColor(TXT);
         title.setTextSize(30);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        if (ufukOn) {
+            title.setVisibility(View.GONE);       // başlık geri düğmesinde
+            back.setText("‹   Park");
+        }
         title.setPadding(dp(18), 0, dp(18), 0);
         top.addView(title);
         HorizontalScrollView hs = new HorizontalScrollView(this);
@@ -134,6 +161,13 @@ public class ParkActivity extends Activity {
         status.setTextSize(16);
         status.setPadding(dp(4), dp(10), 0, dp(6));
         root.addView(status);
+        if (ufukOn) {
+            status.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+            status.setPadding(dp(4), dp(14), 0, dp(12));
+            View hz = new View(this);
+            hz.setBackgroundColor(Ufuk.alpha(Ufuk.pal(this).acc, 0x99));
+            root.addView(hz, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
+        }
 
         ScrollView sv = new ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
@@ -142,7 +176,7 @@ public class ParkActivity extends Activity {
         list.setPadding(0, 0, 0, dp(20));
         sv.addView(list);
         root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
-        setContentView(LeftBar.wrap(this, root, LeftBar.PARK));
+        setContentView(ufukOn ? root : LeftBar.wrap(this, root, LeftBar.PARK));
     }
 
     private void buildPopup() {
@@ -283,7 +317,7 @@ public class ParkActivity extends Activity {
         v.setPadding(dp(14), dp(8), dp(18), dp(8));
         StateListDrawable s = new StateListDrawable();
         GradientDrawable dn = new GradientDrawable();
-        dn.setColor(0xFF243042);
+        dn.setColor(PRESS);
         dn.setCornerRadius(dp(16));
         GradientDrawable up = new GradientDrawable();
         up.setColor(CARD);
@@ -293,8 +327,24 @@ public class ParkActivity extends Activity {
         s.addState(new int[]{}, up);
         v.setBackground(s);
         v.setMinimumHeight(dp(84));
+        if (ufukOn) {
+            // kutusuz satır: basınca hafif vurgu, altında ince çizgi
+            StateListDrawable us = new StateListDrawable();
+            GradientDrawable udn = new GradientDrawable();
+            udn.setColor(PRESS);
+            udn.setCornerRadius(dp(12));
+            us.addState(new int[]{android.R.attr.state_pressed}, udn);
+            GradientDrawable uline = new GradientDrawable();
+            uline.setColor(0);
+            android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
+                    new android.graphics.drawable.ColorDrawable(LINE), new android.graphics.drawable.ColorDrawable(BG)});
+            ld.setLayerInset(1, 0, 0, 0, Math.max(1, dp(1)));
+            us.addState(new int[]{}, ld);
+            v.setBackground(us);
+            v.setPadding(dp(6), dp(10), dp(6), dp(10));
+        }
         int type = (Integer) r[0];
-        v.addView(new Badge(this, type, (String) r[3]), new LinearLayout.LayoutParams(dp(64), dp(64)));
+        v.addView(new Badge(this, type, (String) r[3], ufukOn), new LinearLayout.LayoutParams(dp(ufukOn ? 56 : 64), dp(ufukOn ? 56 : 64)));
 
         LinearLayout tx = new LinearLayout(this);
         tx.setOrientation(LinearLayout.VERTICAL);
@@ -321,9 +371,10 @@ public class ParkActivity extends Activity {
         dd.setText(km(km));
         dd.setTextColor(TXT);
         dd.setTextSize(24);
-        dd.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        dd.setTypeface(Typeface.create(ufukOn ? "sans-serif-medium" : "sans-serif-light", Typeface.NORMAL));
         dd.setPadding(0, 0, dp(18), 0);
         v.addView(dd);
+        if (ufukOn) a.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
 
         TextView go = new TextView(this);
         go.setText("➤");
@@ -333,6 +384,14 @@ public class ParkActivity extends Activity {
         GradientDrawable gb = new GradientDrawable();
         gb.setColor(C_PR);
         gb.setCornerRadius(dp(14));
+        if (ufukOn) {
+            Ufuk.Pal pl = Ufuk.pal(this);
+            gb.setColor(Ufuk.alpha(pl.acc, 0x18));
+            gb.setShape(GradientDrawable.OVAL);
+            gb.setStroke(Math.max(1, Math.round(dp(1.5f))), pl.acc);
+            go.setTextColor(pl.acc);
+            go.setTextSize(22);
+        }
         go.setBackground(gb);
         v.addView(go, new LinearLayout.LayoutParams(dp(64), dp(64)));
 
@@ -368,6 +427,20 @@ public class ParkActivity extends Activity {
     }
 
     private void styleChip(TextView c, boolean on) {
+        if (ufukOn) {
+            // sekme: yazı, seçiliyse kalın ve altı çizili
+            Ufuk.Pal pl = Ufuk.pal(this);
+            c.setTextColor(on ? pl.txt : pl.dim);
+            c.setTypeface(Typeface.create(on ? "sans-serif-medium" : "sans-serif-light", Typeface.NORMAL));
+            c.setTextSize(20);
+            if (on) {
+                android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
+                        new android.graphics.drawable.ColorDrawable(pl.acc)});
+                ld.setLayerInset(0, dp(20), dp(44), dp(20), dp(9));
+                c.setBackground(ld);
+            } else c.setBackground(null);
+            return;
+        }
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(dp(14));
         g.setColor(on ? C_PR : CARD);
@@ -383,8 +456,15 @@ public class ParkActivity extends Activity {
         private final int type;
         private final String label;
 
+        private final boolean outline;
+
         Badge(android.content.Context c, int type, String rule) {
+            this(c, type, rule, false);
+        }
+
+        Badge(android.content.Context c, int type, String rule, boolean outline) {
             super(c);
+            this.outline = outline;
             this.type = type;
             if (type == ParkData.PR) label = "P+R";
             else if (type == ParkData.PAID) label = "€";
@@ -399,8 +479,20 @@ public class ParkActivity extends Activity {
             float w = getWidth(), h = getHeight();
             rf.set(0, 0, w, h);
             p.setColor(typeColor(type));
-            c.drawRoundRect(rf, w * 0.25f, w * 0.25f, p);
-            p.setColor(0xFFFFFFFF);
+            if (outline) {
+                // Ufuk: renkli ince halka, içinde aynı renkte yazı
+                p.setStyle(Paint.Style.FILL);
+                p.setColor((typeColor(type) & 0x00FFFFFF) | 0x22000000);
+                c.drawCircle(w / 2, h / 2, w / 2 - 2, p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(Math.max(1.5f, w * 0.04f));
+                p.setColor(typeColor(type));
+                c.drawCircle(w / 2, h / 2, w / 2 - 2, p);
+                p.setStyle(Paint.Style.FILL);
+            } else {
+                c.drawRoundRect(rf, w * 0.25f, w * 0.25f, p);
+                p.setColor(0xFFFFFFFF);
+            }
             p.setTextAlign(Paint.Align.CENTER);
             p.setTypeface(Typeface.DEFAULT_BOLD);
             p.setTextSize(label.length() >= 3 ? h * 0.30f : h * 0.42f);

@@ -210,6 +210,12 @@ final class RoutePlan {
         return o;
     }
 
+    /** Kalan süre metni: "7 dk", "1 sa 5 dk". Dakika önce yuvarlanır ("1 sa 60 dk" olmasın). */
+    static String durShort(double seconds) {
+        long min = Math.max(1, Math.round(seconds / 60));
+        return min < 60 ? min + " dk" : (min / 60) + " sa " + (min % 60) + " dk";
+    }
+
     static double norm(double a) {
         a = ((a % 360) + 360) % 360;
         return a > 180 ? a - 360 : a;
