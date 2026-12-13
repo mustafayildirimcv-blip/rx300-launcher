@@ -49,6 +49,7 @@ final class UfukHome extends View {
     private static final int H_NEREYE = 1, H_EV = 2, H_IS = 3, H_MUSIC = 4, H_MODE = 5, H_RADAR = 6, H_SPEED = 7,
             H_STOP = 8, H_PLUS = 9, H_MINUS = 10, H_LOC = 11, H_POWER = 12, H_TL = 13, H_TR = 14, H_FAN = 15,
             H_AUTO = 16, H_AC = 17, H_MENU = 18, H_MIC = 19, H_CLOSE = 20;
+    private static final int H_NP = 21, H_PREV = 22, H_PLAY = 23, H_NEXT = 24;
     private static final int H_ITEM = 100, H_PMODE = 200, H_PDAY = 300, H_PNIGHT = 400;
     private final int[] hitId = new int[64];
     private final RectF[] hitR = new RectF[64];
@@ -145,6 +146,7 @@ final class UfukHome extends View {
         } else {
             drawTop(c);
             drawMapRings(c);
+            drawNowPlaying(c);
         }
         c.restore();
         // alt klima şeridi (her sayfada)
@@ -233,9 +235,7 @@ final class UfukHome extends View {
             p.setColor(pal.acc);
             c.drawRect(40, 13, 40 + 1200 * prog, 15, p);
         }
-        String mline = ttl == null || ttl.isEmpty() ? "Müzik" : ttl + (mc.uArtist() != null && !mc.uArtist().isEmpty() ? " — " + mc.uArtist() : "");
-        text(c, ellipsize(mline, 520, 15, reg), 40, 40, 15, reg, pal.dim, Paint.Align.LEFT);
-        hit(H_MUSIC, 30, 0, 600, 56);
+        hit(H_MUSIC, 30, 0, 600, 30);
         // gündüz/gece düğmesi + radar noktası
         boolean pd = downId == H_MODE;
         ring(c, 1190, 38, 20, pal.acc, pd);
@@ -340,6 +340,117 @@ final class UfukHome extends View {
         p.setStyle(Paint.Style.FILL);
         text(c, "rotayı bitir", 1208, 231, 12, reg, pal.faint, Paint.Align.RIGHT);
         hit(H_STOP, 1120, 200, 1262, 250);
+    }
+
+    private final Path tri = new Path();
+    private Shader npShader;
+    private int npKey;
+
+    /** Radyo mu çalıyor (yoksa Bluetooth müzik). */
+    private boolean radioActive() {
+        if (RadioService.playing || RadioService.loading) return true;
+        boolean bt = a.music != null && a.music.uPlaying();
+        return !bt && !RadioService.curUrl.isEmpty();     // son seçilen radyo (duraklatılmış)
+    }
+
+    /**
+     * Çalan (sürücü tarafı, solda): kaynak, ad, sanatçı / yayın; altında önceki · oynat/duraklat · sonraki.
+     * Haritanın üstünde okunması için soldan sağa eriyen zemin rengi.
+     */
+    private void drawNowPlaying(Canvas c) {
+        boolean radio = radioActive();
+        MusicCard mc = a.music;
+        String title, sub, src;
+        boolean playing;
+        if (radio) {
+            src = "RADYO";
+            title = RadioService.curName.isEmpty() ? "Radyo" : RadioService.curName;
+            sub = RadioService.loading ? "Bağlanıyor…" : RadioService.curSub;
+            playing = RadioService.playing;
+        } else {
+            src = "BLUETOOTH";
+            title = mc != null && mc.uTitle() != null && !mc.uTitle().isEmpty() ? mc.uTitle() : "Müzik";
+            sub = mc != null && mc.uArtist() != null ? mc.uArtist() : "";
+            playing = mc != null && mc.uPlaying();
+        }
+        int g = pal.ground;
+        if (npShader == null || npKey != g) {
+            npKey = g;
+            npShader = new LinearGradient(0, 0, 460, 0, new int[]{Ufuk.alpha(g, 0xE6), Ufuk.alpha(g, 0xB0), Ufuk.alpha(g, 0)}, new float[]{0f, 0.6f, 1f}, Shader.TileMode.CLAMP);
+        }
+        p.setShader(npShader);
+        c.drawRect(0, 300, 460, 560, p);
+        p.setShader(null);
+        text(c, src, 48, 340, 13, med, pal.acc, Paint.Align.LEFT);
+        if (playing) {      // küçük canlı çubuklar
+            long t = System.currentTimeMillis();
+            p.setColor(pal.acc);
+            for (int k = 0; k < 3; k++) {
+                float hh = 4 + 8 * (float) Math.abs(Math.sin(t / 220.0 + k * 1.3));
+                c.drawRect(48 + tw(src, 13, med) + 10 + k * 6, 340 - hh, 48 + tw(src, 13, med) + 14 + k * 6, 340, p);
+            }
+        }
+        text(c, ellipsize(title, 360, 26, med), 48, 376, 26, med, pal.txt, Paint.Align.LEFT);
+        if (sub != null && !sub.isEmpty()) text(c, ellipsize(sub, 360, 16, light), 48, 402, 16, light, pal.dim, Paint.Align.LEFT);
+        hit(H_NP, 36, 318, 420, 414);
+        // düğmeler
+        float y = 460;
+        float[] xs = {74, 154, 234};
+        int[] ids = {H_PREV, H_PLAY, H_NEXT};
+        for (int i = 0; i < 3; i++) {
+            float x = xs[i], rr = i == 1 ? 30 : 24;
+            boolean pr = downId == ids[i];
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(Ufuk.alpha(pal.acc, pr ? 0x50 : i == 1 ? 0x26 : 0x10));
+            c.drawCircle(x, y, rr, p);
+            stroke(i == 1 ? pal.acc : Ufuk.alpha(pal.acc, 0x90), 1.6f);
+            c.drawCircle(x, y, rr, p);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(pal.txt);
+            if (i == 1) {
+                if (playing) {
+                    c.drawRect(x - 8, y - 11, x - 3, y + 11, p);
+                    c.drawRect(x + 3, y - 11, x + 8, y + 11, p);
+                } else {
+                    tri.rewind();
+                    tri.moveTo(x - 6, y - 12);
+                    tri.lineTo(x + 11, y);
+                    tri.lineTo(x - 6, y + 12);
+                    tri.close();
+                    c.drawPath(tri, p);
+                }
+            } else {
+                float sg = i == 0 ? -1 : 1;
+                for (int k = 0; k < 2; k++) {
+                    float o = sg * (k * 9 - 4.5f);
+                    tri.rewind();
+                    tri.moveTo(x + o + sg * 7, y);
+                    tri.lineTo(x + o - sg * 4, y - 8);
+                    tri.lineTo(x + o - sg * 4, y + 8);
+                    tri.close();
+                    c.drawPath(tri, p);
+                }
+            }
+            hit(ids[i], x - 38, y - 38, x + 38, y + 38);
+        }
+    }
+
+    /** Radyoda önceki/sonraki: favori istasyonlar arasında dolaşır. */
+    private void radioStep(int dir) {
+        try {
+            org.json.JSONArray arr = new org.json.JSONArray(a.getSharedPreferences("rx_radio", android.content.Context.MODE_PRIVATE).getString("favs", "[]"));
+            if (arr.length() == 0) {
+                android.widget.Toast.makeText(a, "Favori istasyon yok", android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
+            int cur = -1;
+            for (int i = 0; i < arr.length(); i++) if (arr.getJSONObject(i).getString("url").equals(RadioService.curUrl)) cur = i;
+            int n = ((cur < 0 ? (dir > 0 ? -1 : 0) : cur) + dir + arr.length()) % arr.length();
+            org.json.JSONObject o = arr.getJSONObject(n);
+            RadioService.play(a, o.getString("name"), o.optString("sub", ""), o.getString("url"));
+        } catch (Throwable t) {
+            RxLog.w(t);
+        }
     }
 
     private void drawMapRings(Canvas c) {
@@ -764,6 +875,21 @@ final class UfukHome extends View {
                 break;
             case H_MUSIC:
                 a.startActivity(new Intent(a, MusicActivity.class));
+                break;
+            case H_NP:
+                a.startActivity(new Intent(a, radioActive() ? RadioActivity.class : MusicActivity.class));
+                break;
+            case H_PLAY:
+                if (radioActive()) RadioService.toggle(a);
+                else a.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+                break;
+            case H_PREV:
+                if (radioActive()) radioStep(-1);
+                else a.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS);
+                break;
+            case H_NEXT:
+                if (radioActive()) radioStep(1);
+                else a.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_NEXT);
                 break;
             case H_MODE:
                 Ufuk.cycleMode(getContext());
