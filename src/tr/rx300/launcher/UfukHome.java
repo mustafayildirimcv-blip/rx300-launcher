@@ -128,11 +128,34 @@ final class UfukHome extends View {
         p.setShader(skyShader);
         c.drawRect(0, 0, w, hz, p);
         boolean alert = alert();
+        float bd = (float) stepBend();
+        // ışıltı virajın yönüne kayar
+        c.save();
+        c.translate(bd * w * 0.22f, 0);
         p.setShader(alert ? alertShader : glowShader);
-        c.drawRect(0, hz - 70 * u, w, hz + 70 * u, p);
+        c.drawRect(-w * 0.3f, hz - 70 * u, w * 1.3f, hz + 70 * u, p);
         p.setShader(null);
-        p.setColor(alert ? Ufuk.RED : Ufuk.alpha(pal.acc, pal.dark ? 0x99 : 0x88));
-        c.drawRect(0, hz - Math.max(1, u * 0.5f), w, hz + Math.max(1, u * 0.5f), p);
+        c.restore();
+        int lineCol = alert ? Ufuk.RED : Ufuk.alpha(pal.acc, pal.dark ? 0x99 : 0x88);
+        if (Math.abs(bd) < 0.003f) {
+            p.setColor(lineCol);
+            c.drawRect(0, hz - Math.max(1, u * 0.5f), w, hz + Math.max(1, u * 0.5f), p);
+        } else {
+            // yaklaşan viraj: çizgi virajın yönüne yatar ve o tarafta hafifçe yükselir
+            float tilt = bd * 8 * u, bow = Math.abs(bd) * 30 * u, cx = w / 2f + bd * w * 0.28f;
+            hzPath.reset();
+            hzPath.moveTo(0, hz + tilt);
+            hzPath.quadTo(cx, hz - 2 * bow, w, hz - tilt);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setColor(Ufuk.alpha(lineCol, 0x30));
+            p.setStrokeWidth(6 * u * Math.min(1, Math.abs(bd) * 2));
+            c.drawPath(hzPath, p);
+            p.setColor(lineCol);
+            p.setStrokeWidth(Math.max(1.5f, u * 1.2f));
+            c.drawPath(hzPath, p);
+            p.setStyle(Paint.Style.FILL);
+        }
 
         c.save();
         c.translate(ox, 0);
@@ -161,6 +184,36 @@ final class UfukHome extends View {
         offY = oy / u;
         drawStrip(c);
         c.restore();
+    }
+
+    // ---------------------------------------------------------------- yaklaşan viraj (Rolls-Royce'tan ilham)
+    private final Path hzPath = new Path();
+    private double bend, bendTarget;
+    private long bendT, bendCalcT;
+
+    /** Kıvrımı hedefe doğru yumuşakça ilerletir; hareket sürdükçe yeni kare ister. */
+    private double stepBend() {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - bendCalcT > 250) {
+            bendCalcT = now;
+            bendTarget = bendTarget();
+        }
+        bend = HorizonBend.ease(bend, bendTarget, bendT == 0 ? 16 : now - bendT);
+        bendT = now;
+        if (bendTarget == 0 && Math.abs(bend) < 0.003) bend = 0;
+        if (Math.abs(bend - bendTarget) > 0.004) postInvalidateOnAnimation();
+        return bend;
+    }
+
+    private double bendTarget() {
+        if (page != PAGE_HOME || a.navCtl == null) return 0;
+        NavSession ns = a.navCtl.session;
+        if (ns == null || ns.arrived || ns.plan == null) return 0;
+        try {
+            return HorizonBend.target(ns.plan.lat, ns.plan.lon, ns.plan.cum, ns.progress);
+        } catch (Throwable t) {
+            return 0;
+        }
     }
 
     private void prepareShaders(int w, int h) {
@@ -342,13 +395,14 @@ final class UfukHome extends View {
             text(c, ellipsize(plan.destName.trim(), 300, 18, med), 1150, 176, 18, med, pal.dim, Paint.Align.RIGHT);
         // rotayı bitir
         boolean ps = downId == H_STOP;
-        ring(c, 1236, 226, 18, Ufuk.RED, ps);
+        // ufuk virajla kıvrılınca çizgiye değmesin diye biraz yukarıda
+        ring(c, 1236, 206, 18, Ufuk.RED, ps);
         stroke(Ufuk.RED, 2);
-        c.drawLine(1229, 219, 1243, 233, p);
-        c.drawLine(1243, 219, 1229, 233, p);
+        c.drawLine(1229, 199, 1243, 213, p);
+        c.drawLine(1243, 199, 1229, 213, p);
         p.setStyle(Paint.Style.FILL);
-        text(c, "rotayı bitir", 1208, 232, 14, med, pal.dim, Paint.Align.RIGHT);
-        hit(H_STOP, 1120, 200, 1262, 250);
+        text(c, "rotayı bitir", 1208, 212, 14, med, pal.dim, Paint.Align.RIGHT);
+        hit(H_STOP, 1120, 182, 1262, 232);
     }
 
     private final Path tri = new Path();
