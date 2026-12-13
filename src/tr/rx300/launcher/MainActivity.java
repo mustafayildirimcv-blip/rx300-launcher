@@ -189,7 +189,8 @@ public class MainActivity extends Activity {
             }
         });
         places.handleExtras(getIntent());
-        if (getIntent() != null && getIntent().getBooleanExtra("demo", false)) Demo.start(this);
+        if (getIntent() != null && getIntent().getBooleanExtra("demo", false))
+            Demo.start(this, getIntent().getStringExtra("demo_from"), getIntent().getStringExtra("demo_to"));
         Perf.mark("ana ekran onCreate", tCreate);
     }
 
@@ -290,7 +291,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
-        if (i != null && i.getBooleanExtra("demo", false)) Demo.start(this);
+        if (i != null && i.getBooleanExtra("demo", false)) Demo.start(this, i.getStringExtra("demo_from"), i.getStringExtra("demo_to"));
         places.handleExtras(i);
     }
 

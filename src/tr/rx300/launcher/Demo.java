@@ -29,10 +29,55 @@ final class Demo {
         this.a = a;
     }
 
+    // başlangıç ve hedef (varsayılan: Marienplatz → Olympiapark). Adresler komut satırından verilebilir,
+    // koda yazılmaz: --es demo_from "Sokak 1, Şehir" --es demo_to "Sokak 2, Şehir"
+    private double startLa = 48.13743, startLo = 11.57549, destLa = 48.17310, destLo = 11.54660;
+    private String destName = "Olympiapark";
+
     static void start(MainActivity a) {
+        start(a, null, null);
+    }
+
+    static void start(final MainActivity a, final String from, final String to) {
         if (running) return;
         running = true;
-        new Demo(a).run();
+        final Demo d = new Demo(a);
+        if (from == null && to == null) {
+            d.run();
+            return;
+        }
+        // adresleri arka planda çevrimdışı adres dizininden (yoksa çevrimiçi) bul, sonra başla
+        Bg.run(new Runnable() {
+            @Override
+            public void run() {
+                AddressIndex ix = null;
+                try {
+                    java.io.File f = NereyeActivity.findFile(a);
+                    if (f != null) ix = new AddressIndex(f);
+                } catch (Throwable t) {
+                    RxLog.w(t);
+                }
+                final AddressIndex.Hit hf = from == null ? null : OnlineSearch.resolveDestination(from, ix, 48.137, 11.575);
+                final AddressIndex.Hit ht = to == null ? null : OnlineSearch.resolveDestination(to, ix, 48.137, 11.575);
+                new Handler(Looper.getMainLooper()).post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (hf != null) {
+                            d.startLa = hf.lat;
+                            d.startLo = hf.lon;
+                        }
+                        if (ht != null) {
+                            d.destLa = ht.lat;
+                            d.destLo = ht.lon;
+                            d.destName = to.trim();
+                        }
+                        if ((from != null && hf == null) || (to != null && ht == null))
+                            android.widget.Toast.makeText(a, "Tanıtım: adres bulunamadı, varsayılan rota", android.widget.Toast.LENGTH_LONG).show();
+                        d.run();
+                    }
+                });
+            }
+        });
     }
 
     // ---------------------------------------------------------------- yardımcılar
@@ -91,7 +136,7 @@ final class Demo {
             }
             // hız: kalkışta artar, 48 km/sa civarında dolaşır
             kmh = Math.min(48 + 6 * Math.sin(SystemClock.uptimeMillis() / 4000.0), kmh + 3.5);
-            posM += kmh / 3.6 * 0.4;
+            posM += kmh / 3.6 * 0.4 * 4;     // zaman hızlandırılmış: 30 sn'de ≈1,6 km, birkaç dönüş görünsün
             while (idx < cum.length - 2 && cum[idx + 1] < posM) idx++;
             if (idx >= cum.length - 2) {
                 driving = false;
@@ -108,7 +153,6 @@ final class Demo {
 
     // ---------------------------------------------------------------- akış
     private void run() {
-        final double startLa = 48.13743, startLo = 11.57549;          // Marienplatz
         // başlangıç durumu: klima açık, AUTO, yüz+ayak; şarkı çalıyor; gündüz Buz
         cs.power = true;
         cs.auto = true;
@@ -173,13 +217,13 @@ final class Demo {
         at(25.5, new Runnable() {
             public void run() {
                 a.voice.mic.demoLevel(false);
-                a.voice.mic.heard("Olympiaparka git");
+                a.voice.mic.heard(destName + " git");
             }
         });
         at(26.8, new Runnable() {
             public void run() {
                 a.voice.mic.result("Rota hesaplanıyor", true);
-                a.nav.navigateTo("48.17310,11.54660", "Olympiapark");
+                a.nav.navigateTo(String.format(java.util.Locale.US, "%.6f,%.6f", destLa, destLo), destName);
             }
         });
         // sürüş

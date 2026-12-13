@@ -173,8 +173,7 @@ final class NavController implements Drive.Listener {
                     if (graph == null) graph = openGraph(a);
                     if (graph != null) {
                         RouteGraph.Snap s = graph.snap(from.getLatitude(), from.getLongitude(), Double.NaN, 250);
-                        RouteGraph.Snap t = graph.snap(lat, lon, Double.NaN, 400);
-                        RouteGraph.Path p = graph.route(s, t);
+                        RouteGraph.Path p = graph.routeTo(s, lat, lon, 400);
                         if (p != null) {
                             RoutePlan pl = RoutePlan.build(graph, p);
                             sec = pl.timeS;
@@ -254,6 +253,7 @@ final class NavController implements Drive.Listener {
                         else {
                             long t0 = Perf.now();
                             RouteGraph.Path p = graph.route(s, t);
+                            if (p == null) p = graph.routeTo(s, lat, lon, 400);     // hedefin diğer yönü / yakın kenar
                             Perf.mark("rota hesabı (" + (p == null ? "yok" : p.visited + " düğüm") + ")", t0);
                             if (p == null) err = "Rota bulunamadı";
                             else {

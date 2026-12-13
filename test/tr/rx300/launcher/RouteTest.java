@@ -21,6 +21,10 @@ final class RouteTest {
         gr = RouteGraph.open(f);
         if (gr == null) { Check.skip("rota: route.bin yok"); return; }
         Check.ok("rota: ağ yüklendi (" + gr.N + " düğüm)", gr.N > 100000);
+        // hedef tek yönlü bir kenara oturuyor ve oraya o yönden girilemiyor: diğer kenar denenmeli
+        RouteGraph.Snap so = gr.snap(48.17310, 11.54660, Double.NaN, 300);
+        Check.ok("rota: Olympiapark -> Bayerstraße 6 (ilk deneme başarısız, yedek kenar)", gr.route(so, gr.snap(48.139488, 11.56256, Double.NaN, 400)) == null);
+        Check.ok("rota: Olympiapark -> Bayerstraße 6 yedekle bulunur", gr.routeTo(so, 48.139488, 11.56256, 400) != null);
 
         Check.eq("mesafe ifadesi 300", RoutePlan.distPhrase(310), "300 metre sonra");
         Check.eq("mesafe ifadesi 1,5 km", RoutePlan.distPhrase(1480), "1,5 kilometre sonra");

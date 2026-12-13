@@ -157,6 +157,8 @@ final class UfukHome extends View {
             p.setStyle(Paint.Style.FILL);
         }
 
+        if (page == PAGE_HOME) drawBeacon(c, hz);
+
         c.save();
         c.translate(ox, 0);
         c.scale(u, u);
@@ -170,6 +172,7 @@ final class UfukHome extends View {
             drawTop(c);
             drawMapRings(c);
             drawNowPlaying(c);
+            drawJunction(c);
             text(c, "© OpenStreetMap", 1244, 592, 11, light, pal.faint, Paint.Align.RIGHT);
         }
         c.restore();
@@ -185,6 +188,132 @@ final class UfukHome extends View {
         offY = oy / u;
         drawStrip(c);
         c.restore();
+    }
+
+    // ---------------------------------------------------------------- ufukta hedef işareti
+    private final int[] side = new int[1];
+    private Shader beamShader;
+    private int beamKey;
+
+    /** Hedef uzaktayken ufuk çizgisinde, hedefin olduğu yönde ince bir ışık sütunu; görüş dışındaysa kenarda ok. */
+    private void drawBeacon(Canvas c, float hz) {
+        if (a.map == null || a.navCtl == null) return;
+        NavSession ns = a.navCtl.session;
+        if (ns == null || ns.arrived || ns.plan == null) return;
+        double rem = ns.remainingM();
+        if (rem < 400) return;
+        float x = a.map.horizonX(ns.plan.destLat, ns.plan.destLon, side);
+        if (Float.isNaN(x)) return;
+        int col = pal.route;
+        String km = RoutePlan.distShort(rem);
+        if (side[0] == 0) {
+            float hgt = 46 * u;
+            int key = col ^ (int) hz;
+            if (beamShader == null || key != beamKey) {
+                beamKey = key;
+                beamShader = new LinearGradient(0, hz, 0, hz - hgt, new int[]{Ufuk.alpha(col, 0xE0), Ufuk.alpha(col, 0)}, null, Shader.TileMode.CLAMP);
+            }
+            p.setShader(beamShader);
+            c.drawRect(x - 1.5f * u, hz - hgt, x + 1.5f * u, hz, p);
+            p.setShader(null);
+            p.setColor(Ufuk.alpha(col, 0x40));
+            c.drawCircle(x, hz, 9 * u, p);
+            p.setColor(col);
+            c.drawCircle(x, hz, 4 * u, p);
+            text(c, km, x, hz - hgt - 6 * u, 13 * u, med, Ufuk.mix(pal.txt, col, 0.35f), Paint.Align.CENTER);
+        } else {
+            // görüş alanı dışında: kenarda ok (hedef arkada ya da yanda)
+            float ex = side[0] < 0 ? 22 * u : getWidth() - 22 * u, sg = side[0];
+            tri.rewind();
+            tri.moveTo(ex + sg * 8 * u, hz);
+            tri.lineTo(ex - sg * 4 * u, hz - 8 * u);
+            tri.lineTo(ex - sg * 4 * u, hz + 8 * u);
+            tri.close();
+            p.setColor(col);
+            c.drawPath(tri, p);
+            text(c, km, ex - sg * 10 * u, hz - 12 * u, 13 * u, med, Ufuk.mix(pal.txt, col, 0.35f), side[0] < 0 ? Paint.Align.LEFT : Paint.Align.RIGHT);
+        }
+    }
+
+    // ---------------------------------------------------------------- kavşak görünümü
+    private final Path jApp = new Path(), jExit = new Path(), jClip = new Path();
+
+    /** Dönüşe 160 m kala sağda yuvarlak, sade bir kuşbakışı: yaklaşma yukarı bakar, çıkış parlak. */
+    private void drawJunction(Canvas c) {
+        if (a.navCtl == null) return;
+        NavSession ns = a.navCtl.session;
+        if (ns == null || ns.arrived || ns.plan == null || ns.plan.lat == null || ns.plan.cum == null) return;
+        RoutePlan pl = ns.plan;
+        RoutePlan.Man m = ns.nextMan();
+        double dist = ns.distToNext();
+        if (m == null || dist > 160 || dist < 0) return;
+        double[] T = HorizonBend.at(pl.lat, pl.lon, pl.cum, m.at);
+        double b = HorizonBend.bearing(pl.lat, pl.lon, pl.cum, m.at - 40, m.at - 5);
+        if (Double.isNaN(b)) return;
+        double cb = Math.cos(Math.toRadians(b)), sb = Math.sin(Math.toRadians(b));
+        double kx = 111320 * Math.cos(Math.toRadians(T[0])), ky = 110540;
+        float cx = 1110, cy = 345, R = 78, k = R / 85f;       // 85 m yarıçap
+        jApp.rewind();
+        jExit.rewind();
+        float ex = cx, ey = cy, pex = cx, pey = cy;
+        boolean first = true, firstExit = true;
+        for (double s = m.at - 90; s <= m.at + 90; s += 4) {
+            if (s < 0 || s > pl.cum[pl.cum.length - 1]) continue;
+            double[] q = HorizonBend.at(pl.lat, pl.lon, pl.cum, s);
+            double e = (q[1] - T[1]) * kx, n = (q[0] - T[0]) * ky;
+            float x = (float) (cx + (e * cb - n * sb) * k), y = (float) (cy - (e * sb + n * cb) * k);
+            if (s <= m.at) {
+                if (first) jApp.moveTo(x, y);
+                else jApp.lineTo(x, y);
+                first = false;
+            }
+            if (s >= m.at - 4) {
+                if (firstExit) jExit.moveTo(x, y);
+                else jExit.lineTo(x, y);
+                firstExit = false;
+                pex = ex;
+                pey = ey;
+                ex = x;
+                ey = y;
+            }
+        }
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(Ufuk.alpha(pal.ground, 0xE6));
+        c.drawCircle(cx, cy, R, p);
+        c.save();
+        jClip.rewind();
+        jClip.addCircle(cx, cy, R - 1, Path.Direction.CW);
+        c.clipPath(jClip);
+        stroke(Ufuk.alpha(pal.route, 0x70), 10);
+        c.drawPath(jApp, p);
+        stroke(pal.route, 10);
+        c.drawPath(jExit, p);
+        stroke(pal.routeHi, 3);
+        c.drawPath(jExit, p);
+        // çıkış ucunda ok başı
+        float dx = ex - pex, dy = ey - pey, len = (float) Math.hypot(dx, dy);
+        if (len > 0.1f) {
+            dx /= len;
+            dy /= len;
+            tri.rewind();
+            tri.moveTo(ex + dx * 12, ey + dy * 12);
+            tri.lineTo(ex - dy * 10, ey + dx * 10);
+            tri.lineTo(ex + dy * 10, ey - dx * 10);
+            tri.close();
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(pal.route);
+            c.drawPath(tri, p);
+        }
+        // araç: yaklaşma çizgisinde, dönüşe kalan mesafe kadar aşağıda
+        float carY = (float) (cy + Math.min(R, dist * k));
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(pal.txt);
+        c.drawCircle(cx, carY, 5, p);
+        c.restore();
+        stroke(pal.line, 1.2f);
+        c.drawCircle(cx, cy, R, p);
+        p.setStyle(Paint.Style.FILL);
+        text(c, RoutePlan.distShort(dist), cx, cy + R + 22, 16, med, pal.txt, Paint.Align.CENTER);
     }
 
     // ---------------------------------------------------------------- yaklaşan viraj (Rolls-Royce'tan ilham)
