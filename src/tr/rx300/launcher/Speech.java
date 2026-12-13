@@ -407,19 +407,20 @@ final class Speech {
     }
 
     private void requestFocus(AudioManager audio) {
+        RadioService.duck(true);
         if (audio == null) return;
         try {
             int usage = app.getSharedPreferences("rx", 0).getBoolean(MEDIA_OUTPUT, true)
                     ? AudioAttributes.USAGE_MEDIA : AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE;
             if (android.os.Build.VERSION.SDK_INT >= 26) {
-                focusReq = new android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                focusReq = new android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                         .setAudioAttributes(new AudioAttributes.Builder()
                                 .setUsage(usage).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
                         .setOnAudioFocusChangeListener(focusL)
                         .build();
                 audio.requestAudioFocus(focusReq);
             } else {
-                audio.requestAudioFocus(focusL, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK);
+                audio.requestAudioFocus(focusL, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
             }
         } catch (RuntimeException e) {
             RxLog.w(e);
@@ -427,6 +428,7 @@ final class Speech {
     }
 
     private void abandonFocus() {
+        RadioService.duck(false);
         try {
             AudioManager audio = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
             if (audio == null) return;

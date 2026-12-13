@@ -48,7 +48,7 @@ public class RadioService extends Service {
             public void run() {
                 RadioService s = activeInst;
                 if (s == null || s.mp == null) return;
-                float v = on ? 0.18f : 1.0f;
+                float v = on ? 0.10f : 1.0f;
                 try {
                     s.mp.setVolume(v, v);
                 } catch (Throwable ignored) {
