@@ -40,6 +40,7 @@ final class UfukHome extends View {
     private final SimpleDateFormat clock = new SimpleDateFormat("HH:mm", Locale.GERMANY);
     private final SimpleDateFormat date = new SimpleDateFormat("EEEE d MMMM", new Locale("tr", "TR"));
     private final SimpleDateFormat eta = new SimpleDateFormat("HH:mm", Locale.GERMANY);
+    private final SimpleDateFormat dateEn = new SimpleDateFormat("EEEE, d MMMM", Locale.ENGLISH);
     private final Date now = new Date();
 
     static final int PAGE_HOME = 0, PAGE_MENU = 1, PAGE_PALETTE = 2;
@@ -232,7 +233,7 @@ final class UfukHome extends View {
         p.setStyle(Paint.Style.FILL);
         p.setColor(Ufuk.alpha(pal.dark ? pal.ground : 0xFFFFFFFF, (int) (0xEE * k)));
         c.drawRoundRect(noteR, 19 * u, 19 * u, p);
-        int tagCol = "TELEGRAM".equals(noteTag) ? 0xFF2AABEE : "TÜNEL".equals(noteTag) ? pal.warm : pal.acc;
+        int tagCol = "TELEGRAM".equals(noteTag) ? 0xFF2AABEE : "TÜNEL".equals(noteTag) || "TUNNEL".equals(noteTag) ? pal.warm : pal.acc;
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(1.2f * u);
         p.setColor(Ufuk.alpha(tagCol, (int) (0xAA * k)));
@@ -489,7 +490,7 @@ final class UfukHome extends View {
         boolean hasLim = lim > 0 && lim < 255;
         boolean over = hasLim && kmh > lim + 3;
         text(c, hasLoc ? String.valueOf(kmh) : "–", 48, 150, 110, thin, over ? Ufuk.RED : (hasLoc ? pal.txt : pal.faint), Paint.Align.LEFT);
-        text(c, "km/sa", 54, 186, 18, light, pal.dim, Paint.Align.LEFT);
+        text(c, Lang.t("km/sa", "km/h"), 54, 186, 18, light, pal.dim, Paint.Align.LEFT);
         if (hasLim) {
             float sx = 48 + tw(hasLoc ? String.valueOf(kmh) : "–", 110, thin) + 40;
             stroke(Ufuk.RED, 3);
@@ -533,13 +534,13 @@ final class UfukHome extends View {
         long t = System.currentTimeMillis();
         now.setTime(t);
         text(c, clock.format(now), 640, 92, 84, thin, pal.txt, Paint.Align.CENTER);
-        text(c, date.format(now), 640, 124, 18, light, pal.dim, Paint.Align.CENTER);
+        text(c, (Lang.en ? dateEn : date).format(now), 640, 124, 18, light, pal.dim, Paint.Align.CENTER);
         // Nereye? çizgisi
         boolean pn = downId == H_NEREYE;
         stroke(pal.acc, pn ? 2.5f : 1.2f);
         c.drawLine(440, 206, 840, 206, p);
         searchIcon(c, 462, 188, pal.acc);
-        text(c, "Nereye?", 492, 196, 26, light, pal.txt, Paint.Align.LEFT);
+        text(c, Lang.t("Nereye?", "Where to?"), 492, 196, 26, light, pal.txt, Paint.Align.LEFT);
         hit(H_NEREYE, 430, 150, 748, 222);
         homeIcon(c, 770, 188, downId == H_EV ? pal.acc : pal.dim);
         hit(H_EV, 750, 160, 790, 222);
@@ -551,7 +552,7 @@ final class UfukHome extends View {
         RoutePlan.Man m = ns.nextMan();
         double dist = ns.distToNext();
         boolean arrived = ns.arrived;
-        String big = arrived ? "Vardınız" : RoutePlan.distShort(dist);
+        String big = arrived ? Lang.t("Vardınız", "Arrived") : RoutePlan.distShort(dist);
         String rt = radarText();
         if (rt != null && !arrived) {
             // radar anı: manevra kartı geçici olarak büyük radar uyarısına yer verir; manevra tek satırda kalır
@@ -571,7 +572,7 @@ final class UfukHome extends View {
         double remS = ns.remainingS(), remM = ns.remainingM();
         now.setTime(System.currentTimeMillis() + (long) (remS * 1000));
         text(c, eta.format(now), 1150, 108, 56, med, pal.txt, Paint.Align.RIGHT);
-        text(c, "VARIŞ", 1150, 60, 13, med, pal.dim, Paint.Align.RIGHT);
+        text(c, Lang.t("VARIŞ", "ARRIVAL"), 1150, 60, 13, med, pal.dim, Paint.Align.RIGHT);
         String dur = RoutePlan.durShort(remS);
         text(c, dur + "  ·  " + RoutePlan.distShort(remM), 1150, 144, 22, med, Ufuk.mix(pal.txt, pal.dim, 0.25f), Paint.Align.RIGHT);
         if (plan.destName != null && !plan.destName.trim().isEmpty())
@@ -584,7 +585,7 @@ final class UfukHome extends View {
         c.drawLine(1229, 199, 1243, 213, p);
         c.drawLine(1243, 199, 1229, 213, p);
         p.setStyle(Paint.Style.FILL);
-        text(c, "rotayı bitir", 1208, 212, 14, med, pal.dim, Paint.Align.RIGHT);
+        text(c, Lang.t("rotayı bitir", "end route"), 1208, 212, 14, med, pal.dim, Paint.Align.RIGHT);
         hit(H_STOP, 1120, 182, 1262, 232);
     }
 
@@ -609,7 +610,7 @@ final class UfukHome extends View {
         String title, sub, src;
         boolean playing;
         if (radio) {
-            src = "RADYO";
+            src = Lang.t("RADYO", "RADIO");
             title = RadioService.curName.isEmpty() ? "Radyo" : RadioService.curName;
             sub = RadioService.loading ? "Bağlanıyor…" : RadioService.curSub;
             playing = RadioService.playing;
@@ -728,7 +729,7 @@ final class UfukHome extends View {
     private void drawStrip(Canvas c) {
         Climate.State st = a.climate != null ? a.climate.last : null;
         boolean on = st != null && st.valid && st.power;
-        text(c, "KAPAT", 48, 616, 15, med, Ufuk.RED, Paint.Align.LEFT);
+        text(c, Lang.t("KAPAT", "OFF"), 48, 616, 15, med, Ufuk.RED, Paint.Align.LEFT);
         hit(H_POWER, 36, 596, 130, 628);
         String tl = st != null && st.valid ? ClimateArt.tempText(ClimateArt.tempOf(st.tempL)) : "--";
         String tr = st != null && st.valid ? ClimateArt.tempText(ClimateArt.tempOf(st.tempR)) : "--";
@@ -749,7 +750,7 @@ final class UfukHome extends View {
         boolean ac = st != null && st.ac;
         text(c, "A/C", 958, 684, 16, ac ? med : reg, ac ? pal.txt : pal.dim, Paint.Align.LEFT);
         hit(H_AC, 950, 650, 1006, 704);
-        if (st != null && st.valid && st.recirc) text(c, "iç hava", 884, 656, 12, med, pal.warm, Paint.Align.LEFT);
+        if (st != null && st.valid && st.recirc) text(c, Lang.t("iç hava", "recirc"), 884, 656, 12, med, pal.warm, Paint.Align.LEFT);
         // menü noktaları ve mikrofon
         // MENÜ: alt ortada belirgin halka (içinde 2×2 kare); menü açıkken ✕
         boolean menuOpen = page != PAGE_HOME;
@@ -770,7 +771,7 @@ final class UfukHome extends View {
             }
         }
         p.setStyle(Paint.Style.FILL);
-        text(c, menuOpen ? "kapat" : "MENÜ", 640, 618, 12, med, pal.acc, Paint.Align.CENTER);
+        text(c, menuOpen ? Lang.t("kapat", "close") : Lang.t("MENÜ", "MENU"), 640, 618, 12, med, pal.acc, Paint.Align.CENTER);
         hit(menuOpen ? H_CLOSE : H_MENU, 590, 600, 690, 704);
         micIcon(c, 1040, 672, downId == H_MIC ? pal.acc : pal.dim);
         hit(H_MIC, 1012, 640, 1068, 704);

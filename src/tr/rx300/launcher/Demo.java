@@ -183,7 +183,7 @@ final class Demo {
         at(at, new Runnable() {
             public void run() {
                 if (a.voice.mic == null) a.voice.mic = new MicOverlay(a);
-                a.voice.mic.show("Dinliyorum…");
+                a.voice.mic.show("Listening…");
                 a.voice.mic.demoLevel(true);
             }
         });
@@ -228,6 +228,7 @@ final class Demo {
         final Climate.State oldClimate = a.climate != null ? a.climate.last : null;
         Ufuk.setMode(a, Ufuk.DAY_MODE);
         a.prefs.edit().putBoolean("audio_tour", true).apply();       // rehber açık
+        Lang.en = true;                                               // İngilizce çekim: yönergeler ve bildirimler
         at(0.3, new Runnable() {
             public void run() {
                 climate();
@@ -248,7 +249,7 @@ final class Demo {
         });
         at(6, new Runnable() {
             public void run() {
-                if (RadioActivity.current != null) RadioActivity.current.demoPick(1, 0);
+                if (RadioActivity.current != null) RadioActivity.current.demoPick(2, 0);     // Almanya
             }
         });
         at(13, new Runnable() {
@@ -318,13 +319,13 @@ final class Demo {
         // sürüşte Telegram'dan klima
         at(drv + 9, new Runnable() {
             public void run() {
-                note("TELEGRAM", "/sicaklik 22  →  klima 22 °C", 4500);
+                note("TELEGRAM", "/sicaklik 22  →  climate set to 22 °C", 4500);
             }
         });
         temps(44, 44, drv + 9.5);
         at(drv + 15, new Runnable() {
             public void run() {
-                note("TELEGRAM", "/fan 4  →  fan 4", 3500);
+                note("TELEGRAM", "/fan 4  →  fan speed 4", 3500);
                 cs.fan = 4;
                 climate();
             }
@@ -332,13 +333,13 @@ final class Demo {
         // ileri sar: rehber noktasına (Olympiapark) yaklaş
         at(drv + 20, new Runnable() {
             public void run() {
-                if (skipNear(48.1746, 11.5536, 900)) note("⏩", "İleri sarıldı", 2000);
+                if (skipNear(48.1746, 11.5536, 900)) note("⏩", "Fast forward", 2000);
             }
         });
         at(drv + 27, new Runnable() {
             public void run() {
                 // rehber gerçekte konuma göre kendisi konuşur; kayıtta görünmesi için altyazı garanti edilir
-                note("REHBER", "Yakınınızda 1972 Olimpiyatları için yapılan Olympiapark ve kulesi", 6500);
+                note("GUIDE", "Nearby: the Olympic Park and Tower, built for the 1972 Summer Olympics", 6500);
             }
         });
         // tünel: gökyüzü kararır, iç hava otomatik açılır; çıkışta dış hava
@@ -351,7 +352,7 @@ final class Demo {
             public void run() {
                 cs.recirc = true;
                 climate();
-                note("TÜNEL", "İç hava otomatik açıldı", 4000);
+                note("TUNNEL", "Recirculation switched on automatically", 4000);
             }
         });
         at(drv + 42, new Runnable() {
@@ -363,11 +364,11 @@ final class Demo {
             public void run() {
                 cs.recirc = false;
                 climate();
-                note("TÜNEL", "Çıkıştan sonra dış havaya dönüldü", 4000);
+                note("TUNNEL", "Tunnel exit: back to fresh air", 4000);
             }
         });
         // sesli: gece modu
-        say("gece modu", "Gece rengi", drv + 50, new Runnable() {
+        say("night mode", "Night colors", drv + 50, new Runnable() {
             public void run() {
                 Ufuk.setMode(a, Ufuk.NIGHT_MODE);
                 if (a.ufukHome != null) a.ufukHome.invalidate();
@@ -376,11 +377,11 @@ final class Demo {
         });
         at(drv + 57, new Runnable() {
             public void run() {
-                note("TELEGRAM", "/nerede  →  araç konumu telefona gönderildi", 4000);
+                note("TELEGRAM", "/nerede  →  car location sent to the phone", 4000);
             }
         });
         // sesli: park bul (yalnız ücretli)
-        say("park bul", "En yakın otoparklar", drv + 62, new Runnable() {
+        say("find parking", "Nearest car parks", drv + 62, new Runnable() {
             public void run() {
                 open(ParkPopup.class);
             }
@@ -419,7 +420,7 @@ final class Demo {
                 home();
             }
         });
-        say("gündüz modu", "Gündüz rengi", drv + 95, new Runnable() {
+        say("day mode", "Day colors", drv + 95, new Runnable() {
             public void run() {
                 Ufuk.setMode(a, Ufuk.DAY_MODE);
                 if (a.ufukHome != null) a.ufukHome.invalidate();
@@ -431,6 +432,7 @@ final class Demo {
                 driving = false;
                 running = false;
                 tunnel = false;
+                Lang.en = false;
                 // tanıtımın izlerini temizle
                 Ufuk.setMode(a, oldMode);
                 Ufuk.setDay(a, oldDay);
