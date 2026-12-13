@@ -534,6 +534,89 @@ final class MapView extends View {
         return Math.abs(fx - qa) <= half + r;
     }
 
+    /** Çizgi noktaları (NaN: yeni parça). */
+    private static final class Poly {
+        float[] a = new float[2048];
+        int n;
+
+        void reset() {
+            n = 0;
+        }
+
+        private void put(float x, float y) {
+            if (n + 2 > a.length) a = java.util.Arrays.copyOf(a, a.length * 2);
+            a[n++] = x;
+            a[n++] = y;
+        }
+
+        void move(float x, float y) {
+            put(Float.NaN, Float.NaN);
+            put(x, y);
+        }
+
+        void line(float x, float y) {
+            put(x, y);
+        }
+    }
+
+    private final Poly routePts = new Poly(), pastPts = new Poly();
+    private final android.graphics.Matrix rotM = new android.graphics.Matrix();
+    private final float[] cp = new float[4];
+
+    /**
+     * Çizgiyi ekrana taşır, kameranın arkasında kalan kısmı atarak: perspektif dönüşümü kamera düzleminin
+     * gerisindeki noktaları ufkun üstüne aynalar (geçilen rota ileride "hayalet çizgi" gibi görünüyordu).
+     */
+    private void clipToView(Poly src, Path out) {
+        out.rewind();
+        float lim = qBot + 0.02f * getWidth();         // ekranın alt kenarı qBot'a denk; biraz aşağısına kadar
+        boolean pen = false, have = false;
+        float px = 0, py = 0;
+        for (int i = 0; i < src.n; i += 2) {
+            if (Float.isNaN(src.a[i])) {
+                have = false;
+                pen = false;
+                continue;
+            }
+            cp[0] = src.a[i];
+            cp[1] = src.a[i + 1];
+            rotM.mapPoints(cp, 0, cp, 0, 1);
+            float x = cp[0], y = cp[1];
+            boolean in = y <= lim;
+            if (have) {
+                boolean pin = py <= lim;
+                if (pin && in) {
+                    lineP(out, x, y, !pen);
+                    pen = true;
+                } else if (pin != in) {
+                    float t = (lim - py) / (y - py), ix = px + (x - px) * t;
+                    if (pin) {
+                        lineP(out, ix, lim, !pen);
+                        pen = false;
+                    } else {
+                        lineP(out, ix, lim, true);
+                        lineP(out, x, y, false);
+                        pen = true;
+                    }
+                }
+            } else if (in) {
+                lineP(out, x, y, true);
+                pen = true;
+            }
+            px = x;
+            py = y;
+            have = true;
+        }
+    }
+
+    private void lineP(Path out, float x, float y, boolean move) {
+        cp[2] = x;
+        cp[3] = y;
+        persp.mapPoints(cp, 2, cp, 2, 1);
+        if (move) out.moveTo(cp[2], cp[3]);
+        else out.lineTo(cp[2], cp[3]);
+    }
+
     private boolean ufukRoute;
     private final Path pastPath = new Path(), chev = new Path(), ufukChev = new Path(), cone = new Path();
     private final Path ufukPath = new Path();
@@ -547,10 +630,11 @@ final class MapView extends View {
     private void ufukOverlay(Canvas c, float ay) {
         ufukM.set(persp);
         if (rot != 0) ufukM.preRotate(-rot, cxs(), ay);
+        rotM.setRotate(-rot, cxs(), ay);
         c.save();
         c.clipRect(0, ufukHz, getWidth(), getHeight());
         if (ufukRoute && upal != null && !pastPath.isEmpty()) {
-            pastPath.transform(ufukM, ufukPath);
+            clipToView(pastPts, ufukPath);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeCap(Paint.Cap.ROUND);
             p.setStrokeJoin(Paint.Join.ROUND);
@@ -561,7 +645,7 @@ final class MapView extends View {
         }
         if (upal != null) ufukPins(c);
         if (ufukRoute && upal != null) {
-            routePath.transform(ufukM, ufukPath);
+            clipToView(routePts, ufukPath);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeCap(Paint.Cap.ROUND);
             p.setStrokeJoin(Paint.Join.ROUND);
@@ -721,22 +805,21 @@ final class MapView extends View {
     private int coneKey;
 
     private void headlights(Canvas c, float x, float y) {
-        float top = ufukHz + (y - ufukHz) * 0.35f, half = getWidth() * 0.16f;
-        int key = (int) x * 31 + (int) y * 7 + (int) top;
+        // yumuşak, soğuk beyaz ışık havuzu (köşeli koni koyu haritada kirli kahverengi duruyordu)
+        float ry = (y - ufukHz) * 0.30f, rx = getWidth() * 0.13f, cy = y - ry * 0.75f;
+        int key = (int) x * 31 + (int) y * 7 + (int) ry;
         if (coneShader == null || key != coneKey) {
             coneKey = key;
-            coneShader = new android.graphics.LinearGradient(0, y, 0, top, new int[]{0x40FFE9C2, 0x18FFE9C2, 0x00FFE9C2},
-                    new float[]{0f, 0.45f, 1f}, android.graphics.Shader.TileMode.CLAMP);
+            coneShader = new android.graphics.RadialGradient(0, 0, 1, new int[]{0x3CDCE8FF, 0x1ADCE8FF, 0x00DCE8FF},
+                    new float[]{0f, 0.5f, 1f}, android.graphics.Shader.TileMode.CLAMP);
+            android.graphics.Matrix m = new android.graphics.Matrix();
+            m.setScale(rx, ry);
+            m.postTranslate(x, cy);
+            coneShader.setLocalMatrix(m);
         }
-        cone.rewind();
-        cone.moveTo(x - 9 * d, y - 6 * d);
-        cone.lineTo(x + 9 * d, y - 6 * d);
-        cone.lineTo(x + half, top);
-        cone.lineTo(x - half, top);
-        cone.close();
         p.setStyle(Paint.Style.FILL);
         p.setShader(coneShader);
-        c.drawPath(cone, p);
+        c.drawRect(x - rx, cy - ry, x + rx, cy + ry, p);
         p.setShader(null);
     }
 
@@ -1174,15 +1257,23 @@ final class MapView extends View {
             ly = (float) (oy + rY[i0] * ws);
         }
         routePath.moveTo(lx, ly);
+        routePts.reset();
+        routePts.move(lx, ly);
         pastPath.rewind();
+        pastPts.reset();
         if (ufuk && ns != null && i0 > 0 && route.cum != null) {
             // son 3 km: sönük çizilir, ilerleme bir bakışta görünsün
             double back = ns.progress - 3000;
             int j = i0;
             while (j > 0 && route.cum[j] > back) j--;
             pastPath.moveTo((float) (ox + rX[j] * ws), (float) (oy + rY[j] * ws));
-            for (int k = j + 1; k <= i0; k++) pastPath.lineTo((float) (ox + rX[k] * ws), (float) (oy + rY[k] * ws));
+            pastPts.move((float) (ox + rX[j] * ws), (float) (oy + rY[j] * ws));
+            for (int k = j + 1; k <= i0; k++) {
+                pastPath.lineTo((float) (ox + rX[k] * ws), (float) (oy + rY[k] * ws));
+                pastPts.line((float) (ox + rX[k] * ws), (float) (oy + rY[k] * ws));
+            }
             pastPath.lineTo(lx, ly);
+            pastPts.line(lx, ly);
         }
         float minStep = 2 * d;
         // yalnız ekrana (dönme payıyla) değen parçalar yola eklenir: yakın zumda uzun rotanın binlerce
@@ -1197,8 +1288,12 @@ final class MapView extends View {
                 pen = false;
             } else {
                 if (i < rX.length - 1 && pen && Math.abs(x - lx) < minStep && Math.abs(y - ly) < minStep) continue;
-                if (!pen) routePath.moveTo(lx, ly);
+                if (!pen) {
+                    routePath.moveTo(lx, ly);
+                    routePts.move(lx, ly);
+                }
                 routePath.lineTo(x, y);
+                routePts.line(x, y);
                 pen = true;
             }
             lx = x;

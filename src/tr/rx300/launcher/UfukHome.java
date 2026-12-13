@@ -220,7 +220,7 @@ final class UfukHome extends View {
             c.drawCircle(x, hz, 9 * u, p);
             p.setColor(col);
             c.drawCircle(x, hz, 4 * u, p);
-            text(c, km, x, hz - hgt - 6 * u, 13 * u, med, Ufuk.mix(pal.txt, col, 0.35f), Paint.Align.CENTER);
+            text(c, km, x, hz + 20 * u, 13 * u, med, Ufuk.mix(pal.txt, col, 0.35f), Paint.Align.CENTER);   // ufkun altında: yukarıdaki yazılarla çakışmasın
         } else {
             // görüş alanı dışında: kenarda ok (hedef arkada ya da yanda)
             float ex = side[0] < 0 ? 22 * u : getWidth() - 22 * u, sg = side[0];
@@ -231,7 +231,7 @@ final class UfukHome extends View {
             tri.close();
             p.setColor(col);
             c.drawPath(tri, p);
-            text(c, km, ex - sg * 10 * u, hz - 12 * u, 13 * u, med, Ufuk.mix(pal.txt, col, 0.35f), side[0] < 0 ? Paint.Align.LEFT : Paint.Align.RIGHT);
+            text(c, km, ex - sg * 10 * u, hz + 20 * u, 13 * u, med, Ufuk.mix(pal.txt, col, 0.35f), side[0] < 0 ? Paint.Align.LEFT : Paint.Align.RIGHT);
         }
     }
 
