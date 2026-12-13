@@ -81,6 +81,11 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(Ui.BG);
         getWindow().setNavigationBarColor(Ui.BG);
         prefs = getSharedPreferences("rx", MODE_PRIVATE);
+        try {
+            android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+            if (wm != null && !wm.isWifiEnabled()) wm.setWifiEnabled(true);
+        } catch (Throwable ignored) {
+        }
         if (getExternalFilesDir(null) == null) waitStorage(0);
         try {
             // sistem karanlık modu hiçbir zaman
