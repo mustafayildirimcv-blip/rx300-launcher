@@ -165,18 +165,18 @@ final class ExtremeHudView extends View {
             RoutePlan.Man m = ns != null ? ns.nextMan() : (route.mans.isEmpty() ? null : route.mans.get(0));
             double dist = ns != null ? ns.distToNext() : (m != null ? m.at : 0);
             boolean arrived = ns != null && ns.arrived;
-            drawCyanArrow(c, rightCx, h * 0.38f, 44 * d, m == null || m.right);
+            drawCyanArrow(c, rightCx, h * 0.33f, 64 * d, m == null || m.right);
             p.setTextAlign(Paint.Align.CENTER);
             p.setTypeface(Theme.bold());
-            p.setTextSize(42 * d);
+            p.setTextSize(56 * d);
             p.setColor(0xFFFFFFFF);
             c.drawText(arrived ? "Vardınız" : RoutePlan.distShort(dist), rightCx, h * 0.57f, p);
-            p.setTypeface(Theme.medium());
-            p.setTextSize(20 * d);
-            p.setColor(0xFF94A3B8);
+            p.setTypeface(Theme.bold());
+            p.setTextSize(28 * d);
+            p.setColor(0xFFE2E8F0);
             String stName = arrived ? route.destName : (m != null && m.road != null && !m.road.isEmpty() ? m.road : (m != null ? m.verb() : ""));
-            if (stName.length() > 24) stName = stName.substring(0, 23) + "…";
-            c.drawText(stName, rightCx, h * 0.64f, p);
+            if (stName.length() > 22) stName = stName.substring(0, 21) + "…";
+            c.drawText(stName, rightCx, h * 0.67f, p);
         } else {
             boolean rad = RadioService.playing || RadioService.loading;
             p.setTextAlign(Paint.Align.CENTER);
@@ -258,7 +258,7 @@ final class ExtremeHudView extends View {
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeJoin(Paint.Join.ROUND);
-        p.setStrokeWidth(9 * d);
+        p.setStrokeWidth(12 * d);
         p.setColor(0xFF22D3EE);
         arrowP.rewind();
         arrowP.moveTo(cx - k * s * 0.25f, cy + s * 0.65f);
