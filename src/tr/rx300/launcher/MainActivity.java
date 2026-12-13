@@ -136,6 +136,8 @@ public class MainActivity extends Activity {
         handler.postDelayed(btBoot, 15000);
         handler.postDelayed(btBoot, 40000);
         Drive.get(this).add(alerts.driveL);
+        sendToCar = new SendToCar(this);
+        sendToCar.start();
         BtSource.watch(this);
         Speech.get(this).warm();
         // radar uyarısı her açılışta kapalı başlar (ekrandaki nokta kırmızı); ekran yeniden açılınca (kontak) da kapanır
@@ -253,6 +255,8 @@ public class MainActivity extends Activity {
         }
     };
 
+    private SendToCar sendToCar;
+
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
@@ -348,6 +352,7 @@ public class MainActivity extends Activity {
         handler.removeCallbacksAndMessages(null);   // bekleyen gecikmeli işler eski ekranı tutmasın
         hvac.stop();
         btSay.stop();
+        if (sendToCar != null) sendToCar.stop();
         Drive.get(this).remove(alerts.driveL);
         try {
             getApplicationContext().unregisterReceiver(screenOn);

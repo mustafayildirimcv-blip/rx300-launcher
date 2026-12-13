@@ -130,6 +130,35 @@ public class NereyeActivity extends Activity {
             }
         });
         top.addView(clr, new LinearLayout.LayoutParams(dp(64), dp(64)));
+        TextView tg = button("Bot", 16);
+        tg.setTextColor(ACC);
+        tg.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                final EditText ed = new EditText(NereyeActivity.this);
+                ed.setHint("Telegram Bot Token (@BotFather)");
+                ed.setText(prefs.getString("tg_bot_token", ""));
+                ed.setSingleLine(true);
+                new android.app.AlertDialog.Builder(NereyeActivity.this)
+                        .setTitle("Telegram ile Adres Gönder")
+                        .setMessage("1) @BotFather'dan bot token al ve buraya yapıştır.\n2) Botuna /start veya adres/Google Maps linki gönder.")
+                        .setView(ed)
+                        .setPositiveButton("Kaydet", new android.content.DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(android.content.DialogInterface d, int w) {
+                                prefs.edit()
+                                        .putString("tg_bot_token", ed.getText().toString().trim())
+                                        .remove("tg_chat_id")
+                                        .apply();
+                            }
+                        })
+                        .setNegativeButton("İptal", null)
+                        .show();
+            }
+        });
+        LinearLayout.LayoutParams tgp = new LinearLayout.LayoutParams(dp(68), dp(64));
+        tgp.leftMargin = dp(8);
+        top.addView(tg, tgp);
         root.addView(top);
 
         status = new TextView(this);
@@ -365,7 +394,20 @@ public class NereyeActivity extends Activity {
             return;
         }
         final Drive d = Drive.get(this);
-        final double la = d.loc != null ? d.loc.getLatitude() : Double.NaN, lo = d.loc != null ? d.loc.getLongitude() : Double.NaN;
+        android.location.Location loc = d.loc;
+        if (loc == null) {
+            try {
+                android.location.LocationManager lm = (android.location.LocationManager) getSystemService(LOCATION_SERVICE);
+                if (lm != null) {
+                    for (String prov : new String[]{android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER, android.location.LocationManager.PASSIVE_PROVIDER}) {
+                        android.location.Location l = lm.getLastKnownLocation(prov);
+                        if (l != null && (loc == null || l.getTime() > loc.getTime())) loc = l;
+                    }
+                }
+            } catch (SecurityException ignored) {
+            }
+        }
+        final double la = loc != null ? loc.getLatitude() : Double.NaN, lo = loc != null ? loc.getLongitude() : Double.NaN;
         bg.removeCallbacksAndMessages(null);
         bg.postDelayed(new Runnable() {
             @Override
@@ -376,20 +418,56 @@ public class NereyeActivity extends Activity {
                     public void run() {
                         if (my != seq || isFinishing()) return;
                         lastHits = r;
-                        list.removeAllViews();
-                        if (r.isEmpty()) {
-                            TextView t = new TextView(NereyeActivity.this);
-                            t.setText("Sonuç yok. Farklı yazmayı dene (ör. \"leopold 10\").");
-                            t.setTextColor(DIM);
-                            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-                            t.setPadding(dp(20), dp(24), 0, 0);
-                            list.addView(t);
-                        }
-                        for (AddressIndex.Hit h : r) list.addView(row(h));
+                        renderHits(r, s.trim().length() >= 3 && r.size() < 4);
                     }
                 });
+                if (s.trim().length() >= 3 && r.size() < 4) {
+                    final List<AddressIndex.Hit> online = OnlineSearch.search(s, la, lo, 8);
+                    final ArrayList<AddressIndex.Hit> merged = new ArrayList<>(r);
+                    for (AddressIndex.Hit oh : online) {
+                        boolean dup = false;
+                        for (AddressIndex.Hit lh : r) {
+                            if (AddressIndex.dist(lh.lat, lh.lon, oh.lat, oh.lon) < 0.08
+                                    && lh.title.equalsIgnoreCase(oh.title)) {
+                                dup = true;
+                                break;
+                            }
+                        }
+                        if (!dup) merged.add(oh);
+                        if (merged.size() >= 14) break;
+                    }
+                    ui.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (my != seq || isFinishing()) return;
+                            lastHits = merged;
+                            renderHits(merged, false);
+                        }
+                    });
+                }
             }
-        }, 120);
+        }, 150);
+    }
+
+    private void renderHits(List<AddressIndex.Hit> r, boolean searchingOnline) {
+        list.removeAllViews();
+        if (r.isEmpty() && !searchingOnline) {
+            TextView t = new TextView(NereyeActivity.this);
+            t.setText("Sonuç yok. Farklı yazmayı dene (ör. \"7 senef\" veya \"mcdonalds\").");
+            t.setTextColor(DIM);
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+            t.setPadding(dp(20), dp(24), 0, 0);
+            list.addView(t);
+        }
+        for (AddressIndex.Hit h : r) list.addView(row(h));
+        if (searchingOnline) {
+            TextView t = new TextView(NereyeActivity.this);
+            t.setText("Online mekan aranıyor…");
+            t.setTextColor(DIM);
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            t.setPadding(dp(20), dp(12), 0, 0);
+            list.addView(t);
+        }
     }
 
     /** Boş sorgu: sol yarıda Ev/İş + Son Gidilenler; sağ yarıda her zaman Yıldızlılar. */
@@ -544,20 +622,42 @@ public class NereyeActivity extends Activity {
         t.setTextColor(TXT);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
         t.setSingleLine(true);
+        String distStr = null;
+        if (h.km >= 0) {
+            distStr = h.km < 1.0 ? Math.round(h.km * 1000) + " m"
+                    : (h.km < 10 ? String.format(Locale.GERMANY, "%.1f km", h.km) : Math.round(h.km) + " km");
+        }
         TextView st = new TextView(this);
-        st.setText(h.sub);
+        st.setText(distStr != null ? (h.sub.isEmpty() ? distStr : h.sub + "  •  " + distStr) : h.sub);
         st.setTextColor(DIM);
         st.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         st.setSingleLine(true);
         tx.addView(t);
         tx.addView(st);
         r.addView(tx, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        if (h.km >= 0) {
+        if (distStr != null) {
             TextView km = new TextView(this);
-            km.setText(h.km < 10 ? String.format(Locale.GERMANY, "%.1f km", h.km) : Math.round(h.km) + " km");
-            km.setTextColor(DIM);
+            km.setText(distStr);
+            km.setTextColor(ACC);
             km.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+            km.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             r.addView(km);
+        }
+        if (h.type != 9) {
+            TextView fill = button("↘", 20);
+            fill.setTextColor(ACC);
+            fill.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    String txt = h.title + " ";
+                    q.setText(txt);
+                    q.setSelection(txt.length());
+                    q.requestFocus();
+                }
+            });
+            LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(dp(50), dp(46));
+            fp.leftMargin = dp(8);
+            r.addView(fill, fp);
         }
         final TextView star = new TextView(this);
         final boolean[] fav = {isFavorite(h)};

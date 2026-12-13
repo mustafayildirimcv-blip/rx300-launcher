@@ -185,7 +185,14 @@ final class AddressIndex {
         return t.length() <= 4 && Character.isDigit(t.charAt(0));
     }
 
-    /** Sorgu: "leopold 10", "marienplatz muenchen", "80802", "dachau". */
+    /** "Senefelderstra" / "Senefelderstras(s)" ara yazımlarını indeksteki "str" biçimine eşler. */
+    private static String trimPartialStr(String t) {
+        if (t.length() >= 6 && t.endsWith("stras")) return t.substring(0, t.length() - 2);
+        if (t.length() >= 5 && t.endsWith("stra")) return t.substring(0, t.length() - 1);
+        return null;
+    }
+
+    /** Sorgu: "leopold 10", "10 leopold", "marienplatz muenchen", "80802", "dachau". */
     List<Hit> search(String q, double refLat, double refLon, int max) {
         String qn = norm(q);
         ArrayList<Hit> out = new ArrayList<>();
@@ -195,7 +202,7 @@ final class AddressIndex {
         String hn = null;
         for (int i = 0; i < all.length; i++) {
             String t = all[i];
-            if (i > 0 && hn == null && isHn(t)) hn = t;
+            if (hn == null && isHn(t)) hn = t;
             else words.add(t);
         }
         if (words.isEmpty()) return out;
@@ -209,7 +216,9 @@ final class AddressIndex {
         // aday üretimi: en uzun kelime anahtarlar dizesinde aranır (83 bin kaydı tek tek gezmek yerine)
         String anchor = words.get(0);
         for (String w : words) if (w.length() > anchor.length()) anchor = w;
-        String pat = anchor.length() >= 3 ? anchor : " " + anchor;
+        String anchorAlt = trimPartialStr(anchor);
+        String anchorPat = anchorAlt != null ? anchorAlt : anchor;
+        String pat = anchorPat.length() >= 3 ? anchorPat : " " + anchorPat;
         int last = -1;
         byte[] pb = latin1(pat);
         if (pb == null) return out;          // Latin-1 dışı karakter: anahtarlarda olamaz (eskiden de eşleşmezdi)
@@ -224,10 +233,13 @@ final class AddressIndex {
             boolean ok = true;
             for (int w = 0; w < words.size(); w++) {
                 String t = words.get(w);
+                String tAlt = trimPartialStr(t);
                 int s = 0;
-                if (nm.contains(" " + t)) s = (w == 0 && nm.startsWith(" " + t)) ? 100 : 60;
-                else if (t.length() >= 3 && nm.contains(t)) s = 35;
-                else if (ct.contains(" " + t)) s = 25;
+                if (nm.contains(" " + t) || (tAlt != null && nm.contains(" " + tAlt))) {
+                    boolean startMatch = nm.startsWith(" " + t) || (tAlt != null && nm.startsWith(" " + tAlt));
+                    s = (w == 0 && startMatch) ? 100 : 60;
+                } else if (t.length() >= 3 && (nm.contains(t) || (tAlt != null && nm.contains(tAlt)))) s = 35;
+                else if (ct.contains(" " + t) || (tAlt != null && ct.contains(" " + tAlt))) s = 25;
                 if (s == 0) {
                     ok = false;
                     break;

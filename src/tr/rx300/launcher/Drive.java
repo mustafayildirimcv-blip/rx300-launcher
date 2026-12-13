@@ -188,6 +188,7 @@ final class Drive {
             if (d < 200 && dt < 10000) {
                 tripDist += d;
                 movingMs += dt;
+                TripStats.record(ctx, d, dt, v);
             }
         }
         if (v > maxKmh && v < 260 && (!l.hasAccuracy() || l.getAccuracy() < 25)) maxKmh = v;

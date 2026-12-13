@@ -1,0 +1,396 @@
+package tr.rx300.launcher;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.net.nsd.NsdManager;
+import android.net.nsd.NsdServiceInfo;
+import android.os.Handler;
+import android.os.Looper;
+import android.widget.Toast;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.URL;
+import java.net.URLDecoder;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Enumeration;
+import java.util.Locale;
+
+/**
+ * Telefondan arabaya adres gönderme ("Send to Car") ve hızlı klima kontrolü:
+ * 1) IP'den bağımsız Telegram Botu (long-polling)
+ * 2) Yerel Wi-Fi / Hotspot HTTP sunucusu (port 8300 + mDNS "rx300")
+ */
+final class SendToCar {
+    static final int PORT = 8300;
+    private final MainActivity a;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private volatile boolean running;
+    private ServerSocket server;
+    private Thread httpThread, tgThread;
+    private NsdManager nsd;
+    private NsdManager.RegistrationListener nsdL;
+
+    SendToCar(MainActivity a) {
+        this.a = a;
+    }
+
+    void start() {
+        if (running) return;
+        running = true;
+        httpThread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    server = new ServerSocket(PORT);
+                    registerNsd();
+                    while (running) {
+                        final Socket s = server.accept();
+                        handleClient(s);
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }, "send-to-car-http");
+        httpThread.start();
+
+        tgThread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                pollTelegramLoop();
+            }
+        }, "send-to-car-tg");
+        tgThread.start();
+    }
+
+    void stop() {
+        running = false;
+        if (nsd != null && nsdL != null) {
+            try {
+                nsd.unregisterService(nsdL);
+            } catch (Throwable ignored) {
+            }
+            nsdL = null;
+        }
+        if (server != null) {
+            try {
+                server.close();
+            } catch (Throwable ignored) {
+            }
+            server = null;
+        }
+    }
+
+    private void pollTelegramLoop() {
+        while (running) {
+            try {
+                SharedPreferences sp = a.getSharedPreferences("rx", Context.MODE_PRIVATE);
+                String token = sp.getString("tg_bot_token", "").trim();
+                if (token.isEmpty()) {
+                    Thread.sleep(5000);
+                    continue;
+                }
+                long offset = sp.getLong("tg_offset", 0L);
+                String url = "https://api.telegram.org/bot" + token + "/getUpdates?timeout=25&offset=" + offset;
+                HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+                conn.setConnectTimeout(5000);
+                conn.setReadTimeout(30000);
+                if (conn.getResponseCode() != 200) {
+                    conn.disconnect();
+                    Thread.sleep(5000);
+                    continue;
+                }
+                StringBuilder sb = new StringBuilder();
+                try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = br.readLine()) != null) sb.append(line);
+                }
+                conn.disconnect();
+
+                JSONObject root = new JSONObject(sb.toString());
+                if (!root.optBoolean("ok", false)) {
+                    Thread.sleep(3000);
+                    continue;
+                }
+                JSONArray res = root.optJSONArray("result");
+                if (res == null || res.length() == 0) continue;
+
+                long nextOffset = offset;
+                for (int i = 0; i < res.length(); i++) {
+                    JSONObject upd = res.optJSONObject(i);
+                    if (upd == null) continue;
+                    long uid = upd.optLong("update_id", 0L);
+                    if (uid >= nextOffset) nextOffset = uid + 1;
+                    JSONObject msg = upd.optJSONObject("message");
+                    if (msg == null) continue;
+                    handleTelegramMessage(token, sp, msg);
+                }
+                sp.edit().putLong("tg_offset", nextOffset).apply();
+            } catch (Throwable ignored) {
+                try {
+                    Thread.sleep(5000);
+                } catch (InterruptedException ie) {
+                    return;
+                }
+            }
+        }
+    }
+
+    private void handleTelegramMessage(String token, SharedPreferences sp, JSONObject msg) {
+        JSONObject chat = msg.optJSONObject("chat");
+        if (chat == null) return;
+        long chatId = chat.optLong("id", 0L);
+        if (chatId == 0L) return;
+
+        long allowedChat = sp.getLong("tg_chat_id", 0L);
+        if (allowedChat == 0L) {
+            sp.edit().putLong("tg_chat_id", chatId).apply();
+            allowedChat = chatId;
+        } else if (allowedChat != chatId) {
+            return; // İlk bağlanan kullanıcı dışındaki mesajları yok say
+        }
+
+        // 1. Doğrudan Telegram konum pini
+        JSONObject loc = msg.optJSONObject("location");
+        if (loc != null) {
+            double lat = loc.optDouble("latitude", Double.NaN);
+            double lon = loc.optDouble("longitude", Double.NaN);
+            if (!Double.isNaN(lat) && !Double.isNaN(lon)) {
+                startNav(lat, lon, "Telegram Konumu");
+                replyTelegram(token, chatId, "Rota başlatıldı (Telegram konumu).");
+                return;
+            }
+        }
+
+        String text = msg.optString("text", "").trim();
+        if (text.isEmpty()) return;
+
+        if ("/start".equals(text) || "/help".equals(text)) {
+            replyTelegram(token, chatId,
+                    "RX300 Bağlı.\n• Adres, mekan adı veya Google Maps linki gönderin → rota başlar.\n"
+                            + "• Komutlar: /klima, /bugu, /auto, /ic");
+            return;
+        }
+        if ("/klima".equalsIgnoreCase(text)) {
+            replyTelegram(token, chatId, handleClimate("power"));
+            return;
+        }
+        if ("/bugu".equalsIgnoreCase(text)) {
+            replyTelegram(token, chatId, handleClimate("defog"));
+            return;
+        }
+        if ("/auto".equalsIgnoreCase(text)) {
+            replyTelegram(token, chatId, handleClimate("auto"));
+            return;
+        }
+        if ("/ic".equalsIgnoreCase(text)) {
+            replyTelegram(token, chatId, handleClimate("recirc"));
+            return;
+        }
+
+        String res = handleGo(text);
+        replyTelegram(token, chatId, res);
+    }
+
+    private void replyTelegram(String token, long chatId, String text) {
+        try {
+            String url = "https://api.telegram.org/bot" + token + "/sendMessage?chat_id="
+                    + chatId + "&text=" + URLEncoder.encode(text, "UTF-8");
+            HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setConnectTimeout(4000);
+            conn.setReadTimeout(4000);
+            conn.getResponseCode();
+            conn.disconnect();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void startNav(final double lat, final double lon, final String title) {
+        ui.post(new Runnable() {
+            @Override
+            public void run() {
+                if (a.nav != null) {
+                    a.nav.navigateTo(String.format(Locale.US, "%.6f,%.6f", lat, lon), title);
+                }
+                Toast.makeText(a, "Telefondan rota: " + title, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void registerNsd() {
+        try {
+            nsd = (NsdManager) a.getSystemService(Context.NSD_SERVICE);
+            if (nsd == null) return;
+            NsdServiceInfo info = new NsdServiceInfo();
+            info.setServiceName("rx300");
+            info.setServiceType("_http._tcp.");
+            info.setPort(PORT);
+            nsdL = new NsdManager.RegistrationListener() {
+                @Override public void onServiceRegistered(NsdServiceInfo n) {}
+                @Override public void onRegistrationFailed(NsdServiceInfo n, int e) {}
+                @Override public void onServiceUnregistered(NsdServiceInfo n) {}
+                @Override public void onUnregistrationFailed(NsdServiceInfo n, int e) {}
+            };
+            nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, nsdL);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void handleClient(Socket s) {
+        try {
+            s.setSoTimeout(3000);
+            BufferedReader in = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
+            String reqLine = in.readLine();
+            if (reqLine == null) return;
+            String line;
+            while ((line = in.readLine()) != null && !line.isEmpty()) {
+            }
+
+            String[] parts = reqLine.split(" ");
+            String path = parts.length >= 2 ? parts[1] : "/";
+            String msg = "";
+
+            if (path.startsWith("/go?")) {
+                String q = queryParam(path, "q");
+                if (q != null && !q.trim().isEmpty()) {
+                    msg = handleGo(q);
+                } else {
+                    msg = "Lütfen bir adres veya koordinat girin.";
+                }
+                sendRedirect(s.getOutputStream(), "/?msg=" + URLEncoder.encode(msg, "UTF-8"));
+                return;
+            } else if (path.startsWith("/climate?")) {
+                String cmd = queryParam(path, "cmd");
+                msg = handleClimate(cmd);
+                sendRedirect(s.getOutputStream(), "/?msg=" + URLEncoder.encode(msg, "UTF-8"));
+                return;
+            } else if (path.startsWith("/?msg=")) {
+                msg = queryParam(path, "msg");
+            }
+
+            sendHtml(s.getOutputStream(), buildPage(msg));
+        } catch (Throwable ignored) {
+        } finally {
+            try {
+                s.close();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private String handleGo(String q) {
+        android.location.Location loc = Drive.get(a).loc;
+        double la = loc != null ? loc.getLatitude() : 48.137;
+        double lo = loc != null ? loc.getLongitude() : 11.575;
+        AddressIndex ix = null;
+        try {
+            File f = NereyeActivity.findFile(a);
+            if (f != null) ix = new AddressIndex(f);
+        } catch (Throwable ignored) {
+        }
+        final AddressIndex.Hit hit = OnlineSearch.resolveDestination(q, ix, la, lo);
+        if (hit == null) return "Adres bulunamadı: " + q;
+        startNav(hit.lat, hit.lon, hit.title);
+        return "Rota başlatıldı: " + hit.title;
+    }
+
+    private String handleClimate(final String cmd) {
+        ui.post(new Runnable() {
+            @Override
+            public void run() {
+                if (a.climate == null) return;
+                if ("power".equals(cmd)) a.climate.send(Climate.POWER, 0);
+                else if ("defog".equals(cmd)) a.climate.send(Climate.FRONT_DEFOG, 0);
+                else if ("auto".equals(cmd)) a.climate.send(Climate.AUTO, 0);
+                else if ("recirc".equals(cmd)) a.climate.send(Climate.RECIRC, 0);
+            }
+        });
+        return "Klima komutu gönderildi (" + cmd + ")";
+    }
+
+    private static String queryParam(String path, String key) {
+        int q = path.indexOf('?');
+        if (q < 0) return null;
+        for (String pair : path.substring(q + 1).split("&")) {
+            int eq = pair.indexOf('=');
+            if (eq > 0 && pair.substring(0, eq).equals(key)) {
+                try {
+                    return URLDecoder.decode(pair.substring(eq + 1), "UTF-8");
+                } catch (Exception e) {
+                    return pair.substring(eq + 1);
+                }
+            }
+        }
+        return null;
+    }
+
+    private static void sendRedirect(OutputStream out, String loc) throws Exception {
+        String h = "HTTP/1.1 302 Found\r\nLocation: " + loc + "\r\nConnection: close\r\n\r\n";
+        out.write(h.getBytes(StandardCharsets.US_ASCII));
+        out.flush();
+    }
+
+    private static void sendHtml(OutputStream out, String html) throws Exception {
+        byte[] b = html.getBytes(StandardCharsets.UTF_8);
+        String h = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: "
+                + b.length + "\r\nConnection: close\r\n\r\n";
+        out.write(h.getBytes(StandardCharsets.US_ASCII));
+        out.write(b);
+        out.flush();
+    }
+
+    private static String buildPage(String msg) {
+        String safeMsg = msg == null ? "" : msg.replace("<", "&lt;").replace(">", "&gt;");
+        return "<!doctype html><html><head><meta charset='utf-8'>"
+                + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+                + "<title>RX300 Uzaktan Kumanda</title>"
+                + "<style>body{background:#0A0C10;color:#F2F5FA;font-family:sans-serif;padding:18px;max-width:480px;margin:auto}"
+                + "h2{color:#8FE9FF;margin-top:0}input{width:100%;box-sizing:border-box;padding:14px;font-size:16px;"
+                + "border-radius:12px;border:1px solid #2A313D;background:#161B24;color:#fff;margin-bottom:12px}"
+                + "button,a.btn{display:inline-block;width:100%;box-sizing:border-box;padding:14px;font-size:16px;font-weight:bold;"
+                + "border:none;border-radius:12px;background:#2563EB;color:#fff;text-align:center;text-decoration:none;margin-bottom:10px}"
+                + ".row{display:flex;gap:8px}.row a{flex:1;background:#161B24;border:1px solid #2A313D;color:#E2E8F0;font-size:14px}"
+                + ".msg{background:#132A1C;color:#4ADE80;padding:10px 14px;border-radius:10px;margin-bottom:14px}</style></head><body>"
+                + "<h2>Lexus RX300 • Kumanda</h2>"
+                + (safeMsg.isEmpty() ? "" : "<div class='msg'>" + safeMsg + "</div>")
+                + "<form action='/go' method='get'>"
+                + "<input name='q' placeholder='Adres, mekan veya Google Maps linki yapıştır' required>"
+                + "<button type='submit'>Arabaya Rota Gönder</button></form>"
+                + "<div class='row'>"
+                + "<a class='btn' href='/climate?cmd=power'>Klima Aç/Kapa</a>"
+                + "<a class='btn' href='/climate?cmd=defog'>Ön Buğu</a>"
+                + "<a class='btn' href='/climate?cmd=auto'>AUTO</a>"
+                + "</div></body></html>";
+    }
+
+    static String localUrl() {
+        try {
+            Enumeration<NetworkInterface> ifs = NetworkInterface.getNetworkInterfaces();
+            while (ifs.hasMoreElements()) {
+                NetworkInterface nif = ifs.nextElement();
+                if (!nif.isUp() || nif.isLoopback()) continue;
+                Enumeration<InetAddress> addrs = nif.getInetAddresses();
+                while (addrs.hasMoreElements()) {
+                    InetAddress addr = addrs.nextElement();
+                    if (addr instanceof Inet4Address && !addr.isLoopbackAddress()) {
+                        return "http://" + addr.getHostAddress() + ":" + PORT;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+}

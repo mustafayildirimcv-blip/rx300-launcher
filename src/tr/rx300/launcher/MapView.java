@@ -798,24 +798,24 @@ final class MapView extends View {
         RoutePlan.Man m = ns != null ? ns.nextMan() : (route.mans.isEmpty() ? null : route.mans.get(0));
         double dist = ns != null ? ns.distToNext() : (m != null ? m.at : 0);
         // dönüş kartı
-        float L = 16, T = 16, W = Math.min(440, w * 0.52f), H = 128;
+        float L = 16, T = 16, W = Math.min(540, w * 0.56f), H = 148;
         tmpR.set(L, T, L + W, T + H);
         Theme.glass(c, p, tmpR, Theme.R_CARD, 1, false);
         if (m != null) {
-            drawManIcon(c, m, L + 60, T + H / 2, 104);
+            drawManIcon(c, m, L + 64, T + H / 2, 108);
             p.setColor(Theme.TXT1);
             p.setTextAlign(Paint.Align.LEFT);
             p.setTypeface(Theme.bold());
             Theme.tabular(p, true);
             boolean arrived = ns != null && ns.arrived;
-            p.setTextSize(38);
-            c.drawText(arrived ? "Vardınız" : RoutePlan.distShort(dist), L + 122, T + 56, p);
+            p.setTextSize(42);
+            c.drawText(arrived ? "Vardınız" : RoutePlan.distShort(dist), L + 128, T + 58, p);
             Theme.tabular(p, false);
-            p.setTypeface(Theme.regular());
-            p.setColor(Theme.TXT2);
-            p.setTextSize(21);
+            p.setTypeface(Theme.bold());
+            p.setColor(Theme.TXT1);
+            p.setTextSize(28);
             String sub = arrived ? route.destName : (m.road != null && !m.road.isEmpty() ? m.road : m.verb());
-            c.drawText(ellipsize(sub, W - 134), L + 122, T + 94, p);
+            c.drawText(ellipsize(sub, W - 142), L + 128, T + 112, p);
         }
         // alt çubuk
         double remS = ns != null ? ns.remainingS() : route.timeS, remM = ns != null ? ns.remainingM() : route.length;

@@ -2,11 +2,20 @@ package tr.rx300.launcher;
 
 import android.app.Activity;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -14,13 +23,19 @@ import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.BaseAdapter;
 import android.widget.GridView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class AppsActivity extends Activity {
 
     private List<Apps.App> apps;
+    private PackageManager pm;
+    private final Map<String, Drawable> iconCache = new HashMap<>();
 
     int dp(float v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
@@ -32,12 +47,13 @@ public class AppsActivity extends Activity {
         Ui.apply(this);   // ekran boyutuna göre ölçek (tasarım 1280×720)
         getWindow().setStatusBarColor(MainActivity.BG);
         getWindow().setNavigationBarColor(MainActivity.BG);
+        pm = getPackageManager();
         apps = Apps.load(this);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackground(MainActivity.background(this));
-        root.setPadding(dp(40), dp(20), dp(40), dp(16));
+        root.setPadding(dp(32), dp(16), dp(32), dp(14));
 
         TextView title = new TextView(this);
         title.setText("‹  Uygulamalar");
@@ -45,7 +61,7 @@ public class AppsActivity extends Activity {
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         title.setTypeface(MainActivity.light());
         title.setLetterSpacing(0.08f);
-        title.setPadding(dp(4), dp(4), 0, dp(16));
+        title.setPadding(dp(4), dp(4), 0, dp(14));
         title.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -55,31 +71,59 @@ public class AppsActivity extends Activity {
         root.addView(title);
 
         GridView grid = new GridView(this);
-        grid.setNumColumns(4);
-        grid.setHorizontalSpacing(dp(12));
-        grid.setVerticalSpacing(dp(12));
+        grid.setNumColumns(5);
+        grid.setHorizontalSpacing(dp(14));
+        grid.setVerticalSpacing(dp(14));
         grid.setSelector(new android.graphics.drawable.ColorDrawable(0));
         grid.setAdapter(new BaseAdapter() {
-            // ilk üç kutu: launcher'ın kendi sayfaları (Benzin, GPS durumu, Performans)
-            public int getCount() { return apps.size() + 3; }
-            public Object getItem(int p) { return p < 3 ? null : apps.get(p - 3); }
+            // ilk beş kutu: launcher'ın kendi sayfaları
+            public int getCount() { return apps.size() + 5; }
+            public Object getItem(int p) { return p < 5 ? null : apps.get(p - 5); }
             public long getItemId(int p) { return p; }
             public View getView(int p, View cv, ViewGroup parent) {
-                TextView t = cv instanceof TextView ? (TextView) cv : newItem();
-                t.setText(p == 0 ? "Benzin" : p == 1 ? "GPS durumu" : p == 2 ? "Performans" : apps.get(p - 3).label);
-                return t;
+                LinearLayout tile = cv instanceof LinearLayout ? (LinearLayout) cv : newTile();
+                ImageView iv = (ImageView) tile.getChildAt(0);
+                VectorIcon vec = (VectorIcon) tile.getChildAt(1);
+                TextView lbl = (TextView) tile.getChildAt(2);
+
+                if (p < 5) {
+                    iv.setVisibility(View.GONE);
+                    vec.setVisibility(View.VISIBLE);
+                    vec.setKind(p);
+                    lbl.setText(p == 0 ? "Benzin" : p == 1 ? "GPS Durumu" : p == 2 ? "Performans" : p == 3 ? "Yol Bilgisayarı" : "Dünya Radyosu");
+                } else {
+                    vec.setVisibility(View.GONE);
+                    iv.setVisibility(View.VISIBLE);
+                    Apps.App app = apps.get(p - 5);
+                    lbl.setText(app.label);
+                    String key = app.info.activityInfo.packageName + "/" + app.info.activityInfo.name;
+                    Drawable d = iconCache.get(key);
+                    if (d == null) {
+                        try {
+                            d = app.info.loadIcon(pm);
+                            iconCache.put(key, d);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    iv.setImageDrawable(d);
+                }
+                return tile;
             }
         });
         grid.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> a, View v, int p, long id) {
-                if (p < 3) {
-                    Class<?> cls = p == 0 ? FuelActivity.class : p == 1 ? GpsActivity.class : PerfActivity.class;
+                if (p < 5) {
+                    Class<?> cls = p == 0 ? FuelActivity.class
+                            : p == 1 ? GpsActivity.class
+                            : p == 2 ? PerfActivity.class
+                            : p == 3 ? TripActivity.class
+                            : RadioActivity.class;
                     startActivity(new Intent(AppsActivity.this, cls));
                     finish();
                     return;
                 }
-                ResolveInfo r = apps.get(p - 3).info;
+                ResolveInfo r = apps.get(p - 5).info;
                 Intent i = new Intent(Intent.ACTION_MAIN);
                 i.addCategory(Intent.CATEGORY_LAUNCHER);
                 i.setComponent(new ComponentName(r.activityInfo.packageName, r.activityInfo.name));
@@ -96,27 +140,128 @@ public class AppsActivity extends Activity {
         setContentView(LeftBar.wrap(this, root, LeftBar.APPS));
     }
 
-    private TextView newItem() {
-        TextView t = new TextView(this);
-        t.setGravity(Gravity.CENTER);
-        t.setTextColor(MainActivity.TEXT);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
-        t.setTypeface(MainActivity.light());
-        t.setSingleLine(true);
-        t.setPadding(dp(10), 0, dp(10), 0);
-        t.setMinHeight(dp(74));
+    private LinearLayout newTile() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(dp(10), dp(14), dp(10), dp(12));
+        box.setMinimumHeight(dp(124));
         StateListDrawable s = new StateListDrawable();
-        s.addState(new int[]{android.R.attr.state_pressed}, bg(MainActivity.TILE_PRESSED, MainActivity.GOLD));
-        s.addState(new int[]{}, bg(MainActivity.TILE, 0xFF2C2F35));
-        t.setBackground(s);
-        return t;
+        s.addState(new int[]{android.R.attr.state_pressed}, bg(0xFF1D2738, MainActivity.GOLD));
+        s.addState(new int[]{}, bg(0xFF131822, 0xFF263042));
+        box.setBackground(s);
+
+        ImageView iv = new ImageView(this);
+        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(58), dp(58));
+        ip.bottomMargin = dp(10);
+        box.addView(iv, ip);
+
+        VectorIcon vec = new VectorIcon(this);
+        LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(dp(58), dp(58));
+        vp.bottomMargin = dp(10);
+        box.addView(vec, vp);
+
+        TextView lbl = new TextView(this);
+        lbl.setGravity(Gravity.CENTER);
+        lbl.setTextColor(MainActivity.TEXT);
+        lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        lbl.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        lbl.setSingleLine(true);
+        lbl.setEllipsize(TextUtils.TruncateAt.END);
+        box.addView(lbl, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return box;
     }
 
     private GradientDrawable bg(int fill, int stroke) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(fill);
-        g.setCornerRadius(dp(12));
+        g.setCornerRadius(dp(18));
         g.setStroke(Math.max(1, dp(1)), stroke);
         return g;
+    }
+
+    /** Modern vektörel uygulama ikonları (Benzin, GPS, Performans, Yol Bilgisayarı, Dünya Radyosu). */
+    private static final class VectorIcon extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rf = new RectF();
+        private final Path path = new Path();
+        private int kind;
+
+        VectorIcon(Context c) {
+            super(c);
+        }
+
+        void setKind(int k) {
+            if (kind != k) {
+                kind = k;
+                invalidate();
+            }
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f, r = Math.min(w, h) * 0.46f;
+            int bgCol = kind == 0 ? 0x26FB923C : kind == 1 ? 0x2638BDF8 : kind == 2 ? 0x26F59E0B : kind == 3 ? 0x26D4AF37 : 0x2634D399;
+            int fgCol = kind == 0 ? 0xFFFB923C : kind == 1 ? 0xFF8FE9FF : kind == 2 ? 0xFFF59E0B : kind == 3 ? 0xFFD4AF37 : 0xFF4ADE80;
+
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(bgCol);
+            rf.set(cx - r, cy - r, cx + r, cy + r);
+            c.drawRoundRect(rf, r * 0.55f, r * 0.55f, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(r * 0.08f);
+            p.setColor((fgCol & 0x00FFFFFF) | 0x66000000);
+            c.drawRoundRect(rf, r * 0.55f, r * 0.55f, p);
+
+            p.setColor(fgCol);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeJoin(Paint.Join.ROUND);
+            p.setStrokeWidth(r * 0.13f);
+
+            if (kind == 0) {
+                // Benzin pompası
+                rf.set(cx - r * 0.36f, cy - r * 0.42f, cx + r * 0.18f, cy + r * 0.44f);
+                c.drawRoundRect(rf, r * 0.12f, r * 0.12f, p);
+                c.drawLine(cx - r * 0.22f, cy - r * 0.12f, cx + r * 0.04f, cy - r * 0.12f, p);
+                c.drawLine(cx + r * 0.22f, cy - r * 0.18f, cx + r * 0.42f, cy + r * 0.05f, p);
+                c.drawLine(cx + r * 0.42f, cy + r * 0.05f, cx + r * 0.42f, cy + r * 0.34f, p);
+            } else if (kind == 1) {
+                // GPS: hedef halkası + merkez nokta
+                c.drawCircle(cx, cy, r * 0.42f, p);
+                float tick = r * 0.18f;
+                c.drawLine(cx, cy - r * 0.62f, cx, cy - r * 0.42f - tick * 0.2f, p);
+                c.drawLine(cx, cy + r * 0.42f + tick * 0.2f, cx, cy + r * 0.62f, p);
+                c.drawLine(cx - r * 0.62f, cy, cx - r * 0.42f - tick * 0.2f, cy, p);
+                c.drawLine(cx + r * 0.42f + tick * 0.2f, cy, cx + r * 0.62f, cy, p);
+                p.setStyle(Paint.Style.FILL);
+                c.drawCircle(cx, cy, r * 0.14f, p);
+            } else if (kind == 2) {
+                // Performans: hız yayı + ibre
+                rf.set(cx - r * 0.52f, cy - r * 0.42f, cx + r * 0.52f, cy + r * 0.62f);
+                c.drawArc(rf, 150, 240, false, p);
+                c.drawLine(cx, cy + r * 0.12f, cx + r * 0.34f, cy - r * 0.22f, p);
+                p.setStyle(Paint.Style.FILL);
+                c.drawCircle(cx, cy + r * 0.12f, r * 0.11f, p);
+            } else if (kind == 3) {
+                // Yol Bilgisayarı: kıvrımlı rota çizgisi
+                path.rewind();
+                path.moveTo(cx - r * 0.42f, cy + r * 0.36f);
+                path.cubicTo(cx - r * 0.42f, cy - r * 0.1f, cx + r * 0.42f, cy + r * 0.1f, cx + r * 0.42f, cy - r * 0.36f);
+                c.drawPath(path, p);
+                p.setStyle(Paint.Style.FILL);
+                c.drawCircle(cx - r * 0.42f, cy + r * 0.36f, r * 0.13f, p);
+                c.drawCircle(cx + r * 0.42f, cy - r * 0.36f, r * 0.15f, p);
+            } else {
+                // Dünya Radyosu: radyo dalgaları
+                p.setStyle(Paint.Style.FILL);
+                c.drawCircle(cx, cy + r * 0.18f, r * 0.13f, p);
+                p.setStyle(Paint.Style.STROKE);
+                rf.set(cx - r * 0.36f, cy - r * 0.18f, cx + r * 0.36f, cy + r * 0.54f);
+                c.drawArc(rf, 210, 120, false, p);
+                rf.set(cx - r * 0.62f, cy - r * 0.44f, cx + r * 0.62f, cy + r * 0.80f);
+                c.drawArc(rf, 210, 120, false, p);
+            }
+        }
     }
 }

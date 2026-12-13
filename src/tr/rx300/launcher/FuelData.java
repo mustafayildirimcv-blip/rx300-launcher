@@ -31,7 +31,9 @@ final class FuelData {
             String[] f = line.split("\t", -1);
             if (f.length < 6) continue;
             try {
-                rows.add(new Object[]{f[0], f[1], f[2], "1".equals(f[3]), Double.parseDouble(f[4]), Double.parseDouble(f[5])});
+                String hours = f.length >= 7 ? f[6].trim() : "";
+                boolean h24 = "1".equals(f[3]) || "24/7".equals(hours);
+                rows.add(new Object[]{f[0], f[1], f[2], h24, Double.parseDouble(f[4]), Double.parseDouble(f[5]), hours});
             } catch (NumberFormatException ignored) {
                 // bozuk satır
             }

@@ -33,6 +33,9 @@ public class FuelActivity extends Activity implements Drive.Listener {
     private View mapBox;
     private double sLat = Double.NaN, sLon;
     private boolean centered;
+    private java.util.Map<Integer, Tankerkoenig.LiveInfo> liveMap = new java.util.HashMap<>();
+    private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
+    private int fetchSeq;
 
     static void ensureData(android.content.Context c) {
         if (FuelData.all().length > 0) return;
@@ -71,6 +74,18 @@ public class FuelActivity extends Activity implements Drive.Listener {
         title.setTextSize(30);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         top.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView keyBtn = new TextView(this);
+        keyBtn.setText("Fiyat Anahtarı");
+        keyBtn.setTextColor(AMBER);
+        keyBtn.setTextSize(13);
+        keyBtn.setPadding(dp(10), dp(4), dp(10), dp(4));
+        keyBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                promptApiKey();
+            }
+        });
+        top.addView(keyBtn);
         top.addView(new Dots(this, 4, 3), new LinearLayout.LayoutParams(dp(80), dp(20)));
         left.addView(top);
         status = new TextView(this);
@@ -157,15 +172,29 @@ public class FuelActivity extends Activity implements Drive.Listener {
             sLat = lat;
             sLon = lon;
         }
-        List<Object[]> rows = FuelData.nearest(lat, lon, MAX_ROWS);
-        list.removeAllViews();
-        for (Object[] r : rows) {
-            View v = row(r, ParkData.dist(lat, lon, (Double) r[4], (Double) r[5]));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-            lp.bottomMargin = dp(8);
-            list.addView(v, lp);
+        final List<Object[]> rows = FuelData.nearest(lat, lon, MAX_ROWS);
+        rebuildRows(rows, lat, lon, gps);
+        final String apiKey = getSharedPreferences("rx", MODE_PRIVATE).getString("tk_api_key", "");
+        if (!apiKey.isEmpty() && !rows.isEmpty()) {
+            final int seq = ++fetchSeq;
+            final double fLat = lat, fLon = lon;
+            final boolean fGps = gps;
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    final java.util.Map<Integer, Tankerkoenig.LiveInfo> res = Tankerkoenig.fetch(fLat, fLon, apiKey, rows);
+                    if (res.isEmpty()) return;
+                    ui.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (seq != fetchSeq || isFinishing()) return;
+                            liveMap = res;
+                            rebuildRows(rows, fLat, fLon, fGps);
+                        }
+                    });
+                }
+            }, "tankerkoenig").start();
         }
-        status.setText(gps ? "Bulunduğun yere en yakın " + rows.size() + " istasyon" : "Konum bekleniyor · Münih merkezine göre");
         if (!centered && !rows.isEmpty()) {
             // haritayı en yakın birkaç istasyonu gösterecek kadar uzaklaştır
             double far = ParkData.dist(lat, lon, (Double) rows.get(Math.min(4, rows.size() - 1))[4], (Double) rows.get(Math.min(4, rows.size() - 1))[5]);
@@ -175,7 +204,42 @@ public class FuelActivity extends Activity implements Drive.Listener {
         }
     }
 
-    private View row(final Object[] r, double km) {
+    private void rebuildRows(List<Object[]> rows, double lat, double lon, boolean gps) {
+        list.removeAllViews();
+        for (int i = 0; i < rows.size(); i++) {
+            Object[] r = rows.get(i);
+            View v = row(r, ParkData.dist(lat, lon, (Double) r[4], (Double) r[5]), liveMap.get(i));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.bottomMargin = dp(8);
+            list.addView(v, lp);
+        }
+        String key = getSharedPreferences("rx", MODE_PRIVATE).getString("tk_api_key", "");
+        String base = gps ? "Bulunduğun yere en yakın " + rows.size() + " istasyon" : "Konum bekleniyor · Münih merkezine göre";
+        status.setText(key.isEmpty() ? base + " · Canlı € için 'Fiyat Anahtarı' ekle" : base);
+    }
+
+    private void promptApiKey() {
+        final android.widget.EditText ed = new android.widget.EditText(this);
+        ed.setHint("Tankerkönig API Key");
+        ed.setText(getSharedPreferences("rx", MODE_PRIVATE).getString("tk_api_key", ""));
+        ed.setSingleLine(true);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Tankerkönig Canlı Fiyat Anahtarı")
+                .setMessage("Ücretsiz anahtar: creativecommons.tankerkoenig.de")
+                .setView(ed)
+                .setPositiveButton("Kaydet", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        getSharedPreferences("rx", MODE_PRIVATE).edit()
+                                .putString("tk_api_key", ed.getText().toString().trim()).apply();
+                        render(Double.isNaN(sLat) ? 48.137 : sLat, Double.isNaN(sLat) ? 11.575 : sLon, !Double.isNaN(sLat));
+                    }
+                })
+                .setNegativeButton("İptal", null)
+                .show();
+    }
+
+    private View row(final Object[] r, double km, Tankerkoenig.LiveInfo live) {
         LinearLayout v = new LinearLayout(this);
         v.setGravity(Gravity.CENTER_VERTICAL);
         v.setPadding(dp(14), dp(8), dp(16), dp(8));
@@ -205,7 +269,22 @@ public class FuelActivity extends Activity implements Drive.Listener {
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         line1.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        if ((Boolean) r[3]) {
+        if (live != null) {
+            TextView h = new TextView(this);
+            h.setText(live.isOpen ? "AÇIK" : "KAPALI");
+            int col = live.isOpen ? 0xFF22C55E : 0xFFEF4444;
+            h.setTextColor(col);
+            h.setTextSize(12);
+            h.setTypeface(Typeface.DEFAULT_BOLD);
+            h.setPadding(dp(8), dp(2), dp(8), dp(2));
+            GradientDrawable hb = new GradientDrawable();
+            hb.setCornerRadius(dp(8));
+            hb.setStroke(Math.max(1, dp(1)), col);
+            h.setBackground(hb);
+            LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-2, -2);
+            hp.leftMargin = dp(8);
+            line1.addView(h, hp);
+        } else if ((Boolean) r[3]) {
             TextView h = new TextView(this);
             h.setText("24 SAAT");
             h.setTextColor(0xFF22C55E);
@@ -221,10 +300,26 @@ public class FuelActivity extends Activity implements Drive.Listener {
             line1.addView(h, hp);
         }
         tx.addView(line1);
+        if (live != null) {
+            String prices = live.formatPrices();
+            if (!prices.isEmpty()) {
+                TextView pr = new TextView(this);
+                pr.setText(prices);
+                pr.setTextColor(AMBER);
+                pr.setTextSize(14);
+                pr.setTypeface(Typeface.DEFAULT_BOLD);
+                pr.setSingleLine(true);
+                tx.addView(pr);
+            }
+        }
         TextView a = new TextView(this);
         String addr = (String) r[2];
         String nm = (String) r[0];
-        a.setText(!addr.isEmpty() ? addr : (!nm.equals(FuelData.title(r)) ? nm : "Adres bilgisi yok"));
+        String baseAddr = !addr.isEmpty() ? addr : (!nm.equals(FuelData.title(r)) ? nm : "Adres bilgisi yok");
+        String hrs = r.length >= 7 ? (String) r[6] : "";
+        if ((Boolean) r[3]) a.setText(baseAddr + "  •  00:00–24:00 (24 Saat)");
+        else if (hrs != null && !hrs.isEmpty()) a.setText(baseAddr + "  •  Saat: " + hrs);
+        else a.setText(baseAddr);
         a.setTextColor(DIM);
         a.setTextSize(15);
         a.setSingleLine(true);
