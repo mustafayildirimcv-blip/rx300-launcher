@@ -127,6 +127,10 @@ public class MainActivity extends Activity {
         dlp.rightMargin = g;
         dlp.bottomMargin = dp(12);
         outer.addView(ov.panelBox, dlp);
+        extremeHud = new ExtremeHudView(this);
+        extremeHud.setVisibility(View.GONE);
+        outer.addView(extremeHud, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         applyDriveMode();
 
         handler.postDelayed(ov.autoPlay, 10000);   // araç açılınca müzik kaldığı yerden çalar
@@ -253,10 +257,7 @@ public class MainActivity extends Activity {
         @Override
         public void onDrive(Drive d) {
             gpsBadge.update();
-            float stealthAlpha = (extremeMode && d.kmh >= 100) ? 0.25f : 1f;
-            if (ov.srchBar != null) ov.srchBar.setAlpha(stealthAlpha);
-            if (themeButton != null) themeButton.setAlpha(stealthAlpha);
-            if (tourButton != null) tourButton.setAlpha(stealthAlpha);
+            if (extremeHud != null && extremeHud.getVisibility() == View.VISIBLE) extremeHud.invalidate();
             android.location.Location l = d.loc;
             if (l == null) return;
             lastLoc = l;
@@ -444,6 +445,7 @@ public class MainActivity extends Activity {
     private View themeButton;
     private TextView tourButton;
     private TextView modeButton;
+    private ExtremeHudView extremeHud;
     private boolean extremeMode;
     private static final int MAP_MODE_WIDTH = Dims.SEARCH_H;
     private GpsBadge gpsBadge;
@@ -626,23 +628,36 @@ public class MainActivity extends Activity {
                 ColorStateList.valueOf(Theme.GLASS_PRESSED), bg, null));
     }
 
+    void invalidateExtremeHud() {
+        if (extremeHud != null && extremeHud.getVisibility() == View.VISIBLE) extremeHud.invalidate();
+    }
+
     private void applyDriveMode() {
         styleModeButton(extremeMode);
+        if (extremeHud != null) {
+            extremeHud.setVisibility(extremeMode ? View.VISIBLE : View.GONE);
+            extremeHud.invalidate();
+        }
+        int dailyVis = extremeMode ? View.GONE : View.VISIBLE;
+        if (ov.panelBox != null) ov.panelBox.setVisibility(dailyVis);
+        if (ov.srchBar != null) ov.srchBar.setVisibility(extremeMode ? View.GONE : (ov.navigating ? View.GONE : View.VISIBLE));
+        if (mapModeButton != null) mapModeButton.setVisibility(dailyVis);
+        if (themeButton != null) themeButton.setVisibility(dailyVis);
+        if (gpsBadge != null) gpsBadge.setVisibility(dailyVis);
+        if (rightCol != null) rightCol.setVisibility(extremeMode ? View.GONE : (fullMap ? View.GONE : View.VISIBLE));
+        if (modeButton != null) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) modeButton.getLayoutParams();
+            lp.bottomMargin = extremeMode ? dp(16) : (dockH + dp(24));
+            modeButton.setLayoutParams(lp);
+            modeButton.bringToFront();
+        }
+        if (tourButton != null) {
+            tourButton.setVisibility(dailyVis);
+        }
         if (map != null) {
             map.setExtreme(extremeMode);
             map.setNightMode(extremeMode || prefs.getBoolean("map_night", Theme.DARK_MAP));
         }
-        if (homeBar != null) homeBar.setExtreme(extremeMode);
-        if (music != null) music.setExtreme(extremeMode);
-        ov.styleSearchPill(extremeMode);
-        if (themeButton != null) {
-            themeButton.setVisibility(extremeMode ? View.GONE : View.VISIBLE);
-            themeButton.invalidate();
-        }
-        float stealthAlpha = (extremeMode && Drive.get(this).kmh >= 100) ? 0.25f : 1f;
-        if (ov.srchBar != null) ov.srchBar.setAlpha(stealthAlpha);
-        if (themeButton != null) themeButton.setAlpha(stealthAlpha);
-        if (tourButton != null) tourButton.setAlpha(stealthAlpha);
     }
 
     private void styleTourButton(boolean on) {

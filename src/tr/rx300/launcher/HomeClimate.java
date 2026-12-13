@@ -43,6 +43,7 @@ final class HomeClimate {
             public void onClimate(Climate.State st) {
                 a.ctl.update(st);
                 if (a.homeBar != null) a.homeBar.update(st);
+                a.invalidateExtremeHud();
                 if (ClimateActivity.current != null) ClimateActivity.current.onClimate(st);
                 if (st != null && st.valid && !st.power && !st.frontDefog && !st.rearDefog && activeMode != null && !a.macro.busy())
                     activeMode = null;

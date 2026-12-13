@@ -882,6 +882,9 @@ final class MapView extends View {
         invalidate();
     }
 
+    RoutePlan route() { return route; }
+    NavSession navSession() { return ns; }
+
     /** Extreme Modu: tünelde buz mavisi, hız aşımında kehribar-kırmızı, normalde belirgin camgöbeği Ambient Frame. */
     private void drawAmbientEdge(Canvas c, int w, int h) {
         Drive dr = Drive.get(getContext());
