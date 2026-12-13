@@ -634,7 +634,11 @@ public class MainActivity extends Activity {
         }
         if (homeBar != null) homeBar.setExtreme(extremeMode);
         if (music != null) music.setExtreme(extremeMode);
-        if (themeButton != null) themeButton.invalidate();
+        ov.styleSearchPill(extremeMode);
+        if (themeButton != null) {
+            themeButton.setVisibility(extremeMode ? View.GONE : View.VISIBLE);
+            themeButton.invalidate();
+        }
         float stealthAlpha = (extremeMode && Drive.get(this).kmh >= 100) ? 0.25f : 1f;
         if (ov.srchBar != null) ov.srchBar.setAlpha(stealthAlpha);
         if (themeButton != null) themeButton.setAlpha(stealthAlpha);

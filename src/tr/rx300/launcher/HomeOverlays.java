@@ -76,6 +76,25 @@ final class HomeOverlays {
         return t;
     }
 
+    void styleSearchPill(boolean extreme) {
+        if (srchBar == null) return;
+        StateListDrawable s = new StateListDrawable();
+        GradientDrawable dn = new GradientDrawable();
+        dn.setColor(extreme ? 0xAA08202E : Theme.GLASS_PRESSED);
+        dn.setCornerRadius(a.dp(28));
+        dn.setStroke(Math.max(1, a.dp(extreme ? 2 : 1)), extreme ? 0xFF22D3EE : 0x40FFFFFF);
+        GradientDrawable nm = new GradientDrawable();
+        nm.setColor(extreme ? 0x6605070B : Theme.GLASS);
+        nm.setCornerRadius(a.dp(28));
+        nm.setStroke(Math.max(1, a.dp(extreme ? 1.5f : 1)), extreme ? 0xAA22D3EE : Theme.STROKE);
+        s.addState(new int[]{android.R.attr.state_pressed}, dn);
+        s.addState(new int[]{}, nm);
+        srchBar.setBackground(s);
+        if (srchBar instanceof TextView) {
+            ((TextView) srchBar).setTextColor(extreme ? 0xFF67E8F9 : 0xFFE6EBF1);
+        }
+    }
+
     // ---------------------------------------------------------------- müzik düğmeleri (harita üstünde)
     static final String SPOTIFY = "com.spotify.music";
 

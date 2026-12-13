@@ -73,12 +73,12 @@ final class HomeClimateBar extends View {
         if (!extreme) {
             Theme.glass(c, p, br, Theme.R_PILL * d, d, false);
         } else {
-            // Extreme (Kinetic Monolith): kutusuz alt zemin + 2px parlayan camgöbeği ufuk çizgisi
+            // Extreme (Kinetic Monolith): tamamen kutusuz, harita alttan görünür + parlak camgöbeği ufuk çizgisi
             p.setStyle(Paint.Style.FILL);
-            p.setColor(0x9905070B);
-            c.drawRect(0, br.top + 8 * d, w, h, p);
-            p.setColor(0xAA67E8F9);
-            c.drawRect(br.left + 16 * d, h - 3 * d, br.right - 16 * d, h - 1 * d, p);
+            p.setColor(0x3322D3EE);
+            c.drawRect(br.left + 8 * d, h - 6 * d, br.right - 8 * d, h, p);
+            p.setColor(0xEE22D3EE);
+            c.drawRect(br.left + 8 * d, h - 3 * d, br.right - 8 * d, h - 0.5f * d, p);
         }
         p.setStyle(Paint.Style.FILL);
 
@@ -111,14 +111,16 @@ final class HomeClimateBar extends View {
 
         // 2. SOL BÖLGE: Sürücü sıcaklığı + kapsül
         float tempW = 86 * d, capW = 122 * d, tGap = 6 * d;
-        text(c, temp(st == null ? -1 : st.tempL), x, (y0 + y1) * 0.5f, 28, false, run ? 0xFFF3F6FA : 0xFF5A6474, Paint.Align.LEFT);
+        float tSz = extreme ? 34 : 28;
+        int tCol = run ? (extreme ? 0xFF67E8F9 : 0xFFF3F6FA) : 0xFF5A6474;
+        text(c, temp(st == null ? -1 : st.tempL), x, (y0 + y1) * 0.5f, tSz, extreme && run, tCol, Paint.Align.LEFT);
         x += tempW + tGap;
         capsule(c, x, y0, x + capW, y1, B_LDN, B_LUP, run);
         float leftEnd = x + capW;
 
         // 3. SAĞ BÖLGE: Yolcu kapsülü + sıcaklığı (simetrik ayna)
         float rx = right;
-        text(c, temp(st == null ? -1 : st.tempR), rx, (y0 + y1) * 0.5f, 28, false, run ? 0xFFF3F6FA : 0xFF5A6474, Paint.Align.RIGHT);
+        text(c, temp(st == null ? -1 : st.tempR), rx, (y0 + y1) * 0.5f, tSz, extreme && run, tCol, Paint.Align.RIGHT);
         rx -= tempW + tGap;
         capsule(c, rx - capW, y0, rx, y1, B_RDN, B_RUP, run);
         float rightStart = rx - capW;

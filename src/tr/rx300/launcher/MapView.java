@@ -785,10 +785,10 @@ final class MapView extends View {
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeJoin(Paint.Join.ROUND);
-        p.setColor(0xFF1546B8);
+        p.setColor(extreme ? 0xFF0E7490 : 0xFF1546B8);
         p.setStrokeWidth(12 * d);
         c.drawPath(routePath, p);
-        p.setColor(0xFF3D8BFF);
+        p.setColor(extreme ? 0xFF22D3EE : 0xFF3D8BFF);
         p.setStrokeWidth(8 * d);
         c.drawPath(routePath, p);
         p.setStyle(Paint.Style.FILL);
@@ -882,7 +882,7 @@ final class MapView extends View {
         invalidate();
     }
 
-    /** Extreme Modu: tünelde buz mavisi, hız aşımında kehribar-kırmızı, normalde ince camgöbeği Ambient Frame. */
+    /** Extreme Modu: tünelde buz mavisi, hız aşımında kehribar-kırmızı, normalde belirgin camgöbeği Ambient Frame. */
     private void drawAmbientEdge(Canvas c, int w, int h) {
         Drive dr = Drive.get(getContext());
         RoadIndex.Result rd = dr.road;
@@ -890,16 +890,20 @@ final class MapView extends View {
         boolean hasLim = lim > 0 && lim < 255;
         boolean over = hasLim && dr.kmh > lim + 3;
         boolean tunnel = rd != null && rd.tunnel;
-        int col = tunnel ? 0xCC38BDF8 : (over ? 0xCCF59E0B : 0x4467E8F9);
-        float sw = (tunnel || over) ? 3.5f * d : 1.5f * d;
+        int col = tunnel ? 0xEE38BDF8 : (over ? 0xEEF59E0B : 0xCC22D3EE);
+        int haloCol = tunnel ? 0x3338BDF8 : (over ? 0x33F59E0B : 0x2622D3EE);
         p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(9f * d);
+        p.setColor(haloCol);
+        c.drawRect(4.5f * d, 4.5f * d, w - 4.5f * d, h - 4.5f * d, p);
+        float sw = 2.8f * d;
         p.setStrokeWidth(sw);
         p.setColor(col);
         c.drawRect(sw * 0.5f, sw * 0.5f, w - sw * 0.5f, h - sw * 0.5f, p);
         p.setStyle(Paint.Style.FILL);
     }
 
-    /** Hız ve hız sınırı rozeti (sol alt, cam kart; Extreme modda kutusuz büyük İsviçre tipografisi). */
+    /** Hız ve hız sınırı rozeti (sol alt, cam kart; Extreme modda kutusuz dev İsviçre tipografisi). */
     private void drawSpeed(Canvas c, float visibleHeight) {
         if (loc == null) { btnSpeed.setEmpty(); return; }
         Drive dr = Drive.get(getContext());
@@ -908,26 +912,22 @@ final class MapView extends View {
         boolean hasLim = lim > 0 && lim < 255;
         int kmh = (int) Math.round(Math.max(0, dr.kmh));
         boolean highwayStealth = extreme && kmh >= 100;
-        float bw = hasLim ? (highwayStealth ? 236 : SPEED_MAX_WIDTH) : (highwayStealth ? 148 : 116);
-        float bh = highwayStealth ? 116 : SPEED_HEIGHT;
+        float bw = hasLim ? (highwayStealth ? 248 : SPEED_MAX_WIDTH) : (highwayStealth ? 156 : 116);
+        float bh = extreme ? (highwayStealth ? 120 : 104) : SPEED_HEIGHT;
         float l = SPEED_LEFT;
         float b = visibleHeight - BOTTOM_MARGIN;
         btnSpeed.set(l, b - bh, l + bw, b);
         if (!extreme) {
             Theme.glass(c, p, btnSpeed, Theme.R_CARD, 1, false);
-        } else {
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(0x9905070B);
-            c.drawRoundRect(btnSpeed, Theme.R_CARD, Theme.R_CARD, p);
         }
         boolean over = hasLim && kmh > lim + 3;
         p.setTextAlign(Paint.Align.CENTER);
         Theme.tabular(p, true);
         p.setTypeface(Theme.light());
-        p.setTextSize(highwayStealth ? 64 : 46);
+        p.setTextSize(extreme ? (highwayStealth ? 72 : 60) : 46);
         p.setColor(over ? Theme.AMBER : (extreme ? 0xFFFFFFFF : Theme.TXT1));
-        float spdX = l + (highwayStealth ? 74 : 58);
-        c.drawText(String.valueOf(kmh), spdX, b - (highwayStealth ? 38 : 40), p);
+        float spdX = l + (highwayStealth ? 76 : 58);
+        c.drawText(String.valueOf(kmh), spdX, b - (extreme ? 34 : 40), p);
         p.setTypeface(Theme.medium());
         p.setTextSize(13);
         p.setColor(extreme ? 0xFF67E8F9 : Theme.TXT3);
@@ -1002,7 +1002,7 @@ final class MapView extends View {
             default:
                 pts = M_TURN;
         }
-        p.setColor(Theme.AMBER);
+        p.setColor(extreme ? 0xFF22D3EE : Theme.AMBER);
         if (m.type == RoutePlan.ARRIVE) {
             c.drawCircle(x, y - sz * .14f, sz * .2f, p);
             Path t = tmpPath;
