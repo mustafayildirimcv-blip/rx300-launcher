@@ -27,7 +27,7 @@ final class HomeClimateBar extends View {
     private final Actions act;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF[] hit = new RectF[9];
-    private final RectF br = new RectF(), fr = new RectF(), tmpBar = new RectF(), cp = new RectF();
+    private final RectF br = new RectF(), fr = new RectF(), tmpBar = new RectF(), cp = new RectF(), powerArc = new RectF();
     private LinearGradient klShader;
     private float klL, klT, klR, klB;
     private boolean klPressed;
@@ -69,19 +69,23 @@ final class HomeClimateBar extends View {
         Theme.glass(c, p, br, Theme.R_PILL * d, d, false);
         p.setStyle(Paint.Style.FILL);
         float y0 = br.top + 12 * d, y1 = br.bottom - 12 * d, x = br.left + 12 * d, ch = y1 - y0;
-        // KAPAT
-        hit[B_POWER].set(x, y0, x + 100 * d, y1);
+        // GÜÇ (On/Off ikonu, kompakt ve belirgin)
+        hit[B_POWER].set(x, y0, x + 64 * d, y1);
         RectF pw = hit[B_POWER];
-        p.setColor(down == B_POWER ? 0xFFB91C1C : run ? 0xFFDC2626 : 0x33DC2626);
+        p.setColor(down == B_POWER ? (run ? 0xFF15803D : 0xFF991B1B) : (run ? 0xFF16A34A : 0x2ADC2626));
         c.drawRoundRect(pw, 16 * d, 16 * d, p);
-        if (!run) {
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(1.5f * d);
-            p.setColor(0xFFDC2626);
-            c.drawRoundRect(pw, 16 * d, 16 * d, p);
-            p.setStyle(Paint.Style.FILL);
-        }
-        text(c, run ? "KAPAT" : "AÇ", pw.centerX(), pw.centerY(), 15, true, 0xFFFFFFFF, Paint.Align.CENTER);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(1.5f * d);
+        p.setColor(run ? 0xFF4ADE80 : 0xFFEF4444);
+        c.drawRoundRect(pw, 16 * d, 16 * d, p);
+        float pcx = pw.centerX(), pcy = pw.centerY() + 1f * d, pr = ch * 0.27f;
+        powerArc.set(pcx - pr, pcy - pr, pcx + pr, pcy + pr);
+        p.setStrokeWidth(3.2f * d);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setColor(run ? 0xFFFFFFFF : 0xFFFCA5A5);
+        c.drawArc(powerArc, -55f, 290f, false, p);
+        c.drawLine(pcx, pcy - pr * 1.15f, pcx, pcy - pr * 0.1f, p);
+        p.setStyle(Paint.Style.FILL);
         x = pw.right + 10 * d;
         // KLİMA: buzdan sıcağa geçen zemin + dönen fan ikonu (yazısız)
         hit[B_PAGE].set(x, y0, x + 72 * d, y1);
