@@ -18,12 +18,12 @@ final class RouteGraph {
     final double la0, lo0, dLa, dLo;
     private final IntBuffer nLat, nLon, first, arcTo, arcEdge, arcCost, eFrom, eTo, eGeo, eLen, eName, eInfo, gLat, gLon,
             rVia, rFrom, rTo, rType, cellFirst, cellEdge, nameOfs;
-    private final MappedByteBuffer buf;
+    private final java.nio.ByteBuffer buf;
     private final int namesBase;
 
     static final int REV = 0x80000000;
 
-    private RouteGraph(MappedByteBuffer b) throws java.io.IOException {
+    private RouteGraph(java.nio.ByteBuffer b) throws java.io.IOException {
         buf = b;
         b.order(ByteOrder.LITTLE_ENDIAN);
         byte[] m = new byte[8];
