@@ -20,6 +20,7 @@
 - **Çevrimdışı Rota Motoru (`route.bin`):** İnternetsiz rota hesaplama (`RouteGraph`, `RoutePlan`), sapma halinde otomatik yeniden rota (`NavController`, `NavSession`).
 - **Büyük Dönüş Kartı & ETA Çubuğu:** `540×148` boyutunda Liquid Glass dönüş kartı (büyük manevra oku, mesafe ve kalın sokak adı) + altta varış saati (ETA), kalan süre, mesafe ve durdurma butonu.
 - **Sesli Yönlendirme (`Speech`, `SpeechQueue`):** Android TTS üzerinden dönüş anonsları.
+- **Gizli Rehber / Audio Tour (`AudioTour`, `DriveAlerts`):** Münih, Oberbayern ve Alp güzergahlarındaki göl, şato, manastır ve dağ geçitlerinin (Andechs, Tegernsee, Starnberger See, Zugspitze/Eibsee, Neuschwanstein, Walchensee, Sylvenstein vb.) 500–900 m yakınından geçerken çalan radyoyu (`RadioService.duck`) kısarak gidiş yönüne göre (*"Sağınızda 12. yüzyıldan kalma Andechs Manastırı var."*) 1 cümlelik sesli bilgi verir.
 
 ### 3. Akıllı Adres & Mekan Arama (`NereyeActivity`, `AddressIndex`, `OnlineSearch`)
 - **Çevrimdışı `RXA2` İndeksi (`adres_oberbayern_v2.bin`):** Oberbayern bölgesi için 80.000+ sokak ve kapı numarası (`< 5 ms` arama, `ISO-8859-1` bayt dizisi + ikili arama).

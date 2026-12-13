@@ -18,11 +18,38 @@ final class DriveAlerts {
         public void onDrive(Drive d) {
             radar(d.road, d.kmh);
             tunnelMode(d);
+            audioTour(d);
         }
     };
 
     // ---------------------------------------------------------------- tünel modu
     private final TunnelMode tunnel = new TunnelMode();
+    private final AudioTour audioTour = new AudioTour();
+
+    /** Göl, şato, manastır ve geçitlerin yakınından geçerken radyoyu kısıp kısa bilgi verir. */
+    private void audioTour(Drive d) {
+        if (d.loc == null || Speech.get(a).busy()) return;
+        String msg = audioTour.check(
+                System.currentTimeMillis(),
+                d.loc.getLatitude(),
+                d.loc.getLongitude(),
+                d.loc.getBearing(),
+                d.loc.hasBearing(),
+                d.kmh
+        );
+        if (msg == null) return;
+        RadioService.duck(true);
+        final Runnable restore = new Runnable() {
+            @Override public void run() { RadioService.duck(false); }
+        };
+        a.handler.postDelayed(restore, 6000);
+        Speech.get(a).say(msg, false, new Speech.Done() {
+            @Override public void run(boolean completed) {
+                a.handler.removeCallbacks(restore);
+                RadioService.duck(false);
+            }
+        });
+    }
 
     /** Tünele girince iç hava, çıktıktan 30 sn sonra dış hava (karar: TunnelMode). */
     private void tunnelMode(Drive d) {

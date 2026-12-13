@@ -37,8 +37,25 @@ public class RadioService extends Service {
     static Listener listener;
 
     private static final Handler UI = new Handler(Looper.getMainLooper());
+    private static volatile RadioService activeInst;
     private MediaPlayer mp;
     private MediaSession ms;
+
+    /** TTS anonsu sırasında çalan radyo sesini kısar veya normale döndürür. */
+    static void duck(final boolean on) {
+        UI.post(new Runnable() {
+            @Override
+            public void run() {
+                RadioService s = activeInst;
+                if (s == null || s.mp == null) return;
+                float v = on ? 0.18f : 1.0f;
+                try {
+                    s.mp.setVolume(v, v);
+                } catch (Throwable ignored) {
+                }
+            }
+        });
+    }
 
     static void play(Context c, String name, String sub, String url) {
         Intent i = new Intent(c, RadioService.class);
@@ -65,6 +82,7 @@ public class RadioService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        activeInst = this;
         ms = new MediaSession(this, "RX300Radio");
         ms.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
         ms.setCallback(new MediaSession.Callback() {
@@ -233,6 +251,7 @@ public class RadioService extends Service {
     @Override
     public void onDestroy() {
         super.onDestroy();
+        if (activeInst == this) activeInst = null;
         releaseMp();
         if (ms != null) {
             ms.setActive(false);
