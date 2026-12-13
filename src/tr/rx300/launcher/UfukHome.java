@@ -382,28 +382,40 @@ final class UfukHome extends View {
         int fan = st != null ? Math.max(0, Math.min(Climate.FAN_MAX, st.fan)) : 0;
         for (int i = 0; i < Climate.FAN_MAX; i++) {
             p.setColor(on && i < fan ? pal.acc : pal.line);
-            r.set(520 + i * 30, 676, 540 + i * 30, 680);
+            r.set(720 + i * 30, 676, 740 + i * 30, 680);
             c.drawRoundRect(r, 2, 2, p);
         }
-        hit(H_FAN, 510, 650, 670, 704);
+        hit(H_FAN, 710, 650, 870, 704);
         boolean auto = st != null && st.auto;
-        text(c, "AUTO", 700, 684, 16, med, auto ? pal.acc : pal.dim, Paint.Align.LEFT);
-        hit(H_AUTO, 690, 650, 770, 704);
+        text(c, "AUTO", 884, 684, 16, med, auto ? pal.acc : pal.dim, Paint.Align.LEFT);
+        hit(H_AUTO, 874, 650, 950, 704);
         boolean ac = st != null && st.ac;
-        text(c, "A/C", 780, 684, 16, ac ? med : reg, ac ? pal.txt : pal.dim, Paint.Align.LEFT);
-        hit(H_AC, 770, 650, 830, 704);
+        text(c, "A/C", 958, 684, 16, ac ? med : reg, ac ? pal.txt : pal.dim, Paint.Align.LEFT);
+        hit(H_AC, 950, 650, 1006, 704);
         // menü noktaları ve mikrofon
-        if (page == PAGE_HOME) {
-            p.setColor(downId == H_MENU ? pal.acc : pal.dim);
-            for (int i = -1; i <= 1; i++) c.drawCircle(640 + i * 10, 644, 2.4f, p);
-            text(c, "menü", 640, 628, 12, reg, pal.faint, Paint.Align.CENTER);
-            hit(H_MENU, 590, 610, 690, 662);
+        // MENÜ: alt ortada belirgin halka (içinde 2×2 kare); menü açıkken ✕
+        boolean menuOpen = page != PAGE_HOME;
+        boolean pm = downId == H_MENU || downId == H_CLOSE;
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(pm ? Ufuk.alpha(pal.acc, 0x40) : Ufuk.alpha(pal.acc, menuOpen ? 0x30 : 0x18));
+        c.drawCircle(640, 664, 32, p);
+        stroke(pal.acc, 1.6f);
+        c.drawCircle(640, 664, 32, p);
+        if (menuOpen) {
+            c.drawLine(630, 654, 650, 674, p);
+            c.drawLine(650, 654, 630, 674, p);
         } else {
-            text(c, "kapat ×", 640, 646, 14, reg, pal.dim, Paint.Align.CENTER);
-            hit(H_CLOSE, 580, 616, 700, 662);
+            for (int k = 0; k < 4; k++) {
+                float xx = 629 + (k % 2) * 14, yy = 653 + (k / 2) * 14;
+                r.set(xx, yy, xx + 9, yy + 9);
+                c.drawRoundRect(r, 2, 2, p);
+            }
         }
-        micIcon(c, 880, 672, downId == H_MIC ? pal.acc : pal.dim);
-        hit(H_MIC, 850, 640, 910, 704);
+        p.setStyle(Paint.Style.FILL);
+        text(c, menuOpen ? "kapat" : "MENÜ", 640, 618, 12, med, pal.acc, Paint.Align.CENTER);
+        hit(menuOpen ? H_CLOSE : H_MENU, 590, 600, 690, 704);
+        micIcon(c, 1040, 672, downId == H_MIC ? pal.acc : pal.dim);
+        hit(H_MIC, 1012, 640, 1068, 704);
         p.setColor(pal.line);
         c.drawRect(40, 711, 1240, 713, p);
     }
