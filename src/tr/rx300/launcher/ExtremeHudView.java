@@ -167,7 +167,16 @@ final class ExtremeHudView extends View {
             RoutePlan.Man m = ns != null ? ns.nextMan() : (route.mans.isEmpty() ? null : route.mans.get(0));
             double dist = ns != null ? ns.distToNext() : (m != null ? m.at : 0);
             boolean arrived = ns != null && ns.arrived;
-            drawCyanArrow(c, rightCx, h * 0.33f, 64 * d, m == null || m.right);
+            if (route.destName != null && !route.destName.trim().isEmpty()) {
+                String dStr = route.destName.trim();
+                if (dStr.length() > 26) dStr = dStr.substring(0, 25) + "…";
+                p.setTextAlign(Paint.Align.CENTER);
+                p.setTypeface(Theme.bold());
+                p.setTextSize(17 * d);
+                p.setColor(0xFFE2C478);
+                c.drawText("→ " + dStr, rightCx, h * 0.17f, p);
+            }
+            drawCyanArrow(c, rightCx, h * 0.34f, 64 * d, m == null || m.right);
             p.setTextAlign(Paint.Align.CENTER);
             p.setTypeface(Theme.bold());
             p.setTextSize(56 * d);

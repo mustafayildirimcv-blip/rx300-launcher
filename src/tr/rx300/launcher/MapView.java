@@ -816,7 +816,9 @@ final class MapView extends View {
         RoutePlan.Man m = ns != null ? ns.nextMan() : (route.mans.isEmpty() ? null : route.mans.get(0));
         double dist = ns != null ? ns.distToNext() : (m != null ? m.at : 0);
         // dönüş kartı
-        float L = 16, T = 16, W = Math.min(540, w * 0.56f), H = 148;
+        boolean hasDest = route.destName != null && !route.destName.trim().isEmpty();
+        float L = 16, T = 16, W = Math.min(540, w * 0.56f), H = hasDest ? 174 : 148;
+        float topPad = hasDest ? 26 : 0;
         tmpR.set(L, T, L + W, T + H);
         if (!extreme) {
             Theme.glass(c, p, tmpR, Theme.R_CARD, 1, false);
@@ -825,21 +827,28 @@ final class MapView extends View {
             p.setColor(0xA605070B);
             c.drawRoundRect(tmpR, Theme.R_CARD, Theme.R_CARD, p);
         }
+        if (hasDest) {
+            p.setColor(0xFFE2C478);
+            p.setTextAlign(Paint.Align.LEFT);
+            p.setTypeface(Theme.bold());
+            p.setTextSize(18);
+            c.drawText(ellipsize("Hedef: " + route.destName.trim(), W - 36), L + 18, T + 26, p);
+        }
         if (m != null) {
-            drawManIcon(c, m, L + 64, T + H / 2, 108);
+            drawManIcon(c, m, L + 64, T + topPad + (H - topPad) / 2, 108);
             p.setColor(Theme.TXT1);
             p.setTextAlign(Paint.Align.LEFT);
             p.setTypeface(Theme.bold());
             Theme.tabular(p, true);
             boolean arrived = ns != null && ns.arrived;
             p.setTextSize(42);
-            c.drawText(arrived ? "Vardınız" : RoutePlan.distShort(dist), L + 128, T + 58, p);
+            c.drawText(arrived ? "Vardınız" : RoutePlan.distShort(dist), L + 128, T + topPad + 58, p);
             Theme.tabular(p, false);
             p.setTypeface(Theme.bold());
             p.setColor(Theme.TXT1);
             p.setTextSize(28);
             String sub = arrived ? route.destName : (m.road != null && !m.road.isEmpty() ? m.road : m.verb());
-            c.drawText(ellipsize(sub, W - 142), L + 128, T + 112, p);
+            c.drawText(ellipsize(sub, W - 142), L + 128, T + topPad + 112, p);
         }
         // alt çubuk
         double remS = ns != null ? ns.remainingS() : route.timeS, remM = ns != null ? ns.remainingM() : route.length;
