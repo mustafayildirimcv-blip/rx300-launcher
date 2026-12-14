@@ -186,12 +186,56 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
             else t.play();
             return;
         }
+        spotifyButton(code);
+        // Spotify kapalıysa (son uygulamalardan kaydırıldıysa) yayın onu her zaman uyandırmıyor:
+        // 3 sn içinde çalmaya başlamadıysa Spotify'ı bir an açıp çal komutu verilir, sonra ana ekrana dönülür.
+        if (code == KeyEvent.KEYCODE_MEDIA_PLAY || code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
+            postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (spotifyPlaying()) return;
+                    Intent l = a.getPackageManager().getLaunchIntentForPackage(HomeOverlays.SPOTIFY);
+                    if (l == null) return;
+                    android.util.Log.i("RXSES", "Spotify kapalı: açılıp çal komutu veriliyor");
+                    l.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    try {
+                        a.startActivity(l);
+                    } catch (Throwable t) {
+                        RxLog.w(t);
+                        return;
+                    }
+                    postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (ctl != null && HomeOverlays.SPOTIFY.equals(ctl.getPackageName())) ctl.getTransportControls().play();
+                            else spotifyButton(KeyEvent.KEYCODE_MEDIA_PLAY);
+                            Intent h = new Intent(a, MainActivity.class);
+                            h.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                            a.startActivity(h);
+                        }
+                    }, 2500);
+                }
+            }, 3000);
+        }
+    }
+
+    private void spotifyButton(int code) {
         for (int act : new int[]{KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP}) {
             Intent i = new Intent(Intent.ACTION_MEDIA_BUTTON);
             i.setPackage(HomeOverlays.SPOTIFY);
+            i.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);      // kaydırılıp kapatılmış Spotify'a da ulaşsın
             i.putExtra(Intent.EXTRA_KEY_EVENT, new KeyEvent(act, code));
             a.sendBroadcast(i);
         }
+    }
+
+    private boolean spotifyPlaying() {
+        if (ctl != null && HomeOverlays.SPOTIFY.equals(ctl.getPackageName())) {
+            PlaybackState st = ctl.getPlaybackState();
+            if (st != null && st.getState() == PlaybackState.STATE_PLAYING) return true;
+        }
+        android.media.AudioManager am = (android.media.AudioManager) a.getSystemService(Context.AUDIO_SERVICE);
+        return am != null && am.isMusicActive() && !RadioService.playing;
     }
 
     @Override
