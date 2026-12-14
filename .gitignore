@@ -20,3 +20,4 @@ third_party/
 
 # kişisel araç görseli (plaka içerir): yalnız yerel derlemede
 app/res/drawable-nodpi/ufuk_car.webp
+app/res/drawable-nodpi/ufuk_car_fren.webp

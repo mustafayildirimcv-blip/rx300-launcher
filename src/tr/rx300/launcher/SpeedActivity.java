@@ -214,53 +214,47 @@ public class SpeedActivity extends Activity implements Drive.Listener {
         }
 
         // ---------------------------------------------------------------- yoldaki araç (fotoğraf, şeffaf zemin)
-        // res/drawable-nodpi/ufuk_car.webp: arkadan, hafif yukarıdan RX; altında parlayan halka. Logo ve plaka temizlendi.
-        private android.graphics.Bitmap carBmp;
+        // res/drawable-nodpi/ufuk_car.webp ve ufuk_car_fren.webp (aynı kadraj, stoplar yanık). Plaka içerdiği için
+        // repoda değil (.gitignore); dosyalar yoksa araç çizilmez.
+        private android.graphics.Bitmap carBmp, brakeBmp;
         private boolean carTried;
+        private float brakeK;
         private final android.graphics.Paint cp = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.FILTER_BITMAP_FLAG);
         private final android.graphics.RectF cr = new android.graphics.RectF();
-        private android.graphics.Shader lampSh;
-        // stop lambalarının görseldeki yerleri (0..1): sol/sağ üst lamba, sol/sağ alt reflektör
-        private final float[][] LAMPS = {{0.186f, 0.403f, 0.353f, 0.523f}, {0.645f, 0.403f, 0.815f, 0.523f},
-                {0.186f, 0.685f, 0.26f, 0.733f}, {0.738f, 0.685f, 0.815f, 0.733f}};
 
+        private android.graphics.Bitmap res(String name) {
+            try {
+                int id = getResources().getIdentifier(name, "drawable", getContext().getPackageName());
+                return id == 0 ? null : android.graphics.BitmapFactory.decodeResource(getResources(), id);
+            } catch (Throwable t) {
+                RxLog.w(t);
+                return null;
+            }
+        }
+
+        /** Frende stoplar yanar (yumuşak geçiş); gece arka lambalar hafif yanık. */
         private void drawCar(Canvas c, float u, Ufuk.Pal pl, boolean braking) {
             if (!carTried) {
                 carTried = true;
-                try {
-                    int id = getResources().getIdentifier("ufuk_car", "drawable", getContext().getPackageName());
-                    if (id != 0) carBmp = android.graphics.BitmapFactory.decodeResource(getResources(), id);
-                } catch (Throwable t) {
-                    RxLog.w(t);
-                }
+                carBmp = res("ufuk_car");
+                brakeBmp = res("ufuk_car_fren");
             }
             if (carBmp == null) return;
+            float target = braking ? 1f : pl.dark ? 0.35f : 0f;
+            brakeK += (target - brakeK) * 0.25f;
+            if (Math.abs(target - brakeK) > 0.01f) postInvalidateDelayed(33);
+            else brakeK = target;
             float cw = 340 * u, ch = cw * carBmp.getHeight() / carBmp.getWidth();
-            float l = 640 * u - cw / 2, b = 716 * u, t = b - ch;
-            cr.set(l, t, l + cw, b);
+            float l = 640 * u - cw / 2, b = 716 * u;
+            cr.set(l, b - ch, l + cw, b);
             cp.setAlpha(255);
             c.drawBitmap(carBmp, null, cr, cp);
-            if (!braking && !pl.dark) return;
-            // lambalar: frende parlak kırmızı, gece sönük kırmızı (arka lambalar açık)
-            if (lampSh == null) lampSh = new android.graphics.RadialGradient(0, 0, 1, new int[]{0xFFFF2A20, 0x99FF1A10, 0x00FF1A10},
-                    new float[]{0f, 0.45f, 1f}, android.graphics.Shader.TileMode.CLAMP);
-            android.graphics.Matrix m = lampM;
-            for (int i = 0; i < LAMPS.length; i++) {
-                float[] q = LAMPS[i];
-                float x0 = l + q[0] * cw, y0 = t + q[1] * ch, x1 = l + q[2] * cw, y1 = t + q[3] * ch;
-                float mx = (x0 + x1) / 2, my = (y0 + y1) / 2, rx = (x1 - x0) * 0.75f, ry = (y1 - y0) * 0.85f;
-                m.setScale(rx, ry);
-                m.postTranslate(mx, my);
-                lampSh.setLocalMatrix(m);
-                cp.setShader(lampSh);
-                cp.setAlpha(braking ? (i < 2 ? 230 : 200) : (i < 2 ? 110 : 90));
-                c.drawOval(mx - rx, my - ry, mx + rx, my + ry, cp);
+            if (brakeBmp != null && brakeK > 0.01f) {
+                cp.setAlpha(Math.round(255 * brakeK));
+                c.drawBitmap(brakeBmp, null, cr, cp);
+                cp.setAlpha(255);
             }
-            cp.setShader(null);
-            cp.setAlpha(255);
         }
-
-        private final android.graphics.Matrix lampM = new android.graphics.Matrix();
 
         boolean over() {
             return limit > 0 && limit < 255 && Math.round(target) > limit + 5;
