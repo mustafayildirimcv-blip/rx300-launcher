@@ -36,6 +36,8 @@ final class OfflineVoice {
             "harita", "haritaya", "haritayı", "dön", "göster", "kompresör", "her", "şeyi", "hepsini",
             "radar", "radarlar", "en", "yakın", "nerede", "var", "mı", "kilometre", "kaç", "uzak", "park", "otopark", "yeri", "benzin", "benzinlik", "yakıt", "akaryakıt", "mazot", "dizel",
             "telefona", "telefonu", "bağlan", "bağla",
+            "sesli", "yönlendirme", "yönlendirmeyi", "navigasyon", "navigasyonu", "anons", "anonsları", "sustur",
+            "gece", "gündüz", "mod", "renk", "rengi", "bul",
             "müzik", "müziği", "şarkı", "şarkıyı", "çal", "sonraki", "önceki", "durdur", "duraklat", "devam", "et", "atla", "geri"};
 
     private static OfflineVoice inst;

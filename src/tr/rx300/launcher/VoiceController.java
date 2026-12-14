@@ -41,7 +41,18 @@ final class VoiceController {
     }
 
     void speakNav(String text) {
+        if (!navVoiceOn(a)) return;          // sürücü sesli yönlendirmeyi kapattıysa sessiz
         Speech.get(a).say(text, true, null);
+    }
+
+    /** Sesli yönlendirme (dönüş anonsları) açık mı; varsayılan açık. */
+    static boolean navVoiceOn(android.content.Context c) {
+        return c.getSharedPreferences("rx", 0).getBoolean("nav_ses", true);
+    }
+
+    static void setNavVoice(android.content.Context c, boolean on) {
+        c.getSharedPreferences("rx", 0).edit().putBoolean("nav_ses", on).apply();
+        if (!on) Speech.get(c).clearNavigation();       // sırada bekleyen anonslar da susar
     }
 
     /** Direksiyondaki sesli komut tuşu: ünite 89 kodlu tuş yayını gönderiyor. */
@@ -357,6 +368,7 @@ final class VoiceController {
         if (results != null) for (String text : results) {
             if (text == null) continue;
             if (ufukColorCmd(text)) return;
+            if (navVoiceCmd(text)) return;
             VoiceCmd command = VoiceCmd.parse(text);
             if (command == null) continue;
             if (mic != null) mic.heard(text.trim());
@@ -374,6 +386,22 @@ final class VoiceController {
     }
 
     /** Ufuk renk komutları: "gece modu", "gündüz modu", "otomatik renk", "renk kum" vb. */
+    /** "sesli yönlendirmeyi kapat / aç", "navigasyonu sustur". */
+    private boolean navVoiceCmd(String text) {
+        String t = " " + text.toLowerCase(new java.util.Locale("tr", "TR")).trim() + " ";
+        boolean nav = t.contains("yönlendirme") || t.contains("navigasyon") || t.contains("anons");
+        if (!nav) return false;
+        boolean off = t.contains("kapat") || t.contains("sustur") || t.contains("sessiz");
+        boolean on = !off && t.contains(" aç");
+        if (!off && !on) return false;
+        setNavVoice(a, on);
+        String msg = on ? "Sesli yönlendirme açık" : "Sesli yönlendirme kapalı";
+        if (a.ufukHome != null) a.ufukHome.note(Lang.t("YÖNLENDİRME", "GUIDANCE"), msg, 2500);
+        if (mic != null) mic.result(msg, true);
+        if (on) speak(msg);
+        return true;
+    }
+
     private boolean ufukColorCmd(String text) {
         if (!Ufuk.enabled(a)) return false;
         String t = " " + text.toLowerCase(new java.util.Locale("tr", "TR")).trim() + " ";

@@ -49,7 +49,7 @@ final class UfukHome extends View {
     // dokunma bölgeleri (tasarım biriminde)
     private static final int H_NEREYE = 1, H_EV = 2, H_IS = 3, H_MUSIC = 4, H_MODE = 5, H_RADAR = 6, H_SPEED = 7,
             H_STOP = 8, H_PLUS = 9, H_MINUS = 10, H_LOC = 11, H_POWER = 12, H_TL = 13, H_TR = 14, H_FAN = 15,
-            H_AUTO = 16, H_AC = 17, H_MENU = 18, H_MIC = 19, H_CLOSE = 20;
+            H_AUTO = 16, H_AC = 17, H_MENU = 18, H_MIC = 19, H_CLOSE = 20, H_NAVSES = 25;
     private static final int H_NP = 21, H_PREV = 22, H_PLAY = 23, H_NEXT = 24;
     private static final int H_ITEM = 100, H_PMODE = 200, H_PDAY = 300, H_PNIGHT = 400;
     private final int[] hitId = new int[64];
@@ -702,6 +702,32 @@ final class UfukHome extends View {
 
     private void drawMapRings(Canvas c) {
         int col = pal.dark ? pal.faint : pal.dim;
+        // rota sırasında: sesli yönlendirme aç / kapat (hoparlör; kapalıyken üstü çizili)
+        if (a.navCtl != null && a.navCtl.session != null && !a.navCtl.session.arrived) {
+            boolean on = VoiceController.navVoiceOn(getContext());
+            float y = 316;
+            ring(c, 1236, y, 26, on ? col : Ufuk.RED, downId == H_NAVSES);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(on ? pal.txt : Ufuk.RED);
+            tri.rewind();
+            tri.moveTo(1224, y - 5);
+            tri.lineTo(1230, y - 5);
+            tri.lineTo(1238, y - 12);
+            tri.lineTo(1238, y + 12);
+            tri.lineTo(1230, y + 5);
+            tri.lineTo(1224, y + 5);
+            tri.close();
+            c.drawPath(tri, p);
+            stroke(on ? pal.txt : Ufuk.RED, 2);
+            if (on) {
+                c.drawArc(1236, y - 7, 1248, y + 7, -50, 100, false, p);
+                c.drawArc(1238, y - 12, 1254, y + 12, -50, 100, false, p);
+            } else {
+                c.drawLine(1222, y - 13, 1252, y + 13, p);
+            }
+            p.setStyle(Paint.Style.FILL);
+            hit(H_NAVSES, 1200, y - 30, 1272, y + 30);
+        }
         int[] ids = {H_PLUS, H_MINUS, H_LOC};
         for (int i = 0; i < 3; i++) {
             float y = 380 + i * 60;
@@ -1170,6 +1196,13 @@ final class UfukHome extends View {
             case H_LOC:
                 if (a.map != null) a.map.recenter();
                 break;
+            case H_NAVSES: {
+                boolean on = !VoiceController.navVoiceOn(getContext());
+                VoiceController.setNavVoice(getContext(), on);
+                note(Lang.t("YÖNLENDİRME", "GUIDANCE"), on ? Lang.t("Sesli yönlendirme açık", "Voice guidance on")
+                        : Lang.t("Sesli yönlendirme kapalı", "Voice guidance off"), 2500);
+                break;
+            }
             case H_POWER:
                 if (st != null && st.power) send(Climate.POWER);
                 else if (a.ctl != null) a.ctl.powerOnFan2();
