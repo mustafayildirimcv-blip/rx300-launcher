@@ -289,15 +289,6 @@ public class MainActivity extends Activity {
 
     private SendToCar sendToCar;
 
-    /** Tanı: direksiyon/donanım tuşları uygulamaya hangi kodla geliyor (MODE tuşunu yakalamak için). */
-    @Override
-    public boolean dispatchKeyEvent(android.view.KeyEvent e) {
-        android.util.Log.i("RXSES", "keyevent code=" + e.getKeyCode() + " ("
-                + android.view.KeyEvent.keyCodeToString(e.getKeyCode()) + ") scan=" + e.getScanCode()
-                + " action=" + e.getAction() + " repeat=" + e.getRepeatCount() + " device=" + e.getDeviceId());
-        return super.dispatchKeyEvent(e);
-    }
-
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
@@ -419,6 +410,40 @@ public class MainActivity extends Activity {
 
 
     // ---------------------------------------------------------------- hız sayfası
+    private long lastMode;
+
+    /**
+     * Direksiyondaki MODE tuşu: Harita → Klima → Radyo → Harita.
+     * Ünite aynı anda kendi kaynak değiştirmesini de yapabiliyor ve kendi ekranını açabiliyor;
+     * kısa bir gecikmeyle açılan Ufuk sayfası en üstte kalır.
+     */
+    void modeKey() {
+        if (Demo.running) return;
+        long now = System.currentTimeMillis();
+        if (now - lastMode < 400) return;           // aynı basışın kopyası
+        lastMode = now;
+        final boolean radio = RadioService.listener instanceof RadioActivity;
+        final ClimateActivity climate = ClimateActivity.current;
+        final Activity leave = radio ? (Activity) RadioService.listener : climate;
+        final Class<?> next = radio ? MainActivity.class : climate != null ? RadioActivity.class : ClimateActivity.class;
+        android.util.Log.i("RXSES", "MODE → " + next.getSimpleName());
+        new Handler(getMainLooper()).postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Intent i = new Intent(MainActivity.this, next);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                    startActivity(i);
+                    overridePendingTransition(0, 0);
+                    if (leave != null && !leave.isFinishing()) leave.finish();
+                    if (next == MainActivity.class && ufukHome != null) ufukHome.back();
+                } catch (Throwable t) {
+                    RxLog.w(t);
+                }
+            }
+        }, 350);
+    }
+
     void openSpeed() {
         startActivity(new Intent(this, SpeedActivity.class));
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);

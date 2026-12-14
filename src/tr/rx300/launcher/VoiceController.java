@@ -57,6 +57,8 @@ final class VoiceController {
 
     /** Direksiyondaki sesli komut tuşu: ünite 89 kodlu tuş yayını gönderiyor. */
     static final int WHEEL_VOICE_KEY = 89;
+    /** Direksiyondaki MODE tuşu (ünite 23 kodlu tuş yayını gönderiyor): Ufuk sayfaları arasında geçiş. */
+    static final int WHEEL_MODE_KEY = 23;
     private long lastWheel;
     final android.content.BroadcastReceiver wheelKey = new android.content.BroadcastReceiver() {
         @Override
@@ -72,6 +74,11 @@ final class VoiceController {
                 if (v instanceof Byte && ((Byte) v & 0xFF) == WHEEL_VOICE_KEY) hit = true;
             }
             android.util.Log.i("RXSES", "tuş: " + dbg);
+            Object kv = b.get("extra_key_value");
+            if (kv instanceof Integer && (Integer) kv == WHEEL_MODE_KEY) {
+                a.modeKey();
+                return;
+            }
             if (!hit) return;
             long now = System.currentTimeMillis();
             if (now - lastWheel < 150) return;          // aynı basışın kopyası
