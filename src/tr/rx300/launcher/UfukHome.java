@@ -50,7 +50,7 @@ final class UfukHome extends View {
     private static final int H_NEREYE = 1, H_EV = 2, H_IS = 3, H_MUSIC = 4, H_MODE = 5, H_RADAR = 6, H_SPEED = 7,
             H_STOP = 8, H_PLUS = 9, H_MINUS = 10, H_LOC = 11, H_POWER = 12, H_TL = 13, H_TR = 14, H_FAN = 15,
             H_AUTO = 16, H_AC = 17, H_MENU = 18, H_MIC = 19, H_CLOSE = 20, H_NAVSES = 25;
-    private static final int H_NP = 21, H_PREV = 22, H_PLAY = 23, H_NEXT = 24;
+    private static final int H_NP = 21, H_PREV = 22, H_PLAY = 23, H_NEXT = 24, H_SRC_MUSIC = 26, H_SRC_RADIO = 27;
     private static final int H_ITEM = 100, H_PMODE = 200, H_PDAY = 300, H_PNIGHT = 400;
     private final int[] hitId = new int[64];
     private final RectF[] hitR = new RectF[64];
@@ -597,8 +597,81 @@ final class UfukHome extends View {
     private boolean radioActive() {
         if (RadioService.playing || RadioService.loading) return true;
         boolean bt = a.music != null && a.music.uPlaying();
-        return !bt && !RadioService.curUrl.isEmpty();     // son seçilen radyo (duraklatılmış)
+        if (bt) return false;
+        String src = a.prefs != null ? a.prefs.getString("np_src", null) : null;    // sürücünün son seçimi
+        if (src != null) return "radio".equals(src);
+        return !RadioService.curUrl.isEmpty();     // son seçilen radyo (duraklatılmış)
     }
+
+    /** Kaynak seçimi: radyo → ilk favori istasyon çalar (BT durur); müzik → radyo durur, BT çalar. */
+    private void pickSource(boolean radio) {
+        if (a.prefs != null) a.prefs.edit().putString("np_src", radio ? "radio" : "music").apply();
+        if (radio) {
+            if (a.music != null && a.music.uPlaying()) a.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PAUSE);
+            try {
+                org.json.JSONArray arr = new org.json.JSONArray(a.getSharedPreferences("rx_radio",
+                        android.content.Context.MODE_PRIVATE).getString("favs", "[]"));
+                if (arr.length() > 0) {
+                    org.json.JSONObject o = arr.getJSONObject(0);
+                    RadioService.play(a, o.getString("name"), o.optString("sub", ""), o.getString("url"));
+                } else {
+                    android.widget.Toast.makeText(a, Lang.t("Favori istasyon yok · listeden seç", "No favourite station"), android.widget.Toast.LENGTH_SHORT).show();
+                    a.startActivity(new Intent(a, RadioActivity.class));
+                }
+            } catch (Throwable t) {
+                RxLog.w(t);
+            }
+        } else {
+            if (RadioService.playing || RadioService.loading) RadioService.stop(a);
+            a.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PLAY);
+        }
+        invalidate();
+    }
+
+    /** Kaynak düğmesi: küçük simge + yazı; seçili olan dolu. */
+    private float srcChip(Canvas c, float x, float cy, boolean music, boolean on, boolean playing) {
+        String label = music ? Lang.t("MÜZİK", "MUSIC") : Lang.t("RADYO", "RADIO");
+        float w = 34 + tw(label, 13, med) + 14, h = 34;
+        tmp.set(x, cy - h / 2, x + w, cy + h / 2);
+        boolean pr = downId == (music ? H_SRC_MUSIC : H_SRC_RADIO);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(Ufuk.alpha(pal.acc, pr ? 0x50 : on ? 0x30 : 0x0C));
+        c.drawRoundRect(tmp, h / 2, h / 2, p);
+        stroke(on ? pal.acc : Ufuk.alpha(pal.dim, 0x70), on ? 1.6f : 1.2f);
+        c.drawRoundRect(tmp, h / 2, h / 2, p);
+        int col = on ? pal.txt : pal.dim;
+        float ix = x + 19;
+        if (music) {                                   // nota
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(col);
+            c.drawOval(ix - 7, cy + 2, ix + 1, cy + 8, p);
+            stroke(col, 2);
+            c.drawLine(ix, cy + 5, ix, cy - 9, p);
+            c.drawLine(ix, cy - 9, ix + 6, cy - 6, p);
+        } else {                                       // yayın dalgaları
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(col);
+            c.drawCircle(ix, cy + 1, 2.6f, p);
+            stroke(col, 1.8f);
+            c.drawArc(ix - 7, cy - 6, ix + 7, cy + 8, -140, 100, false, p);
+            c.drawArc(ix - 12, cy - 11, ix + 12, cy + 13, -140, 100, false, p);
+        }
+        p.setStyle(Paint.Style.FILL);
+        text(c, label, x + 34, cy + 5, 13, med, on ? pal.acc : pal.dim, Paint.Align.LEFT);
+        if (on && playing) {      // küçük canlı çubuklar
+            long t = System.currentTimeMillis();
+            p.setColor(pal.acc);
+            float bx = x + w + 10;
+            for (int k = 0; k < 3; k++) {
+                float hh = 4 + 8 * (float) Math.abs(Math.sin(t / 220.0 + k * 1.3));
+                c.drawRect(bx + k * 6, cy + 6 - hh, bx + 4 + k * 6, cy + 6, p);
+            }
+        }
+        hit(music ? H_SRC_MUSIC : H_SRC_RADIO, x - 4, cy - 26, x + w + 4, cy + 26);
+        return x + w;
+    }
+
+    private final RectF tmp = new RectF();
 
     /**
      * Çalan (sürücü tarafı, solda): kaynak, ad, sanatçı / yayın; altında önceki · oynat/duraklat · sonraki.
@@ -628,18 +701,12 @@ final class UfukHome extends View {
         p.setShader(npShader);
         c.drawRect(0, 300, 460, 560, p);
         p.setShader(null);
-        text(c, src, 48, 340, 13, med, pal.acc, Paint.Align.LEFT);
-        if (playing) {      // küçük canlı çubuklar
-            long t = System.currentTimeMillis();
-            p.setColor(pal.acc);
-            for (int k = 0; k < 3; k++) {
-                float hh = 4 + 8 * (float) Math.abs(Math.sin(t / 220.0 + k * 1.3));
-                c.drawRect(48 + tw(src, 13, med) + 10 + k * 6, 340 - hh, 48 + tw(src, 13, med) + 14 + k * 6, 340, p);
-            }
-        }
+        // kaynak seçimi: MÜZİK | RADYO
+        float x2 = srcChip(c, 40, 324, true, !radio, playing && !radio);
+        srcChip(c, x2 + (!radio && playing ? 40 : 10), 324, false, radio, playing && radio);
         text(c, ellipsize(title, 360, 26, med), 48, 376, 26, med, pal.txt, Paint.Align.LEFT);
         if (sub != null && !sub.isEmpty()) text(c, ellipsize(sub, 360, 16, light), 48, 402, 16, light, pal.dim, Paint.Align.LEFT);
-        hit(H_NP, 36, 318, 420, 414);
+        hit(H_NP, 36, 350, 420, 414);
         // düğmeler
         float y = 460;
         float[] xs = {74, 154, 234};
@@ -1155,6 +1222,12 @@ final class UfukHome extends View {
                 break;
             case H_MUSIC:
                 a.startActivity(new Intent(a, MusicActivity.class));
+                break;
+            case H_SRC_MUSIC:
+                pickSource(false);
+                break;
+            case H_SRC_RADIO:
+                pickSource(true);
                 break;
             case H_NP:
                 a.startActivity(new Intent(a, radioActive() ? RadioActivity.class : MusicActivity.class));
