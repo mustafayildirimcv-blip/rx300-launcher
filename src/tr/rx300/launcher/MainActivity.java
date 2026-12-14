@@ -289,6 +289,15 @@ public class MainActivity extends Activity {
 
     private SendToCar sendToCar;
 
+    /** Tanı: direksiyon/donanım tuşları uygulamaya hangi kodla geliyor (MODE tuşunu yakalamak için). */
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        android.util.Log.i("RXSES", "keyevent code=" + e.getKeyCode() + " ("
+                + android.view.KeyEvent.keyCodeToString(e.getKeyCode()) + ") scan=" + e.getScanCode()
+                + " action=" + e.getAction() + " repeat=" + e.getRepeatCount() + " device=" + e.getDeviceId());
+        return super.dispatchKeyEvent(e);
+    }
+
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
