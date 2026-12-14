@@ -35,12 +35,22 @@ GPS ve Performans (tanılama sayfaları).
 - Tanıtım modu (`Demo.java`): `am start -n tr.rx300.launcher/.MainActivity --ez demo true [--es demo_from "adres"] [--es demo_to "adres"]`; ≈140 sn: radyodan kanal · klima aç · Nereye klavyesiyle adres · rota ve sürüş · Telegram · rehber · tünel ve otomatik iç hava · sesli gece/gündüz · sesli park bul (ücretli) · gösterge · benzin · park bulucu. Açılış ve palet gösterilmez; sonunda ayarlar geri yüklenir
 - Açılış: `res/raw/ufuk_intro_video.mp4` (6 sn, Google Flow ile üretildi, yüzde etiketleri temizlendi) `UfukVideoIntro` ile donanım çözücüde oynar, sonda ana ekrana erir, dokununca geçilir; video yoksa fotoğraflı `UfukIntro` (v188–v189). mp4 APK'da sıkıştırılmadan paketlenir (`apktool.yml` → `doNotCompress: mp4`)
 
+## v190–v203
+- Kod/performans denetimi düzeltmeleri (v190); harita görselleri: hedef işareti, dönüş okları, kavşak büyüteci, geçilen yol, dik pinler, sokak adı, gece farları, hıza göre eğim (v191); geçilen rotadaki "hayalet çizgi" yakın düzlem kırpmasıyla giderildi (v192)
+- Tanıtım modu yeniden yazıldı; Alman radyosu, İngilizce yönlendirme ve açıklamalar (`Lang.java`) (v193–v194)
+- Ünitedeki imzayla uyum: ünite APK'ları Android Studio debug anahtarıyla imzalanır (`RX_KS_FILE=build/debug.keystore RX_KS_ALIAS=androiddebugkey RX_KS_PASS=android tools/build.sh <sürüm>`) (v196)
+- Sesli yönlendirme aç/kapa: navigasyonda sağdaki hoparlör halkası ya da "yönlendirmeyi kapat/aç" (v198)
+- Direksiyon: MODE Harita → Klima → Radyo (v200–v202); radyo çalarken ileri/geri (tuş 5/6, 16/17 ve medya düğmesi) favori istasyonlar arasında geçer (v203)
+
 ## Direksiyondaki MODE tuşu (v200–v202)
 
 MODE (tuş kodu 23) Ufuk'ta Harita → Klima → Radyo arasında geçer. Ünitenin çekirdek servisi
 (`com.nwd.kernel`) aynı tuşta DVD/SD/USB/Radyo/AUX/BT/TV kaynaklarını döndürüp kendi ekranlarını açıyor
 ve AUX'ta kalırsa Android sesini ~30 sn sonra kesiyordu. Kural `KeyRuleConfig.xml`'den okunuyor;
-ünite önce `$(getprop ro.nwd.config.path)/app/KeyRuleConfig.xml` dosyasına bakıyor. MODE kuralı
+ünite önce `$(getprop ro.nwd.config.path)/app/KeyRuleConfig.xml` dosyasına bakıyor (bizde
+`/data/nwdappconfig`, adb ile yazılabiliyor), yoksa APK içindeki varsayılanı kullanıyor. Kural olmayan tuşu
+ünite yalnız yayınlıyor. Ünite AUX gibi Android dışı bir kaynaktayken Android sesini navigasyon anonsu
+gibi geçici karıştırıyor ve ~30 sn sonra kesiyor; radyo "çalıyor" görünür ama ses gelmez. MODE kuralı
 çıkarılmış kopya `tools/unite/KeyRuleConfig.xml`:
 
     adb push tools/unite/KeyRuleConfig.xml /data/nwdappconfig/app/KeyRuleConfig.xml
