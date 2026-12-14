@@ -80,7 +80,7 @@ final class VoiceController {
                 return;
             }
             // İleri/geri (ünite kodları: 5 ileri, 6 geri; 16/17 arama): radyo çalıyorsa favoriler arasında geç
-            if (kv instanceof Number && RadioService.playing) {
+            if (kv instanceof Number && (RadioService.playing || RadioService.loading)) {
                 int k = ((Number) kv).intValue() & 0xFF;
                 int dir = (k == 5 || k == 16) ? 1 : (k == 6 || k == 17) ? -1 : 0;
                 if (dir != 0 && RadioService.skipFav(c, dir)) return;

@@ -253,7 +253,7 @@ final class NavController implements Drive.Listener {
                         else {
                             long t0 = Perf.now();
                             RouteGraph.Path p = graph.route(s, t);
-                            if (p == null) p = graph.routeTo(s, lat, lon, 400);     // hedefin diğer yönü / yakın kenar
+                            if (p == null) p = graph.routeAround(s, t, lat, lon, 400);     // hedefin diğer yönü / yakın kenar (aynı aramayı tekrarlamadan)
                             Perf.mark("rota hesabı (" + (p == null ? "yok" : p.visited + " düğüm") + ")", t0);
                             if (p == null) err = "Rota bulunamadı";
                             else {

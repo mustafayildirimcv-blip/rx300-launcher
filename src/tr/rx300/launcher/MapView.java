@@ -803,19 +803,20 @@ final class MapView extends View {
     // ------------------------------------------------------------ ufuk: gece far ışığı ve sokak adı
     private android.graphics.Shader coneShader;
     private int coneKey;
+    private final android.graphics.Matrix coneM = new android.graphics.Matrix();
 
     private void headlights(Canvas c, float x, float y) {
         // yumuşak, soğuk beyaz ışık havuzu (köşeli koni koyu haritada kirli kahverengi duruyordu)
         float ry = (y - ufukHz) * 0.30f, rx = getWidth() * 0.13f, cy = y - ry * 0.75f;
+        if (ry < 1) return;
+        if (coneShader == null) coneShader = new android.graphics.RadialGradient(0, 0, 1,
+                new int[]{0x3CDCE8FF, 0x1ADCE8FF, 0x00DCE8FF}, new float[]{0f, 0.5f, 1f}, android.graphics.Shader.TileMode.CLAMP);
         int key = (int) x * 31 + (int) y * 7 + (int) ry;
-        if (coneShader == null || key != coneKey) {
+        if (key != coneKey) {                       // gölgelendirici bir kez; yalnız konum/boyut matrisi güncellenir
             coneKey = key;
-            coneShader = new android.graphics.RadialGradient(0, 0, 1, new int[]{0x3CDCE8FF, 0x1ADCE8FF, 0x00DCE8FF},
-                    new float[]{0f, 0.5f, 1f}, android.graphics.Shader.TileMode.CLAMP);
-            android.graphics.Matrix m = new android.graphics.Matrix();
-            m.setScale(rx, ry);
-            m.postTranslate(x, cy);
-            coneShader.setLocalMatrix(m);
+            coneM.setScale(rx, ry);
+            coneM.postTranslate(x, cy);
+            coneShader.setLocalMatrix(coneM);
         }
         p.setStyle(Paint.Style.FILL);
         p.setShader(coneShader);
@@ -834,7 +835,12 @@ final class MapView extends View {
         p.setTypeface(lblTf);
         p.setTextSize(13 * d);
         p.setTextAlign(Paint.Align.CENTER);
-        float tw = Math.min(p.measureText(s), 260 * d);
+        float max = 260 * d;
+        if (p.measureText(s) > max) {
+            int n = p.breakText(s, true, max - p.measureText("…"), null);
+            s = s.substring(0, Math.max(1, n)).trim() + "…";
+        }
+        float tw = p.measureText(s);
         lblR.set(x - tw / 2 - 10 * d, y - 13 * d, x + tw / 2 + 10 * d, y + 7 * d);
         p.setStyle(Paint.Style.FILL);
         p.setColor(Ufuk.alpha(upal.dark ? upal.ground : 0xFFFFFFFF, 0xD8));
