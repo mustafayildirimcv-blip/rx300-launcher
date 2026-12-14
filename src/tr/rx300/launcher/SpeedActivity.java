@@ -244,7 +244,7 @@ public class SpeedActivity extends Activity implements Drive.Listener {
             brakeK += (target - brakeK) * 0.25f;
             if (Math.abs(target - brakeK) > 0.01f) postInvalidateDelayed(33);
             else brakeK = target;
-            float cw = 340 * u, ch = cw * carBmp.getHeight() / carBmp.getWidth();
+            float cw = 272 * u, ch = cw * carBmp.getHeight() / carBmp.getWidth();
             float l = 640 * u - cw / 2, b = 716 * u;
             cr.set(l, b - ch, l + cw, b);
             cp.setAlpha(255);
