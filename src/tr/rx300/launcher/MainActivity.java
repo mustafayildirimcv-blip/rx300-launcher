@@ -430,14 +430,14 @@ public class MainActivity extends Activity {
         final Class<?> next = radio ? MainActivity.class : climate != null ? RadioActivity.class : ClimateActivity.class;
         android.util.Log.i("RXSES", "MODE → " + next.getSimpleName());
         final Handler h = new Handler(getMainLooper());
-        // Ünite (com.nwd.kernel) tuştan ~60 ms sonra kendi ekranını açıyor; onun ardından öne geçmek için
-        // 350 ms bekle, 1,2 sn'de hâlâ önde değilsek bir kez daha dene (ünite bazen geç açıyor).
+        // Ünitenin kendi MODE kuralı tools/unite/KeyRuleConfig.xml ile kaldırıldı (docs/ufuk/README.md);
+        // kural geri gelirse ünite ekran açar: 1,2 sn'de hâlâ önde değilsek bir kez daha dene.
         h.postDelayed(new Runnable() {
             @Override
             public void run() {
                 bringFront(next, leave);
             }
-        }, 350);
+        }, 60);
         h.postDelayed(new Runnable() {
             @Override
             public void run() {
