@@ -214,7 +214,7 @@ public class RadioActivity extends Activity implements RadioService.Listener {
         nowNameV = new TextView(this);
         nowNameV.setTextColor(TXT);
         nowNameV.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        nowNameV.setTypeface(Typeface.DEFAULT_BOLD);
+        nowNameV.setTypeface(UfukFont.semi());
         nowNameV.setSingleLine(true);
         nowNameV.setEllipsize(TextUtils.TruncateAt.END);
         info.addView(nowNameV);
@@ -520,7 +520,7 @@ public class RadioActivity extends Activity implements RadioService.Listener {
                 final EditText ed = new EditText(this);
                 ed.setHint("İstasyon adı (ör. Kral, Bayern 3, Lofi)");
                 ed.setSingleLine(true);
-                new android.app.AlertDialog.Builder(this)
+                UfukDialog.style(new android.app.AlertDialog.Builder(this)
                         .setTitle("İstasyon ara")
                         .setView(ed)
                         .setPositiveButton("Ara", new android.content.DialogInterface.OnClickListener() {
@@ -530,7 +530,7 @@ public class RadioActivity extends Activity implements RadioService.Listener {
                             }
                         })
                         .setNegativeButton("İptal", null)
-                        .show();
+                        .show());
                 break;
             }
         }
@@ -555,7 +555,7 @@ public class RadioActivity extends Activity implements RadioService.Listener {
         t.setText(txt);
         t.setTextColor(fgCol);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setTypeface(UfukFont.semi());
         t.setPadding(dp(14), dp(8), dp(14), dp(8));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(bgCol);
@@ -671,7 +671,7 @@ public class RadioActivity extends Activity implements RadioService.Listener {
 
                 t = new TextView(RadioActivity.this);
                 t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-                t.setTypeface(Typeface.DEFAULT_BOLD);
+                t.setTypeface(UfukFont.semi());
                 t.setSingleLine(true);
                 t.setEllipsize(TextUtils.TruncateAt.END);
                 col.addView(t);

@@ -61,9 +61,9 @@ public class RescueActivity extends Activity {
                 try {
                     UiModeManager um = (UiModeManager) getSystemService(UI_MODE_SERVICE);
                     um.setNightMode(UiModeManager.MODE_NIGHT_NO);
-                    Toast.makeText(RescueActivity.this, "Denendi", Toast.LENGTH_SHORT).show();
+                    UfukToast.makeText(RescueActivity.this, "Denendi", Toast.LENGTH_SHORT).show();
                 } catch (Throwable t) {
-                    Toast.makeText(RescueActivity.this, "Hata: " + t, Toast.LENGTH_LONG).show();
+                    UfukToast.makeText(RescueActivity.this, "Hata: " + t, Toast.LENGTH_LONG).show();
                 }
                 refresh();
             }
@@ -159,7 +159,7 @@ public class RescueActivity extends Activity {
                         target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                         startActivity(target);
                     } catch (Throwable e) {
-                        Toast.makeText(RescueActivity.this, "Açılamadı", Toast.LENGTH_SHORT).show();
+                        UfukToast.makeText(RescueActivity.this, "Açılamadı", Toast.LENGTH_SHORT).show();
                     }
                 }
             });

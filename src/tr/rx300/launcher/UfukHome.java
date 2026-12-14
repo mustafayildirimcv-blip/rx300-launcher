@@ -27,16 +27,19 @@ final class UfukHome extends View {
 
     private final MainActivity a;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    {
+        UfukFont.tnum(p);
+    }
     private final Path path = new Path();
     private final RectF r = new RectF();
     private float u = 1, ox, offX, offY;
     private Ufuk.Pal pal;
     private Shader skyShader, glowShader, fadeShader, alertShader;
     private int shaderKey;
-    private final Typeface thin = Typeface.create("sans-serif-thin", Typeface.NORMAL);
-    private final Typeface light = Typeface.create("sans-serif-light", Typeface.NORMAL);
-    private final Typeface reg = Typeface.create("sans-serif", Typeface.NORMAL);
-    private final Typeface med = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    private final Typeface thin = UfukFont.thin();
+    private final Typeface light = UfukFont.light();
+    private final Typeface reg = UfukFont.reg();
+    private final Typeface med = UfukFont.med();
     private final SimpleDateFormat clock = new SimpleDateFormat("HH:mm", Locale.GERMANY);
     private final SimpleDateFormat date = new SimpleDateFormat("EEEE d MMMM", new Locale("tr", "TR"));
     private final SimpleDateFormat eta = new SimpleDateFormat("HH:mm", Locale.GERMANY);
@@ -615,7 +618,7 @@ final class UfukHome extends View {
                     org.json.JSONObject o = arr.getJSONObject(0);
                     RadioService.play(a, o.getString("name"), o.optString("sub", ""), o.getString("url"));
                 } else {
-                    android.widget.Toast.makeText(a, Lang.t("Favori istasyon yok · listeden seç", "No favourite station"), android.widget.Toast.LENGTH_SHORT).show();
+                    UfukToast.makeText(a, Lang.t("Favori istasyon yok · listeden seç", "No favourite station"), android.widget.Toast.LENGTH_SHORT).show();
                     a.startActivity(new Intent(a, RadioActivity.class));
                 }
             } catch (Throwable t) {
@@ -780,7 +783,7 @@ final class UfukHome extends View {
         try {
             org.json.JSONArray arr = new org.json.JSONArray(a.getSharedPreferences("rx_radio", android.content.Context.MODE_PRIVATE).getString("favs", "[]"));
             if (arr.length() == 0) {
-                android.widget.Toast.makeText(a, "Favori istasyon yok", android.widget.Toast.LENGTH_SHORT).show();
+                UfukToast.makeText(a, "Favori istasyon yok", android.widget.Toast.LENGTH_SHORT).show();
                 return;
             }
             int cur = -1;
@@ -1211,7 +1214,7 @@ final class UfukHome extends View {
 
     private void send(int cmd) {
         if (a.climate == null || !a.climate.send(cmd, 0))
-            android.widget.Toast.makeText(a, "Komut gitmedi", android.widget.Toast.LENGTH_SHORT).show();
+            UfukToast.makeText(a, "Komut gitmedi", android.widget.Toast.LENGTH_SHORT).show();
     }
 
     private void act(int id) {
@@ -1273,7 +1276,7 @@ final class UfukHome extends View {
             case H_MODE:
                 Ufuk.cycleMode(getContext());
                 String[] n = {"Otomatik renk", "Gündüz", "Gece"};
-                android.widget.Toast.makeText(a, n[Ufuk.mode(getContext())] + " · basılı tut: renk paleti", android.widget.Toast.LENGTH_SHORT).show();
+                UfukToast.makeText(a, n[Ufuk.mode(getContext())] + " · basılı tut: renk paleti", android.widget.Toast.LENGTH_SHORT).show();
                 break;
             case H_RADAR: {
                 Drive dr = Drive.get(getContext());

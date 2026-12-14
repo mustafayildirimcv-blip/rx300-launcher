@@ -19,14 +19,14 @@ public class SpeedActivity extends Activity implements Drive.Listener {
     private boolean asked;
 
     void pickRoads() {
-        Toast.makeText(this, "roads.bin dosyasını seç (Download klasöründe)", Toast.LENGTH_LONG).show();
+        UfukToast.makeText(this, "roads.bin dosyasını seç (Download klasöründe)", Toast.LENGTH_LONG).show();
         android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(android.content.Intent.CATEGORY_OPENABLE);
         i.setType("*/*");
         try {
             startActivityForResult(i, 55);
         } catch (Throwable t) {
-            Toast.makeText(this, "Dosya seçici açılamadı", Toast.LENGTH_LONG).show();
+            UfukToast.makeText(this, "Dosya seçici açılamadı", Toast.LENGTH_LONG).show();
         }
     }
 
@@ -34,7 +34,7 @@ public class SpeedActivity extends Activity implements Drive.Listener {
     protected void onActivityResult(int req, int res, final android.content.Intent data) {
         super.onActivityResult(req, res, data);
         if (req != 55 || res != RESULT_OK || data == null || data.getData() == null) return;
-        Toast.makeText(this, "Yol dosyası kopyalanıyor…", Toast.LENGTH_SHORT).show();
+        UfukToast.makeText(this, "Yol dosyası kopyalanıyor…", Toast.LENGTH_SHORT).show();
         Bg.run(new Runnable() {
             @Override
             public void run() {
@@ -42,7 +42,7 @@ public class SpeedActivity extends Activity implements Drive.Listener {
                 h.post(new Runnable() {
                     @Override
                     public void run() {
-                        Toast.makeText(SpeedActivity.this, ok ? "Yol dosyası yüklendi" : "Bu dosya roads.bin değil", Toast.LENGTH_LONG).show();
+                        UfukToast.makeText(SpeedActivity.this, ok ? "Yol dosyası yüklendi" : "Bu dosya roads.bin değil", Toast.LENGTH_LONG).show();
                         if (!ok) asked = false;
                     }
                 });
@@ -110,8 +110,11 @@ public class SpeedActivity extends Activity implements Drive.Listener {
         static final float START = 150f, SWEEP = 240f;
 
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Typeface light = Typeface.create("sans-serif-light", Typeface.NORMAL);
-        private final Typeface med = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+        {
+            UfukFont.tnum(p);
+        }
+        private final Typeface light = UfukFont.light();
+        private final Typeface med = UfukFont.med();
 
         float shown = 0, target = 0;
         boolean hasFix;
@@ -132,7 +135,7 @@ public class SpeedActivity extends Activity implements Drive.Listener {
                 public boolean onLongClick(View v) {
                     if (Math.abs(downX - getWidth() / 2f) > getWidth() * 0.3f) {
                         Drive.get(getContext()).resetTrip();
-                        Toast.makeText(getContext(), "Yolculuk sıfırlandı", Toast.LENGTH_SHORT).show();
+                        UfukToast.makeText(getContext(), "Yolculuk sıfırlandı", Toast.LENGTH_SHORT).show();
                         avg = max = dur = dist = "--";
                         invalidate();
                     }
@@ -382,7 +385,7 @@ public class SpeedActivity extends Activity implements Drive.Listener {
                 d.drawLine(cx + cos * r0, cy + sin * r0, cx + cos * R, cy + sin * R, q);
                 if (big) {
                     q.setStyle(Paint.Style.FILL);
-                    q.setTypeface(Typeface.DEFAULT_BOLD);
+                    q.setTypeface(UfukFont.semi());
                     q.setTextAlign(Paint.Align.CENTER);
                     q.setTextSize(30 * u);
                     float rr = R - 70 * u;
@@ -453,7 +456,7 @@ public class SpeedActivity extends Activity implements Drive.Listener {
 
             // --- dijital hız (göbeğin altında)
             p.setTextAlign(Paint.Align.CENTER);
-            p.setTypeface(Typeface.DEFAULT_BOLD);
+            p.setTypeface(UfukFont.semi());
             p.setTextSize(64 * u);
             p.setColor(ov && blink ? HOT : ov ? 0xFFFF8A80 : WHITE);
             c.drawText(hasFix ? String.valueOf(Math.round(target)) : "--", cx, cy + 142 * u, p);
@@ -540,7 +543,7 @@ public class SpeedActivity extends Activity implements Drive.Listener {
                 p.setColor(flash ? 0xFFFFFFFF : 0xFF111111);
                 String t = limit == 0 ? "?" : String.valueOf(limit);
                 p.setTextSize((t.length() >= 3 ? 13 : 16) * k);
-                p.setTypeface(Typeface.DEFAULT_BOLD);
+                p.setTypeface(UfukFont.semi());
                 c.drawText(t, sx, cy + 5.5f * k, p);
             }
             if (est || cond) {

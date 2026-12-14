@@ -88,7 +88,7 @@ public class FuelActivity extends Activity implements Drive.Listener {
         title.setText("Benzin");
         title.setTextColor(TXT);
         title.setTextSize(30);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        title.setTypeface(UfukFont.med());
         if (ufukOn) {
             Ufuk.styleBack(title, "Benzin");
             title.setOnClickListener(new View.OnClickListener() {
@@ -274,7 +274,7 @@ public class FuelActivity extends Activity implements Drive.Listener {
         ed.setHint("Tankerkönig API Key");
         ed.setText(getSharedPreferences("rx", MODE_PRIVATE).getString("tk_api_key", ""));
         ed.setSingleLine(true);
-        new android.app.AlertDialog.Builder(this)
+        UfukDialog.style(new android.app.AlertDialog.Builder(this)
                 .setTitle("Tankerkönig Canlı Fiyat Anahtarı")
                 .setMessage("Ücretsiz anahtar: creativecommons.tankerkoenig.de")
                 .setView(ed)
@@ -287,7 +287,7 @@ public class FuelActivity extends Activity implements Drive.Listener {
                     }
                 })
                 .setNegativeButton("İptal", null)
-                .show();
+                .show());
     }
 
     private View row(final Object[] r, double km, Tankerkoenig.LiveInfo live) {
@@ -318,7 +318,7 @@ public class FuelActivity extends Activity implements Drive.Listener {
         t.setTextSize(22);
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setTypeface(UfukFont.med());
         line1.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         if (live != null) {
             TextView h = new TextView(this);
@@ -326,7 +326,7 @@ public class FuelActivity extends Activity implements Drive.Listener {
             int col = live.isOpen ? 0xFF22C55E : 0xFFEF4444;
             h.setTextColor(col);
             h.setTextSize(12);
-            h.setTypeface(Typeface.DEFAULT_BOLD);
+            h.setTypeface(UfukFont.semi());
             h.setPadding(dp(8), dp(2), dp(8), dp(2));
             GradientDrawable hb = new GradientDrawable();
             hb.setCornerRadius(dp(8));
@@ -340,7 +340,7 @@ public class FuelActivity extends Activity implements Drive.Listener {
             h.setText("24 SAAT");
             h.setTextColor(0xFF22C55E);
             h.setTextSize(12);
-            h.setTypeface(Typeface.DEFAULT_BOLD);
+            h.setTypeface(UfukFont.semi());
             h.setPadding(dp(8), dp(2), dp(8), dp(2));
             GradientDrawable hb = new GradientDrawable();
             hb.setCornerRadius(dp(8));
@@ -358,7 +358,7 @@ public class FuelActivity extends Activity implements Drive.Listener {
                 pr.setText(prices);
                 pr.setTextColor(AMBER);
                 pr.setTextSize(14);
-                pr.setTypeface(Typeface.DEFAULT_BOLD);
+                pr.setTypeface(UfukFont.semi());
                 pr.setSingleLine(true);
                 tx.addView(pr);
             }
@@ -382,7 +382,7 @@ public class FuelActivity extends Activity implements Drive.Listener {
         dd.setText(ParkActivity.km(km));
         dd.setTextColor(AMBER);
         dd.setTextSize(22);
-        dd.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        dd.setTypeface(UfukFont.med());
         v.addView(dd);
         v.setOnClickListener(new View.OnClickListener() {
             @Override

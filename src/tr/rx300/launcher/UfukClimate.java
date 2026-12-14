@@ -34,14 +34,17 @@ final class UfukClimate extends View {
 
     private final Act act;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    {
+        UfukFont.tnum(p);
+    }
     private final Path path = new Path();
     private final RectF r = new RectF();
     private float u = 1, ox, oy;
     private Ufuk.Pal pal;
     private Climate.State st;
-    private final Typeface thin = Typeface.create("sans-serif-thin", Typeface.NORMAL);
-    private final Typeface light = Typeface.create("sans-serif-light", Typeface.NORMAL);
-    private final Typeface med = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    private final Typeface thin = UfukFont.thin();
+    private final Typeface light = UfukFont.light();
+    private final Typeface med = UfukFont.med();
     private Shader sky, glow, body;
     private int key;
 

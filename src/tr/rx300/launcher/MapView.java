@@ -104,6 +104,9 @@ final class MapView extends View {
     private long sunCheck;
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    {
+        UfukFont.tnum(p);
+    }
     private final Paint bmp = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Rect src = new Rect();
     private final RectF dst = new RectF(), half = new RectF();
@@ -752,7 +755,7 @@ final class MapView extends View {
         float span = Math.max(1, h - ufukHz);
         if (route == null && zoom >= 13.5f && pinRows != null) {
             p.setTextAlign(Paint.Align.CENTER);
-            p.setTypeface(Typeface.DEFAULT_BOLD);
+            p.setTypeface(UfukFont.semi());
             for (int i = 0; i < pinRows.length; i++) {
                 pinPt[0] = sx(pinX[i]);
                 pinPt[1] = sy(pinY[i]);
@@ -825,7 +828,7 @@ final class MapView extends View {
     }
 
     private final RectF lblR = new RectF();
-    private final Typeface lblTf = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    private final Typeface lblTf = UfukFont.med();
 
     private void streetLabel(Canvas c, float x, float y) {
         RoadIndex.Result rd = Drive.get(getContext()).road;
@@ -1108,7 +1111,7 @@ final class MapView extends View {
         if (!extreme) drawSpeed(c, visibleHeight);
         c.restore();
         if (!extreme) {
-            p.setTypeface(Typeface.DEFAULT);
+            p.setTypeface(UfukFont.reg());
             p.setTextSize(10f * d);
             p.setTextAlign(Paint.Align.RIGHT);
             p.setColor(style == MapRender.DAY ? 0x99000000 : 0x99FFFFFF);
@@ -1173,7 +1176,7 @@ final class MapView extends View {
         } else if (zoom >= 13.5f) {
             float rad = (zoom >= 15.5f ? 10f : 8f) * d;
             p.setTextAlign(Paint.Align.CENTER);
-            p.setTypeface(Typeface.DEFAULT_BOLD);
+            p.setTypeface(UfukFont.semi());
             p.setTextSize(rad * 1.3f);
             double ws = worldPx(), cxp = cxs() - cx * ws, cyp = anchorY() - cy * ws;
             for (int i = 0; i < pinRows.length; i++) {
@@ -1513,7 +1516,7 @@ final class MapView extends View {
             }
         }
         Theme.tabular(p, false);
-        p.setTypeface(Typeface.DEFAULT);
+        p.setTypeface(UfukFont.reg());
     }
 
     private String ellipsize(String s, float maxW) {
@@ -1591,7 +1594,7 @@ final class MapView extends View {
             c.drawLine(x, y + sz * .45f, x, y + sz * .14f, p);
             p.setStyle(Paint.Style.FILL);
             p.setTextAlign(Paint.Align.CENTER);
-            p.setTypeface(Typeface.DEFAULT_BOLD);
+            p.setTypeface(UfukFont.semi());
             p.setTextSize(sz * .28f);
             c.drawText(String.valueOf(m.exit), x, y - sz * .08f + sz * .1f, p);
             return;
@@ -1700,7 +1703,7 @@ final class MapView extends View {
     private void roundBtn(Canvas c, RectF r, String label, float ts) {
         p.setColor(btnBg(c, r));
         p.setTextAlign(Paint.Align.CENTER);
-        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTypeface(UfukFont.semi());
         p.setTextSize(ts);
         Paint.FontMetrics fm = p.getFontMetrics();
         c.drawText(label, r.centerX(), r.centerY() - (fm.ascent + fm.descent) / 2, p);
@@ -1749,10 +1752,10 @@ final class MapView extends View {
         String sub = fuel ? (((String) sel[2]).isEmpty() ? (Boolean) sel[3] ? "24 saat açık" : "Benzin istasyonu" : (String) sel[2])
                 : ParkActivity.typeLabel((Integer) sel[0]);
         if (loc != null) sub += " · " + ParkActivity.km(ParkData.dist(loc.getLatitude(), loc.getLongitude(), (Double) sel[4], (Double) sel[5]));
-        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTypeface(UfukFont.semi());
         p.setTextSize(16);
         float tw = Math.max(p.measureText(name), 120);
-        p.setTypeface(Typeface.DEFAULT);
+        p.setTypeface(UfukFont.reg());
         p.setTextSize(13);
         tw = Math.max(tw, p.measureText(sub));
         float bw = tw + 24 + 76, bh = 58;
@@ -1765,18 +1768,18 @@ final class MapView extends View {
         c.drawRoundRect(bubble, 14, 14, p);
         p.setTextAlign(Paint.Align.LEFT);
         p.setColor(0xFF1F1D1A);
-        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTypeface(UfukFont.semi());
         p.setTextSize(16);
         c.drawText(name, l + 14, t + 25, p);
         p.setColor(0xFF6B655C);
-        p.setTypeface(Typeface.DEFAULT);
+        p.setTypeface(UfukFont.reg());
         p.setTextSize(13);
         c.drawText(sub, l + 14, t + 45, p);
         tmpR.set(l + bw - 70, t + 10, l + bw - 10, t + bh - 10);
         p.setColor(0xFF2F7CF6);
         c.drawRoundRect(tmpR, 10, 10, p);
         p.setColor(0xFFFFFFFF);
-        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTypeface(UfukFont.semi());
         p.setTextSize(15);
         p.setTextAlign(Paint.Align.CENTER);
         c.drawText("Git", tmpR.centerX(), tmpR.centerY() + 5, p);

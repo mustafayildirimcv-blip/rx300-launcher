@@ -287,12 +287,12 @@ final class NavController implements Drive.Listener {
                                 if ("Konum bekleniyor".equals(fe)) {
                                     waiting = true;                  // GPS gelince onDrive yeniden dener
                                     Drive.get(a).add(NavController.this);
-                                    Toast.makeText(a, "Konum bekleniyor — bulununca rota kendiliğinden başlayacak", Toast.LENGTH_LONG).show();
+                                    UfukToast.makeText(a, "Konum bekleniyor — bulununca rota kendiliğinden başlayacak", Toast.LENGTH_LONG).show();
                                     a.voice.speak("Konum bekleniyor");
                                 } else {
                                     String why = fe.startsWith("Rota verisi") ? fe
                                             : fe.startsWith("Bölge") ? "Hedef harita bölgesinin dışında (Münih 50 km)." : fe;
-                                    Toast.makeText(a, why, Toast.LENGTH_LONG).show();
+                                    UfukToast.makeText(a, why, Toast.LENGTH_LONG).show();
                                     a.voice.speak(fe.startsWith("Rota verisi") ? "Rota verisi açılamadı" : fe);
                                 }
                             }

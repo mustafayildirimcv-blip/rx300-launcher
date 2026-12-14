@@ -31,7 +31,7 @@ final class VoiceController {
         } else if (mic != null && mic.isShown()) {
             mic.result(text, false);
         } else {
-            Toast.makeText(a, text, Toast.LENGTH_SHORT).show();
+            UfukToast.makeText(a, text, Toast.LENGTH_SHORT).show();
         }
         speak(text);
     }

@@ -58,3 +58,8 @@ gibi geçici karıştırıyor ve ~30 sn sonra kesiyor; radyo "çalıyor" görün
     adb reboot
 
 Geri almak: dosyayı silip yeniden başlatmak.
+
+## Premium 1 (v211): Android izleri ve yazı tipi
+- Yazı tipi Inter (değişken, `app/assets/fonts/Inter.ttf`, Latin/Türkçe/Almanca alt kümesi, OFL: `Inter-OFL.txt`). `UfukFont` kalınlıkları üretir; bütün sayılar eşit genişlikte (tnum).
+- `UfukToast`: Android Toast yerine Ufuk bildirimi (ana ekranda ufuk şeridi, diğer sayfalarda altta hap). `UfukDialog`: diyaloglar Ufuk panelinde.
+- `UfukWindow` + `@style/Ufuk`: sayfa zemini paletten, açılış penceresi yok, 200 ms yumuşak geçiş, listelerde kenar parlaması/kaydırma çubuğu yok, imleç/seçim Ufuk mavisi.

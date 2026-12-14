@@ -65,13 +65,15 @@ public class MainActivity extends Activity {
     }
 
     static Typeface light() {
-        return Typeface.create("sans-serif", Typeface.NORMAL);
+        return UfukFont.reg();
     }
 
     @Override
     protected void onCreate(Bundle b) {
         Perf.start();
         final long tCreate = Perf.now();
+        UfukFont.init(this);                    // Inter; görünümler kurulmadan önce
+        UfukWindow.install(getApplication());   // bütün sayfalar: zemin, kaydırma, yazı, bildirimler
         // ölçüm altyapısı (Performans sayfası): kare süreleri, CPU/bellek örnekleri, çökme kaydı
         PerfMonitor.get(this).start(getApplication());
         PerfMonitor.get(this).watch(this);
@@ -797,7 +799,7 @@ public class MainActivity extends Activity {
                 boolean next = !prefs.getBoolean("audio_tour", false);
                 prefs.edit().putBoolean("audio_tour", next).apply();
                 styleTourButton(next);
-                android.widget.Toast.makeText(MainActivity.this,
+                UfukToast.makeText(MainActivity.this,
                         next ? "Gizli Rehber aktif" : "Gizli Rehber pasif",
                         android.widget.Toast.LENGTH_SHORT).show();
             }
@@ -822,7 +824,7 @@ public class MainActivity extends Activity {
                 extremeMode = !extremeMode;
                 prefs.edit().putBoolean("extreme_mode", extremeMode).apply();
                 applyDriveMode();
-                android.widget.Toast.makeText(MainActivity.this,
+                UfukToast.makeText(MainActivity.this,
                         extremeMode ? "Sürüş Modu: Extreme (Kinetic Monolith)" : "Sürüş Modu: Daily",
                         android.widget.Toast.LENGTH_SHORT).show();
             }

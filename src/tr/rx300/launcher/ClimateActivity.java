@@ -114,7 +114,7 @@ public class ClimateActivity extends Activity {
     private void send(int cmd) {
         Climate cl = MainActivity.sharedClimate;
         if (cl == null || !cl.send(cmd, 0))
-            android.widget.Toast.makeText(this, "Komut gitmedi", android.widget.Toast.LENGTH_SHORT).show();
+            UfukToast.makeText(this, "Komut gitmedi", android.widget.Toast.LENGTH_SHORT).show();
     }
 
     /** Alt çubuktaki düğme. Sıcaklık ve fan basılı tutulunca tekrarlar. */

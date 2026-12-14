@@ -672,7 +672,7 @@ final class SendToCar {
                 if (m != null && m.nav != null) {
                     m.nav.navigateTo(String.format(Locale.US, "%.6f,%.6f", lat, lon), title);
                 }
-                Toast.makeText(a, "Telefondan rota: " + title, Toast.LENGTH_LONG).show();
+                UfukToast.makeText(a, "Telefondan rota: " + title, Toast.LENGTH_LONG).show();
             }
         });
     }

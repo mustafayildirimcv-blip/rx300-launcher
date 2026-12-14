@@ -29,6 +29,9 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
     static final String BT_PKG = "com.nwd.bt.music";
     private final MainActivity a;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    {
+        UfukFont.tnum(p);
+    }
     private final RectF bPrev = new RectF(), bPlay = new RectF(), bNext = new RectF(), info = new RectF();
     private final RectF tmp = new RectF(), cov = new RectF();
     private final Path tmpPath = new Path();
@@ -437,7 +440,7 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         }
         boolean radio = isRadioActive();
         float tx = cov.right + 22 * d, tw = w - tx - pad;
-        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTypeface(UfukFont.semi());
         p.setTextSize(13 * d);
         p.setTextAlign(Paint.Align.LEFT);
         p.setColor(radio ? 0xFF34D399 : 0xFF96AAFF);
@@ -449,7 +452,7 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
                 ? (RadioService.loading ? "Bağlanıyor…" : (RadioService.playing ? (RadioService.curSub.isEmpty() ? "Canlı Yayın" : RadioService.curSub) : "Duraklatıldı"))
                 : (bt.title != null && !bt.title.isEmpty() ? bt.artist : artist);
         c.drawText(fit(tt != null && !tt.isEmpty() ? tt : "Bluetooth müzik", tw), tx, cov.top + 52 * d, p);
-        p.setTypeface(Typeface.DEFAULT);
+        p.setTypeface(UfukFont.reg());
         p.setTextSize(18 * d);
         p.setColor(0xFFAAB2C3);
         c.drawText(fit(aa != null && !aa.isEmpty() ? aa : (ctl == null && !bt.available() && !radio ? "Telefonu bağla, çalmaya başla" : ""), tw), tx, cov.top + 84 * d, p);

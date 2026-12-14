@@ -207,7 +207,7 @@ public class NereyeActivity extends Activity {
                 ed.setHint("Telegram Bot Token (@BotFather)");
                 ed.setText(prefs.getString("tg_bot_token", ""));
                 ed.setSingleLine(true);
-                new android.app.AlertDialog.Builder(NereyeActivity.this)
+                UfukDialog.style(new android.app.AlertDialog.Builder(NereyeActivity.this)
                         .setTitle("Telegram ile Adres Gönder")
                         .setMessage("1) @BotFather'dan bot token al ve buraya yapıştır.\n2) Botuna /start veya adres/Google Maps linki gönder.")
                         .setView(ed)
@@ -221,7 +221,7 @@ public class NereyeActivity extends Activity {
                             }
                         })
                         .setNegativeButton("İptal", null)
-                        .show();
+                        .show());
             }
         });
         LinearLayout.LayoutParams tgp = new LinearLayout.LayoutParams(dp(68), dp(64));
@@ -799,7 +799,7 @@ public class NereyeActivity extends Activity {
             km.setText(distStr);
             km.setTextColor(ACC);
             km.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-            km.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            km.setTypeface(UfukFont.med());
             r.addView(km);
         }
         if (h.type != 9) {
@@ -858,7 +858,7 @@ public class NereyeActivity extends Activity {
         t.setText(text);
         t.setTextColor(TXT);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
-        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setTypeface(UfukFont.med());
         t.setGravity(Gravity.CENTER);
         StateListDrawable s = new StateListDrawable();
         GradientDrawable dn = new GradientDrawable();
@@ -876,6 +876,9 @@ public class NereyeActivity extends Activity {
     /** Sonuç simgesi: adres turkuaz iğne, sokak gri, yerleşim yeşil, son gidilen saat. */
     static final class Pin extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        {
+            UfukFont.tnum(p);
+        }
         private final int type;
 
         Pin(Context c, int t) {

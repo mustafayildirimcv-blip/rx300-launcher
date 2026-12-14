@@ -17,10 +17,13 @@ final class MicArt {
     static final int W = 520, H = 300;
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    {
+        UfukFont.tnum(p);
+    }
     private final Path path = new Path();
     private final RectF r = new RectF();
-    private final Typeface med = Typeface.create("sans-serif-medium", Typeface.NORMAL);
-    private final Typeface light = Typeface.create("sans-serif-light", Typeface.NORMAL);
+    private final Typeface med = UfukFont.med();
+    private final Typeface light = UfukFont.light();
     private float lv;
 
     void draw(Canvas c, float w, float h, int mode, float level, String label, String hint, long t) {

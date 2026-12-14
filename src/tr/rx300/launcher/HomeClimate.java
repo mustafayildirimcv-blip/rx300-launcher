@@ -19,7 +19,7 @@ final class HomeClimate {
             @Override
             public void send(int cmd) {
                 if (a.climate == null || !a.climate.send(cmd, 0))
-                    android.widget.Toast.makeText(a, "Komut gitmedi", android.widget.Toast.LENGTH_SHORT).show();
+                    UfukToast.makeText(a, "Komut gitmedi", android.widget.Toast.LENGTH_SHORT).show();
             }
 
             @Override

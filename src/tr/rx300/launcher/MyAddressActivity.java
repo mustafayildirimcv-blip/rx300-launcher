@@ -142,14 +142,14 @@ public class MyAddressActivity extends Activity {
         big.setText("Ev ve İş");
         big.setTextColor(pl.txt);
         big.setTextSize(TypedValue.COMPLEX_UNIT_SP, 46);
-        big.setTypeface(Typeface.create("sans-serif-thin", Typeface.NORMAL));
+        big.setTypeface(UfukFont.thin());
         big.setPadding(0, dp(18), 0, 0);
         root.addView(big);
 
         statusV = new TextView(this);
         statusV.setTextColor(pl.dim);
         statusV.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        statusV.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        statusV.setTypeface(UfukFont.light());
         statusV.setText("“Eve git”, “işe git” ve ana ekrandaki kısayollar bu adresleri kullanır.");
         statusV.setPadding(0, dp(4), 0, dp(18));
         root.addView(statusV);
@@ -189,18 +189,18 @@ public class MyAddressActivity extends Activity {
         h.setTextColor(pl.acc);
         h.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         h.setLetterSpacing(0.3f);
-        h.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        h.setTypeface(UfukFont.med());
         col.addView(h);
         curV.setTextColor(pl.txt);
         curV.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        curV.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        curV.setTypeface(UfukFont.light());
         curV.setPadding(0, dp(6), 0, dp(14));
         col.addView(curV);
         ed.setHint(hint);
         ed.setHintTextColor(pl.faint);
         ed.setTextColor(pl.txt);
         ed.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        ed.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        ed.setTypeface(UfukFont.light());
         ed.setSingleLine(true);
         ed.setBackground(null);
         ed.setPadding(0, dp(8), 0, dp(8));
@@ -237,7 +237,7 @@ public class MyAddressActivity extends Activity {
         v.setText(t);
         v.setTextColor(primary ? pl.acc : pl.dim);
         v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        v.setTypeface(Typeface.create(primary ? "sans-serif-medium" : "sans-serif-light", Typeface.NORMAL));
+        v.setTypeface((primary ? UfukFont.med() : UfukFont.light()));
         v.setGravity(Gravity.CENTER);
         v.setPadding(dp(20), dp(11), dp(20), dp(11));
         GradientDrawable g = new GradientDrawable();
@@ -265,7 +265,7 @@ public class MyAddressActivity extends Activity {
         t.setText(title);
         t.setTextColor(GOLDc);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setTypeface(UfukFont.semi());
         hdr.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
 
         curV.setTextColor(ACC);
@@ -321,7 +321,7 @@ public class MyAddressActivity extends Activity {
         v.setText(label);
         v.setTextColor(txtCol);
         v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-        v.setTypeface(Typeface.DEFAULT_BOLD);
+        v.setTypeface(UfukFont.semi());
         v.setGravity(Gravity.CENTER);
         v.setPadding(dp(16), dp(12), dp(16), dp(12));
         GradientDrawable g = new GradientDrawable();
@@ -348,7 +348,7 @@ public class MyAddressActivity extends Activity {
         if (loc == null) {
             statusV.setTextColor(ufukOn ? Ufuk.RED : 0xFFF87171);
             statusV.setText("GPS konumu henüz hazır değil.");
-            Toast.makeText(this, "GPS konumu bekleniyor", Toast.LENGTH_SHORT).show();
+            UfukToast.makeText(this, "GPS konumu bekleniyor", Toast.LENGTH_SHORT).show();
             return;
         }
         String ll = String.format(Locale.US, "%.6f,%.6f", loc.getLatitude(), loc.getLongitude());
@@ -356,12 +356,12 @@ public class MyAddressActivity extends Activity {
         refreshLabels();
         statusV.setTextColor(ufukOn ? Ufuk.GREEN : 0xFF4ADE80);
         statusV.setText(label + " GPS'ten kaydedildi: " + ll);
-        Toast.makeText(this, label + " kaydedildi", Toast.LENGTH_SHORT).show();
+        UfukToast.makeText(this, label + " kaydedildi", Toast.LENGTH_SHORT).show();
     }
 
     private void resolveAndSave(final String key, final String label, final String query) {
         if (query.isEmpty()) {
-            Toast.makeText(this, "Adres veya koordinat yazın", Toast.LENGTH_SHORT).show();
+            UfukToast.makeText(this, "Adres veya koordinat yazın", Toast.LENGTH_SHORT).show();
             return;
         }
         statusV.setTextColor(ACC);
@@ -395,7 +395,7 @@ public class MyAddressActivity extends Activity {
                         refreshLabels();
                         statusV.setTextColor(ufukOn ? Ufuk.GREEN : 0xFF4ADE80);
                         statusV.setText(label + " kaydedildi: " + hit.title + " (" + ll + ")");
-                        Toast.makeText(MyAddressActivity.this, label + " güncellendi", Toast.LENGTH_SHORT).show();
+                        UfukToast.makeText(MyAddressActivity.this, label + " güncellendi", Toast.LENGTH_SHORT).show();
                     }
                 });
             }

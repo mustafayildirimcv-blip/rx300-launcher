@@ -125,7 +125,7 @@ final class Ufuk {
         t.setText("‹   " + title);
         t.setTextColor(pl.txt);
         t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 23);
-        t.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        t.setTypeface(UfukFont.med());
         t.setLetterSpacing(0.02f);
         t.setGravity(android.view.Gravity.CENTER_VERTICAL);
         t.setPadding(Math.round(18 * d), Math.round(9 * d), Math.round(24 * d), Math.round(9 * d));

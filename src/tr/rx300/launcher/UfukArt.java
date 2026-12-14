@@ -14,10 +14,13 @@ import android.graphics.Typeface;
  */
 final class UfukArt {
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-    final Typeface thin = Typeface.create("sans-serif-thin", Typeface.NORMAL);
-    final Typeface light = Typeface.create("sans-serif-light", Typeface.NORMAL);
-    final Typeface reg = Typeface.create("sans-serif", Typeface.NORMAL);
-    final Typeface med = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    {
+        UfukFont.tnum(p);
+    }
+    final Typeface thin = UfukFont.thin();
+    final Typeface light = UfukFont.light();
+    final Typeface reg = UfukFont.reg();
+    final Typeface med = UfukFont.med();
     private Shader sky, glow;
     private int key;
     Ufuk.Pal pal;

@@ -76,7 +76,7 @@ final class Demo {
                             d.destName = to.trim();
                         }
                         if ((from != null && hf == null) || (to != null && ht == null))
-                            android.widget.Toast.makeText(a, "Tanıtım: adres bulunamadı, varsayılan rota", android.widget.Toast.LENGTH_LONG).show();
+                            UfukToast.makeText(a, "Tanıtım: adres bulunamadı, varsayılan rota", android.widget.Toast.LENGTH_LONG).show();
                         d.run();
                     }
                 });

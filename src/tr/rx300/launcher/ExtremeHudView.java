@@ -23,9 +23,12 @@ import android.view.View;
 final class ExtremeHudView extends View {
     private final MainActivity a;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    {
+        UfukFont.tnum(p);
+    }
     private final RectF rf = new RectF(), arcR = new RectF();
     private final Path roadP = new Path(), arrowP = new Path();
-    private final Typeface lightTf = Typeface.create("sans-serif-light", Typeface.NORMAL);
+    private final Typeface lightTf = UfukFont.light();
     private final java.text.SimpleDateFormat etaFmt = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault());
     private final java.util.Date etaDate = new java.util.Date();
     private LinearGradient topAmberGrad, botCyanGrad, edgeGlowTop, edgeGlowBot;
@@ -224,7 +227,7 @@ final class ExtremeHudView extends View {
         p.setColor(0xFFE2E8F0);
         c.drawText(tL + "  /  " + tR, w * 0.5f, h - 22 * d, p);
         Theme.tabular(p, false);
-        p.setTypeface(Typeface.DEFAULT);
+        p.setTypeface(UfukFont.reg());
     }
 
     private void drawPerspectiveRoad(Canvas c, int w, int h, boolean tunnel) {

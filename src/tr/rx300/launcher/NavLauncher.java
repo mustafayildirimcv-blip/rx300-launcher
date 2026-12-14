@@ -42,6 +42,6 @@ final class NavLauncher {
                 RxLog.w(t);
             }
         }
-        android.widget.Toast.makeText(a, "Hedef konumu okunamadı", android.widget.Toast.LENGTH_SHORT).show();
+        UfukToast.makeText(a, "Hedef konumu okunamadı", android.widget.Toast.LENGTH_SHORT).show();
     }
 }
