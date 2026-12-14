@@ -332,6 +332,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        resumedHome = true;
         Ui.apply(this);
         Drive.get(this).add(gps);
         gpsBadge.start();
@@ -346,6 +347,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        resumedHome = false;
         gpsBadge.stop();
         BtSource.foreground(this, false);
         Drive.get(this).remove(gps);
@@ -427,22 +429,46 @@ public class MainActivity extends Activity {
         final Activity leave = radio ? (Activity) RadioService.listener : climate;
         final Class<?> next = radio ? MainActivity.class : climate != null ? RadioActivity.class : ClimateActivity.class;
         android.util.Log.i("RXSES", "MODE → " + next.getSimpleName());
-        new Handler(getMainLooper()).postDelayed(new Runnable() {
+        final Handler h = new Handler(getMainLooper());
+        // Ünite (com.nwd.kernel) tuştan ~60 ms sonra kendi ekranını açıyor; onun ardından öne geçmek için
+        // 350 ms bekle, 1,2 sn'de hâlâ önde değilsek bir kez daha dene (ünite bazen geç açıyor).
+        h.postDelayed(new Runnable() {
             @Override
             public void run() {
-                try {
-                    Intent i = new Intent(MainActivity.this, next);
-                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
-                    startActivity(i);
-                    overridePendingTransition(0, 0);
-                    if (leave != null && !leave.isFinishing()) leave.finish();
-                    if (next == MainActivity.class && ufukHome != null) ufukHome.back();
-                } catch (Throwable t) {
-                    RxLog.w(t);
-                }
+                bringFront(next, leave);
             }
         }, 350);
+        h.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (!onTop(next)) {
+                    android.util.Log.i("RXSES", "MODE: ünite ekranı üstte kaldı, tekrar öne alınıyor");
+                    bringFront(next, null);
+                }
+            }
+        }, 1200);
     }
+
+    private static boolean onTop(Class<?> k) {
+        if (k == ClimateActivity.class) return ClimateActivity.current != null;
+        if (k == RadioActivity.class) return RadioService.listener instanceof RadioActivity;
+        return resumedHome;
+    }
+
+    private void bringFront(Class<?> next, Activity leave) {
+        try {
+            Intent i = new Intent(this, next);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+            startActivity(i);
+            overridePendingTransition(0, 0);
+            if (leave != null && !leave.isFinishing()) leave.finish();
+            if (next == MainActivity.class && ufukHome != null) ufukHome.back();
+        } catch (Throwable t) {
+            RxLog.w(t);
+        }
+    }
+
+    static volatile boolean resumedHome;
 
     void openSpeed() {
         startActivity(new Intent(this, SpeedActivity.class));

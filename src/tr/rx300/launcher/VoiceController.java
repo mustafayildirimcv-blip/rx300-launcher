@@ -75,7 +75,7 @@ final class VoiceController {
             }
             android.util.Log.i("RXSES", "tuş: " + dbg);
             Object kv = b.get("extra_key_value");
-            if (kv instanceof Integer && (Integer) kv == WHEEL_MODE_KEY) {
+            if (kv instanceof Number && (((Number) kv).intValue() & 0xFF) == WHEEL_MODE_KEY) {
                 a.modeKey();
                 return;
             }
