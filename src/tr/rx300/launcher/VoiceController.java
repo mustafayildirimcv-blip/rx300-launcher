@@ -79,6 +79,12 @@ final class VoiceController {
                 a.modeKey();
                 return;
             }
+            // İleri/geri (ünite kodları: 5 ileri, 6 geri; 16/17 arama): radyo çalıyorsa favoriler arasında geç
+            if (kv instanceof Number && RadioService.playing) {
+                int k = ((Number) kv).intValue() & 0xFF;
+                int dir = (k == 5 || k == 16) ? 1 : (k == 6 || k == 17) ? -1 : 0;
+                if (dir != 0 && RadioService.skipFav(c, dir)) return;
+            }
             if (!hit) return;
             long now = System.currentTimeMillis();
             if (now - lastWheel < 150) return;          // aynı basışın kopyası

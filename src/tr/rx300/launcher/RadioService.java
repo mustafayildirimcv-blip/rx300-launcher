@@ -57,6 +57,35 @@ public class RadioService extends Service {
         });
     }
 
+    private static long lastSkip;
+
+    /**
+     * Direksiyondaki ileri/geri: favori istasyonlar arasında dolaş (RadioActivity'nin "rx_radio"/"favs" listesi).
+     * Aynı basış hem tuş yayını hem medya düğmesi olarak gelebiliyor; 600 ms içindeki ikincisi yok sayılır.
+     */
+    static boolean skipFav(Context c, int dir) {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (now - lastSkip < 600) return true;
+        try {
+            org.json.JSONArray arr = new org.json.JSONArray(c.getSharedPreferences("rx_radio", Context.MODE_PRIVATE)
+                    .getString("favs", "[]"));
+            int n = arr.length();
+            if (n == 0) return false;
+            int cur = -1;
+            for (int i = 0; i < n; i++) {
+                if (arr.getJSONObject(i).getString("url").equals(curUrl)) cur = i;
+            }
+            int next = cur < 0 ? (dir > 0 ? 0 : n - 1) : ((cur + dir) % n + n) % n;
+            org.json.JSONObject o = arr.getJSONObject(next);
+            lastSkip = now;
+            android.util.Log.i("RXSES", "radyo favori " + (dir > 0 ? "ileri" : "geri") + " → " + o.getString("name"));
+            play(c, o.getString("name"), o.optString("sub", ""), o.getString("url"));
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     static void play(Context c, String name, String sub, String url) {
         Intent i = new Intent(c, RadioService.class);
         i.setAction(ACT_PLAY);
@@ -89,6 +118,8 @@ public class RadioService extends Service {
             @Override public void onPlay() { resumeOrReplay(); }
             @Override public void onPause() { pauseRadio(); }
             @Override public void onStop() { stopRadio(); }
+            @Override public void onSkipToNext() { skipFav(RadioService.this, 1); }
+            @Override public void onSkipToPrevious() { skipFav(RadioService.this, -1); }
         });
         ms.setActive(true);
     }
@@ -248,7 +279,8 @@ public class RadioService extends Service {
                 .build());
         int st = playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED;
         ms.setPlaybackState(new PlaybackState.Builder()
-                .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP)
+                .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP
+                        | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS)
                 .setState(st, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1.0f)
                 .build());
     }
