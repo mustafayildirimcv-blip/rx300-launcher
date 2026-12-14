@@ -124,6 +124,14 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
 
     void start() {
         active = true;
+        // son seçim müzikse ve Spotify kuruluysa, açılışta da Spotify öncelikli (ana ekranda onun şarkısı görünür)
+        if (prefer == null && a.prefs != null && "music".equals(a.prefs.getString("np_src", null))) {
+            try {
+                a.getPackageManager().getPackageInfo(HomeOverlays.SPOTIFY, 0);
+                prefer = HomeOverlays.SPOTIFY;
+            } catch (Throwable ignored) {
+            }
+        }
         btPresent |= bt.start();
         try {
             msm = (MediaSessionManager) a.getSystemService(Context.MEDIA_SESSION_SERVICE);
@@ -146,11 +154,52 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         if (ctl != null) ctl.unregisterCallback(cb);
     }
 
+    /** Sürücünün seçtiği müzik uygulaması (ör. Spotify); null: Bluetooth öncelikli. */
+    private String prefer;
+
+    boolean prefersSpotify() {
+        return HomeOverlays.SPOTIFY.equals(prefer);
+    }
+
+    void prefer(String pkg) {
+        prefer = pkg;
+        try {
+            if (msm != null) onActiveSessionsChanged(msm.getActiveSessions(new ComponentName(a, MediaListener.class)));
+        } catch (Throwable t) {
+            RxLog.w(t);
+        }
+    }
+
+    /**
+     * Spotify'a doğrudan komut: oturumu varsa onun üzerinden, yoksa (uygulama kapalı) medya düğmesi yayını;
+     * Spotify ekranı açılmadan arka planda son çalınanı (ör. indirilen liste) sürdürür.
+     */
+    void spotifyKey(int code) {
+        touchedAt = System.currentTimeMillis();
+        if (ctl != null && HomeOverlays.SPOTIFY.equals(ctl.getPackageName())) {
+            MediaController.TransportControls t = ctl.getTransportControls();
+            if (code == KeyEvent.KEYCODE_MEDIA_NEXT) t.skipToNext();
+            else if (code == KeyEvent.KEYCODE_MEDIA_PREVIOUS) t.skipToPrevious();
+            else if (code == KeyEvent.KEYCODE_MEDIA_PAUSE) t.pause();
+            else if (code == KeyEvent.KEYCODE_MEDIA_PLAY) t.play();
+            else if (playing) t.pause();
+            else t.play();
+            return;
+        }
+        for (int act : new int[]{KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP}) {
+            Intent i = new Intent(Intent.ACTION_MEDIA_BUTTON);
+            i.setPackage(HomeOverlays.SPOTIFY);
+            i.putExtra(Intent.EXTRA_KEY_EVENT, new KeyEvent(act, code));
+            a.sendBroadcast(i);
+        }
+    }
+
     @Override
     public void onActiveSessionsChanged(List<MediaController> list) {
         MediaController best = null;
         if (list != null) {
-            for (MediaController m : list) if (BT_PKG.equals(m.getPackageName())) best = m;
+            if (prefer != null) for (MediaController m : list) if (prefer.equals(m.getPackageName())) best = m;
+            if (best == null) for (MediaController m : list) if (BT_PKG.equals(m.getPackageName())) best = m;
             if (best == null) for (MediaController m : list) {
                 PlaybackState s = m.getPlaybackState();
                 if (s != null && s.getState() == PlaybackState.STATE_PLAYING) best = m;

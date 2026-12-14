@@ -607,7 +607,7 @@ final class UfukHome extends View {
     private void pickSource(boolean radio) {
         if (a.prefs != null) a.prefs.edit().putString("np_src", radio ? "radio" : "music").apply();
         if (radio) {
-            if (a.music != null && a.music.uPlaying()) a.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PAUSE);
+            if (a.music != null && a.music.uPlaying()) musicKey(android.view.KeyEvent.KEYCODE_MEDIA_PAUSE);
             try {
                 org.json.JSONArray arr = new org.json.JSONArray(a.getSharedPreferences("rx_radio",
                         android.content.Context.MODE_PRIVATE).getString("favs", "[]"));
@@ -623,9 +623,35 @@ final class UfukHome extends View {
             }
         } else {
             if (RadioService.playing || RadioService.loading) RadioService.stop(a);
-            a.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PLAY);
+            if (a.music != null && spotifyInstalled()) {
+                // ünitedeki Spotify (indirilen müzik): ekranı açmadan arka planda çalar
+                a.music.prefer(HomeOverlays.SPOTIFY);
+                a.music.spotifyKey(android.view.KeyEvent.KEYCODE_MEDIA_PLAY);
+            } else {
+                a.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PLAY);
+            }
         }
         invalidate();
+    }
+
+    private Boolean spotifyInst;
+
+    private boolean spotifyInstalled() {
+        if (spotifyInst == null) {
+            try {
+                a.getPackageManager().getPackageInfo(HomeOverlays.SPOTIFY, 0);
+                spotifyInst = true;
+            } catch (Throwable t) {
+                spotifyInst = false;
+            }
+        }
+        return spotifyInst;
+    }
+
+    /** Müzik tuşları: Spotify seçiliyse ona, değilse Bluetooth/etkin oynatıcıya. */
+    private void musicKey(int code) {
+        if (a.music != null && a.music.prefersSpotify()) a.music.spotifyKey(code);
+        else a.mediaKey(code);
     }
 
     /** Kaynak düğmesi: küçük simge + yazı; seçili olan dolu. */
@@ -1234,15 +1260,15 @@ final class UfukHome extends View {
                 break;
             case H_PLAY:
                 if (radioActive()) RadioService.toggle(a);
-                else a.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+                else musicKey(android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
                 break;
             case H_PREV:
                 if (radioActive()) radioStep(-1);
-                else a.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS);
+                else musicKey(android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS);
                 break;
             case H_NEXT:
                 if (radioActive()) radioStep(1);
-                else a.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_NEXT);
+                else musicKey(android.view.KeyEvent.KEYCODE_MEDIA_NEXT);
                 break;
             case H_MODE:
                 Ufuk.cycleMode(getContext());
