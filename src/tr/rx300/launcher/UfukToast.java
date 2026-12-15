@@ -57,7 +57,7 @@ final class UfukToast {
         }
         if (a instanceof MainActivity) {
             UfukHome h = ((MainActivity) a).ufukHome;
-            if (h != null && h.isShown() && UfukWindow.top() == a) {
+            if (h != null && h.isShown() && h.onHomePage() && UfukWindow.top() == a) {
                 h.note(Lang.t("BİLGİ", "INFO"), text.toString(), ms);
                 return;
             }

@@ -185,6 +185,14 @@ final class SendToCar {
         }
     }
 
+    /** Yolcu modu açık mı; 8 saati geçtiyse kendiliğinden kapanır (açık unutulup yabancılara açık kalmasın). */
+    private static boolean passengerActive(SharedPreferences sp) {
+        if (!sp.getBoolean("tg_passenger", false)) return false;
+        if (System.currentTimeMillis() <= sp.getLong("tg_passenger_until", 0L)) return true;
+        sp.edit().putBoolean("tg_passenger", false).apply();
+        return false;
+    }
+
     private void handleTelegramMessage(String token, SharedPreferences sp, JSONObject msg) {
         JSONObject chat = msg.optJSONObject("chat");
         if (chat == null) return;
@@ -192,7 +200,7 @@ final class SendToCar {
         if (chatId == 0L) return;
 
         long allowedChat = sp.getLong("tg_chat_id", 0L);
-        boolean passengerMode = sp.getBoolean("tg_passenger", false);
+        boolean passengerMode = passengerActive(sp);
         boolean isOwner = false;
         if (allowedChat == 0L) {
             sp.edit().putLong("tg_chat_id", chatId).apply();
@@ -232,11 +240,17 @@ final class SendToCar {
             }
             boolean on = lower.contains("ac") || lower.contains("aç") || lower.contains("on") || lower.equals("/yolcu");
             if (lower.contains("kapat") || lower.contains("off")) on = false;
-            sp.edit().putBoolean("tg_passenger", on).apply();
-            replyTelegram(token, chatId, on ? "Yolcu modu AÇIK: araçtaki yolcular da komut gönderebilir." : "Yolcu modu KAPALI: sadece size kilitli.");
+            sp.edit().putBoolean("tg_passenger", on)
+                    .putLong("tg_passenger_until", on ? System.currentTimeMillis() + 8 * 3600_000L : 0L).apply();
+            replyTelegram(token, chatId, on ? "Yolcu modu AÇIK (8 saat): araçtaki yolcular da komut gönderebilir. Aracın konumunu yalnız siz görebilirsiniz."
+                    : "Yolcu modu KAPALI: sadece size kilitli.");
             return;
         }
         if ("/nerede".equals(lower)) {
+            if (!isOwner) {             // canlı konum yalnız araç sahibine (bot adı herkese açık)
+                replyTelegram(token, chatId, "Aracın konumunu yalnız araç sahibi görebilir.");
+                return;
+            }
             android.location.Location cur = Drive.get(a).loc;
             if (cur == null) {
                 replyTelegram(token, chatId, "GPS konumu henüz alınmadı.");
@@ -346,7 +360,7 @@ final class SendToCar {
         if (!RadioService.curName.isEmpty() && RadioService.playing) {
             sb.append("• Radyo: ").append(RadioService.curName).append("\n");
         }
-        sb.append("• Yolcu Modu: ").append(sp.getBoolean("tg_passenger", false) ? "Açık" : "Kapalı");
+        sb.append("• Yolcu Modu: ").append(passengerActive(sp) ? "Açık" : "Kapalı");
         return sb.toString().trim();
     }
 
@@ -360,7 +374,7 @@ final class SendToCar {
         if (chatId == 0L) return;
 
         long allowedChat = sp.getLong("tg_chat_id", 0L);
-        boolean passengerMode = sp.getBoolean("tg_passenger", false);
+        boolean passengerMode = passengerActive(sp);
         if (allowedChat != 0L && allowedChat != chatId && !passengerMode) {
             answerCallback(token, cbId, "Yolcu modu kapalı");
             return;

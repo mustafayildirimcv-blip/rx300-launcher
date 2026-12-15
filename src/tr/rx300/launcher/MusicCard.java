@@ -157,6 +157,9 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         if (ctl != null) ctl.unregisterCallback(cb);
     }
 
+    /** Kart ekrana bağlı olmasa da (Ufuk modunda çizilmiyor) gecikmeli işler çalışsın diye View.postDelayed değil. */
+    private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
+
     /** Sürücünün seçtiği müzik uygulaması (ör. Spotify); null: Bluetooth öncelikli. */
     private String prefer;
 
@@ -193,7 +196,7 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         // Spotify kapalıysa (son uygulamalardan kaydırıldıysa) yayın onu her zaman uyandırmıyor:
         // 3 sn içinde çalmaya başlamadıysa Spotify'ı bir an açıp çal komutu verilir, sonra ana ekrana dönülür.
         if (code == KeyEvent.KEYCODE_MEDIA_PLAY || code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
-            postDelayed(new Runnable() {
+            MAIN.postDelayed(new Runnable() {
                 @Override
                 public void run() {
                     if (spotifyPlaying()) return;
@@ -207,7 +210,7 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
                         RxLog.w(t);
                         return;
                     }
-                    postDelayed(new Runnable() {
+                    MAIN.postDelayed(new Runnable() {
                         @Override
                         public void run() {
                             if (ctl != null && HomeOverlays.SPOTIFY.equals(ctl.getPackageName())) ctl.getTransportControls().play();

@@ -47,6 +47,11 @@ final class UfukHome extends View {
     private final Date now = new Date();
 
     static final int PAGE_HOME = 0, PAGE_MENU = 1, PAGE_PALETTE = 2;
+
+    /** Ufuk şeridi (note) yalnız ana sayfada çizilir; menü/palet açıkken bildirim başka yolla gösterilmeli. */
+    boolean onHomePage() {
+        return page == PAGE_HOME;
+    }
     private int page = PAGE_HOME;
 
     // dokunma bölgeleri (tasarım biriminde)

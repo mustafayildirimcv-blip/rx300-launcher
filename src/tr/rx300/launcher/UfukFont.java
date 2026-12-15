@@ -34,9 +34,9 @@ final class UfukFont {
                         .setFontVariationSettings("'wght' " + wght + ", 'opsz' " + opsz)
                         .build();
             } catch (Throwable e) {
-                failed = true;
                 RxLog.w(e);
             }
+            if (t == null) failed = true;       // bir kez dene; her karede yeniden denenmesin
         }
         if (t == null) {      // yedek: sistem Roboto
             String fam = wght <= 200 ? "sans-serif-thin" : wght <= 300 ? "sans-serif-light"
