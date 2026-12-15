@@ -16,6 +16,7 @@ final class MapRender {
     /** Renk düzeni: gündüz açık, gece koyu (sistem karanlık modundan bağımsız, güneşe göre). */
     static final class Style {
         int land, urban, green, forest, water, rail, casing, minor, tertiary, secondary, primary, trunk, motorway, text, halo;
+        boolean drawLabels = true;
     }
 
     static final Style DAY = new Style(), NIGHT = new Style();
@@ -184,7 +185,7 @@ final class MapRender {
             }
         }
         // 5) yol adları
-        if (z >= 15) labels(c, s, tiles, sc, ox, oy, z);
+        if (z >= 15 && s.drawLabels) labels(c, s, tiles, sc, ox, oy, z);
         return b;
     }
 

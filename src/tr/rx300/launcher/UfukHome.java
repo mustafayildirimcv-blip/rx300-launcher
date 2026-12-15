@@ -359,8 +359,10 @@ final class UfukHome extends View {
         glowShader.setLocalMatrix(m);
         alertShader = new RadialGradient(w / 2f, hz, w * 0.42f, new int[]{0x99EF4444, 0x00EF4444}, null, Shader.TileMode.CLAMP);
         alertShader.setLocalMatrix(m);
-        int g = pal.dark ? pal.ground : pal.skyBot;
-        fadeShader = new LinearGradient(0, h - 150 * u, 0, h, Ufuk.alpha(g, 0), Ufuk.alpha(g, 0xEB), Shader.TileMode.CLAMP);
+        int g = pal.dark ? 0xFF04070D : pal.skyBot;
+        fadeShader = new LinearGradient(0, h - 180 * u, 0, h,
+                new int[]{Ufuk.alpha(g, 0), Ufuk.alpha(g, 0xCC), Ufuk.alpha(g, 0xFA)},
+                new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP);
     }
 
     private void text(Canvas c, String s, float x, float y, float size, Typeface tf, int col, Paint.Align al) {

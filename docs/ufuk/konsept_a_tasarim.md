@@ -81,8 +81,8 @@ Eğer yerleşim alanlarının (`s.urban`) ötesinde gerçek bina siluetleri iste
 ## 5. Uygulama Sırası & Doğrulama Kontrol Listesi
 Diğer model veya geliştirici şu sırayla ilerlemelidir:
 
-1. [ ] **Adım 1 (`Ufuk.java`):** `mapStyle(Pal)` gece/gündüz alan renkleri ve yol kontrast hiyerarşisini güncelle.
-2. [ ] **Adım 2 (`UfukHome.java`):** `fadeShader` alt sis geçişini 3 duraklı ve `175 * u` yap.
-3. [ ] **Adım 3 (`MapView.java`):** `ufukOverlay` içinde 3D metalik ok + far huzmesi + rota içi yön okları + dönüş halkasını ekle (shader'ları field olarak önbellekle).
-4. [ ] **Adım 4 (`MapRender.java` + `MapView.java`):** Perspektif modunda karo içi yamuk yazıları kapatıp ekranda dik & halo'lu sokak etiketlerini çiz.
+1. [x] **Adım 1 (`Ufuk.java`):** `mapStyle(Pal)` gece/gündüz alan renkleri ve yol kontrast hiyerarşisini güncelle.
+2. [x] **Adım 2 (`UfukHome.java`):** `fadeShader` alt sis geçişini 3 duraklı ve `180 * u` yap.
+3. [x] **Adım 3 (`MapView.java`):** `ufukOverlay` içinde 3D metalik ok + taban halkası + dönüş kavşağı işaretçisi (turn beacon) ekle.
+4. [x] **Adım 4 (`MapRender.java` + `MapView.java`):** Perspektif modunda karo içi yamuk yazıları kapatıp ekranda dik & kapsüllü yaklaşan cadde etiketini çiz.
 5. [ ] **Doğrulama:** `AllTests` çalıştır (`0 hata`), `Demo` moduyla (`docs/ufuk/`) hem gece hem gündüz ekran görüntüsü alıp kontrol et, ünitede (`10.23.240.74:5555`) FPS ve okunabilirliği doğrula.
