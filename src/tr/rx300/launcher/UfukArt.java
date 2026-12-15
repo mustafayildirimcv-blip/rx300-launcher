@@ -18,8 +18,9 @@ final class UfukArt {
     final Typeface light = Typeface.create("sans-serif-light", Typeface.NORMAL);
     final Typeface reg = Typeface.create("sans-serif", Typeface.NORMAL);
     final Typeface med = Typeface.create("sans-serif-medium", Typeface.NORMAL);
-    private Shader sky, glow;
+    private Shader sky, glow, fade;
     private int key;
+    private float fadeH;
     Ufuk.Pal pal;
 
     /** Palet ve gölgelendiricileri hazırlar; glowCol 0 ise paletin vurgusu. */
@@ -36,11 +37,27 @@ final class UfukArt {
         android.graphics.Matrix m = new android.graphics.Matrix();
         m.setScale(1f, 0.12f, w / 2f, hz);
         glow.setLocalMatrix(m);
+        fade = null;
     }
 
-    /** Zemin rengi (ufkun altı). */
+    /** Zemin rengi (ufkun altı — Konsept A derin obsidyen / gündüz zemin). */
     int ground() {
-        return pal.dark ? pal.ground : pal.skyBot;
+        return pal.dark ? 0xFF04070D : pal.skyBot;
+    }
+
+    /** Alt kenar sis geçişi (izgara/şerit çizgilerini alttaki kontrollerden pürüzsüzce ayırır). */
+    void bottomFade(Canvas c, int w, int h, float height) {
+        if (fade == null || Math.abs(height - fadeH) > 1f) {
+            fadeH = height;
+            int g = ground();
+            fade = new LinearGradient(0, h - height, 0, h,
+                    new int[]{Ufuk.alpha(g, 0), Ufuk.alpha(g, 0xC8), Ufuk.alpha(g, 0xF8)},
+                    new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP);
+        }
+        p.setStyle(Paint.Style.FILL);
+        p.setShader(fade);
+        c.drawRect(0, h - height, w, h, p);
+        p.setShader(null);
     }
 
     void sky(Canvas c, int w, int h, float hz) {

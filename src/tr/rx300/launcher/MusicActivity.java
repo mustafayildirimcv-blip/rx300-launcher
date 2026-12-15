@@ -80,6 +80,7 @@ public class MusicActivity extends Activity {
         Ufuk.Pal pl = ua.pal;
         ua.sky(c, w, h, hz);
         ua.grid(c, w, h, hz, pl.acc);
+        ua.bottomFade(c, w, h, 150 * u);
         c.save();
         c.translate(gx, gy);
         hz = 380 * u;                    // bundan sonrası tasarım koordinatında (kaydırılmış tuval)
@@ -132,13 +133,13 @@ public class MusicActivity extends Activity {
         float cy = 560 * u;
         int col = pl.txt;
         boolean pd = art.down == MusicArt.B_PLAY;
-        ua.stroke(pl.acc, 1.5f * u);
-        c.drawCircle(640 * u, cy, 44 * u, p);
-        if (pd) {
-            p.setStyle(android.graphics.Paint.Style.FILL);
-            p.setColor(Ufuk.alpha(pl.acc, 0x30));
-            c.drawCircle(640 * u, cy, 44 * u, p);
-        }
+        p.setStyle(android.graphics.Paint.Style.FILL);
+        p.setColor(pd ? Ufuk.alpha(pl.acc, 0x38) : (pl.dark ? 0xCC0B121E : 0xDDFFFFFF));
+        c.drawCircle(640 * u, cy, 46 * u, p);
+        ua.stroke(Ufuk.alpha(pl.acc, 0x38), 10 * u);
+        c.drawCircle(640 * u, cy, 46 * u, p);
+        ua.stroke(pl.acc, 2f * u);
+        c.drawCircle(640 * u, cy, 46 * u, p);
         p.setStyle(android.graphics.Paint.Style.FILL);
         p.setColor(col);
         if (playing) {
@@ -154,7 +155,13 @@ public class MusicActivity extends Activity {
         }
         for (int sd = -1; sd <= 1; sd += 2) {
             float x = 640 * u + sd * 200 * u;
-            ua.stroke(art.down == (sd < 0 ? MusicArt.B_PREV : MusicArt.B_NEXT) ? pl.acc : col, 1.6f * u);
+            boolean dwn = art.down == (sd < 0 ? MusicArt.B_PREV : MusicArt.B_NEXT);
+            p.setStyle(android.graphics.Paint.Style.FILL);
+            p.setColor(dwn ? Ufuk.alpha(pl.acc, 0x30) : (pl.dark ? 0x990B121E : 0xBBFFFFFF));
+            c.drawCircle(x, cy, 34 * u, p);
+            ua.stroke(Ufuk.alpha(dwn ? pl.acc : pl.line, 0xBB), 1.4f * u);
+            c.drawCircle(x, cy, 34 * u, p);
+            ua.stroke(dwn ? pl.acc : col, 1.6f * u);
             for (int j = 0; j < 2; j++) {
                 float o = sd * (j * 16 - 8) * u;
                 tri.rewind();

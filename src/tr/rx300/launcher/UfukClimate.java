@@ -352,13 +352,11 @@ final class UfukClimate extends View {
             float ux = left ? x + 24 + i * 64 : x - 24 - (1 - i) * 64;   // sağda da [aşağı][yukarı]
             float cy = 312;
             int id = left ? (up ? B_LUP : B_LDN) : (up ? B_RUP : B_RDN);
-            stroke(col, 1.2f);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(down == id ? Ufuk.alpha(col, 0x38) : (pal.dark ? 0xBB0B121E : 0xCCFFFFFF));
             c.drawCircle(ux, cy, 24, p);
-            if (down == id) {
-                p.setStyle(Paint.Style.FILL);
-                p.setColor(Ufuk.alpha(col, 0x30));
-                c.drawCircle(ux, cy, 24, p);
-            }
+            stroke(Ufuk.alpha(col, down == id ? 0xFF : 0xB8), 1.5f);
+            c.drawCircle(ux, cy, 24, p);
             stroke(col, 2);
             path.rewind();
             if (up) {
@@ -389,22 +387,33 @@ final class UfukClimate extends View {
 
     private void option(Canvas c, String s, float x, float y, boolean sel, boolean left, int id) {
         Typeface tf = sel ? med : light;
-        int col = down == id ? pal.acc : (sel ? pal.txt : pal.dim);
-        text(c, s, x, y, 22, tf, col, left ? Paint.Align.LEFT : Paint.Align.RIGHT);
         p.setTypeface(tf);
         p.setTextSize(22);
         float w = p.measureText(s);
-        if (sel) {
-            p.setColor(pal.acc);
-            if (left) c.drawRect(x, y + 9, x + w, y + 11, p);
-            else c.drawRect(x - w, y + 9, x, y + 11, p);
+        float pillW = Math.max(w + 34, 150);
+        float pl = left ? x - 16 : x - pillW + 16;
+        if (sel || down == id) {
+            r.set(pl, y - 28, pl + pillW, y + 14);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(down == id ? Ufuk.alpha(pal.acc, 0x30) : (pal.dark ? 0xCC0B121E : 0xDDFFFFFF));
+            c.drawRoundRect(r, 12, 12, p);
+            stroke(Ufuk.alpha(pal.acc, sel ? 0xCC : 0x70), 1.3f);
+            c.drawRoundRect(r, 12, 12, p);
         }
-        if (left) hit(id, x - 12, y - 30, x + Math.max(w, 160) + 12, y + 16);
-        else hit(id, x - Math.max(w, 160) - 12, y - 30, x + 12, y + 16);
+        int col = down == id ? pal.acc : (sel ? pal.txt : pal.dim);
+        text(c, s, x, y, 22, tf, col, left ? Paint.Align.LEFT : Paint.Align.RIGHT);
+        if (left) hit(id, pl, y - 30, pl + pillW, y + 16);
+        else hit(id, pl, y - 30, pl + pillW, y + 16);
     }
 
     private void drawBottom(Canvas c) {
-        text(c, "KAPAT", 60, 690, 22, med, Ufuk.RED, Paint.Align.LEFT);
+        r.set(44, 658, 178, 704);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(down == B_POWER ? 0x44DC2626 : (pal.dark ? 0x30DC2626 : 0x1ADC2626));
+        c.drawRoundRect(r, 14, 14, p);
+        stroke(Ufuk.alpha(Ufuk.RED, 0xBB), 1.3f);
+        c.drawRoundRect(r, 14, 14, p);
+        text(c, "KAPAT", 111, 689, 20, med, Ufuk.RED, Paint.Align.CENTER);
         hit(B_POWER, 40, 650, 190, 712);
         int fan = st != null ? Math.max(0, Math.min(Climate.FAN_MAX, st.fan)) : 0;
         for (int i = 0; i < Climate.FAN_MAX; i++) {
