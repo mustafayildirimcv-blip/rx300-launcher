@@ -52,6 +52,63 @@ final class Demo {
      * dönüşlerden önce yavaşlar; zaman 3× hızlı. Harita yakınlaşma/uzaklaşma ve rota görsellerini izlemek için.
      * adb: --ez demo true --ez demo_drive true --es demo_from "…" --es demo_to "…"
      */
+    /**
+     * Gösterge sayfası tanıtımı: sayfa açılır, hız 90 → 130'lara çıkar, 80'lere frenle düşer, tekrar eder (~70 sn).
+     * Fren lambaları, hız göstergesi ve sınır tabelası izlenir. adb: --ez demo true --ez demo_gauge true
+     */
+    static void startGauge(final MainActivity a) {
+        if (running) return;
+        running = true;
+        final Demo d = new Demo(a);
+        d.runGauge();
+    }
+
+    // hız profili: {hedef km/h, süre sn}; ivme ~6 km/h/s, fren ~9 km/h/s
+    private static final double[][] GAUGE = {{92, 6}, {134, 9}, {131, 5}, {84, 7}, {86, 5}, {128, 9}, {136, 5}, {82, 7},
+            {90, 5}, {130, 8}, {80, 7}, {0, 0}};
+    private int gStep;
+    private double gLat = 48.2600, gLon = 11.6060;     // A9, Eching yönü (kuzeye)
+
+    private void runGauge() {
+        Lang.en = false;
+        kmh = 88;
+        gStep = 0;
+        at(0.3, new Runnable() {
+            public void run() {
+                open(SpeedActivity.class);
+                h.post(gauge);
+            }
+        });
+    }
+
+    private long gStepAt;
+    private final Runnable gauge = new Runnable() {
+        @Override
+        public void run() {
+            if (!running) return;
+            long now = SystemClock.uptimeMillis();
+            if (gStepAt == 0) gStepAt = now;
+            double[] st = GAUGE[gStep];
+            if (st[1] <= 0) {                       // bitti
+                running = false;
+                home();
+                return;
+            }
+            if (now - gStepAt > st[1] * 1000) {
+                gStep++;
+                gStepAt = now;
+            }
+            double target = GAUGE[gStep][0];
+            if (target <= 0) target = kmh;
+            double dt = 0.25;
+            kmh = kmh < target ? Math.min(target, kmh + 6 * dt) : Math.max(target, kmh - 9 * dt);
+            kmh += Math.sin(now / 900.0) * 0.15;     // gerçek hız gibi hafif dalgalanma
+            gLat += kmh / 3.6 * dt / 111320.0;       // kuzeye ilerle
+            loc(gLat, gLon, kmh, 2);
+            h.postDelayed(this, 250);
+        }
+    };
+
     static void start(final MainActivity a, final String from, final String to, final boolean driveOnly) {
         if (running) return;
         running = true;

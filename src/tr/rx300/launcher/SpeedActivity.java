@@ -117,6 +117,12 @@ public class SpeedActivity extends Activity implements Drive.Listener {
         private final Typeface med = UfukFont.med();
 
         float shown = 0, target = 0;
+        private float lastTarget, decel;
+        private long lastT, brakeUntil;
+
+        boolean braking() {
+            return android.os.SystemClock.uptimeMillis() < brakeUntil;
+        }
         boolean hasFix;
         int limit = -1;
         boolean est, cond;
@@ -179,7 +185,7 @@ public class SpeedActivity extends Activity implements Drive.Listener {
             ua.bottomFade(c, w, h, 165 * u);
             c.save();
             c.translate(gx, gy);
-            drawCar(c, u, pl, diff < -0.6f);
+            drawCar(c, u, pl, braking());
             // yay ve hız (Konsept A çift katmanlı parlayan yay + uç nokta)
             arcR.set(340 * u, 40 * u, 940 * u, 640 * u);
             ua.stroke(Ufuk.alpha(pl.line, 0xCC), 2.5f * u);
@@ -295,6 +301,21 @@ public class SpeedActivity extends Activity implements Drive.Listener {
                 return;
             }
             target = (float) d.kmh;
+            // fren: hızın düşme oranı (km/h/s), yumuşatılmış; > 3,5 km/h/s ise stoplar yanar, 0,7 sn tutulur
+            long now = android.os.SystemClock.uptimeMillis();
+            if (lastT != 0) {
+                float dt = (now - lastT) / 1000f;
+                if (dt > 0.15f) {
+                    float rate = (lastTarget - target) / dt;
+                    decel = decel * 0.4f + rate * 0.6f;
+                    if (decel > 3.5f && target > 3) brakeUntil = now + 700;
+                    lastT = now;
+                    lastTarget = target;
+                }
+            } else {
+                lastT = now;
+                lastTarget = target;
+            }
             RoadIndex.Result r = d.road;
             limit = r == null ? -1 : r.limit;
             est = r != null && r.estimated;
