@@ -85,4 +85,12 @@ Diğer model veya geliştirici şu sırayla ilerlemelidir:
 2. [x] **Adım 2 (`UfukHome.java`):** `fadeShader` alt sis geçişini 3 duraklı ve `180 * u` yap.
 3. [x] **Adım 3 (`MapView.java`):** `ufukOverlay` içinde 3D metalik ok + taban halkası + dönüş kavşağı işaretçisi (turn beacon) ekle.
 4. [x] **Adım 4 (`MapRender.java` + `MapView.java`):** Perspektif modunda karo içi yamuk yazıları kapatıp ekranda dik & kapsüllü yaklaşan cadde etiketini çiz.
-5. [ ] **Doğrulama:** `AllTests` çalıştır (`0 hata`), `Demo` moduyla (`docs/ufuk/`) hem gece hem gündüz ekran görüntüsü alıp kontrol et, ünitede (`10.23.240.74:5555`) FPS ve okunabilirliği doğrula.
+5. [x] **Adım 5 (v213, `MapView.java` + `UfukLabels.java`):** eksik kalanlar tamamlandı:
+   - Dik cadde etiketleri: yakın plandaki en fazla 4 ana cadde (sınıf 10–14) arka planda seçilir (`UfukLabels`, en fazla 3×3 veri karosu), çizimde yalnız izdüşüm + çakışma kontrolü; imleç, alttaki sokak adı ve dönüş etiketiyle çakışmaz, ufka doğru solar. Mevcut sokak ve sıradaki dönüş caddesi tekrar yazılmaz.
+   - Rota: 24/10/4 dp üç katman + rota boyunca her ~55 dp ince yön okları (ufka doğru küçülür).
+   - Far huzmesi: ileri ~110 dp, ±26°, belgedeki sıcak→soğuk degrade (yalnız gece).
+   - İmleç: yumuşak taban gölgesi, nefes alan konum halkası (ek kare çizdirmez), sırt çizgisinde üst kenar parlaması.
+   - Dönüş işaretçisi 600 m'de başlar.
+   - `UfukArt.bottomFade` gece/gündüz değişince yenilenir.
+6. [ ] **Faz 3 (opsiyonel, yapılmadı):** bina blokları `harita.bin`'in OSM `building=*` ile yeniden üretilmesini gerektirir (Oberbayern çıkarımı, dosya büyür). Ayrı karar.
+7. [ ] **Doğrulama:** `AllTests` çalıştır (`0 hata`), `Demo` moduyla (`docs/ufuk/`) hem gece hem gündüz ekran görüntüsü alıp kontrol et, ünitede FPS ve okunabilirliği doğrula.

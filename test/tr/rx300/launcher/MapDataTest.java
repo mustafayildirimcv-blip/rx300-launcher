@@ -29,6 +29,28 @@ final class MapDataTest {
             return;
         }
         Check.ok("harita: karo dizini (" + md.tileCount() + ")", md.tileCount() > 2000);
+
+        // Konsept A Faz 2: dik cadde etiketi adayları (Marienplatz çevresi ~1,5 km, kuzeye bakarken)
+        double rw = 1500 / (40075016.686 * Math.cos(Math.toRadians(48.137)));
+        long tl0 = System.nanoTime();
+        UfukLabels.Set ls = UfukLabels.build(md, x, y, rw, x, y - rw * 0.45);
+        long lms = (System.nanoTime() - tl0) / 1000000;
+        Check.ok("etiket: Marienplatz çevresinde aday var (" + ls.n + ", " + lms + " ms)", ls.n >= 4);
+        boolean okCls = true, okPos = true;
+        java.util.HashMap<String, Integer> per = new java.util.HashMap<>();
+        for (int i = 0; i < ls.n; i++) {
+            int c = ls.cls[i] & 0xFF;
+            if (c < 10 || c > 14 || ls.name[i] == null || ls.name[i].isEmpty()) okCls = false;
+            if (Math.abs(ls.wx[i] - x) > rw || Math.abs(ls.wy[i] - y) > rw) okPos = false;
+            per.merge(ls.name[i], 1, Integer::sum);
+        }
+        Check.ok("etiket: yalnız adlı ana yollar (sınıf 10–14)", okCls);
+        Check.ok("etiket: adaylar arama alanının içinde", okPos);
+        int maxPer = 0;
+        for (int v : per.values()) maxPer = Math.max(maxPer, v);
+        Check.ok("etiket: ad başına en fazla 3 nokta (" + maxPer + ")", maxPer <= 3);
+        Check.ok("etiket: hızlı (" + lms + " ms < 300)", lms < 300);
+        System.out.println("   ilk adaylar: " + (ls.n > 0 ? ls.name[0] : "-") + ", " + (ls.n > 1 ? ls.name[1] : "-") + ", " + (ls.n > 2 ? ls.name[2] : "-"));
         int tx = (int) (x * (1 << 14)), ty = (int) (y * (1 << 14));
         long t0 = System.nanoTime();
         MapData.Tile t = md.get(14, tx, ty);

@@ -24,6 +24,7 @@ final class UfukArt {
     private Shader sky, glow, fade;
     private int key;
     private float fadeH;
+    private int fadeG, fadeHt;
     Ufuk.Pal pal;
 
     /** Palet ve gölgelendiricileri hazırlar; glowCol 0 ise paletin vurgusu. */
@@ -50,9 +51,11 @@ final class UfukArt {
 
     /** Alt kenar sis geçişi (izgara/şerit çizgilerini alttaki kontrollerden pürüzsüzce ayırır). */
     void bottomFade(Canvas c, int w, int h, float height) {
-        if (fade == null || Math.abs(height - fadeH) > 1f) {
+        int g = ground();
+        if (fade == null || Math.abs(height - fadeH) > 1f || g != fadeG || h != fadeHt) {   // gece/gündüz değişince de yenile
             fadeH = height;
-            int g = ground();
+            fadeG = g;
+            fadeHt = h;
             fade = new LinearGradient(0, h - height, 0, h,
                     new int[]{Ufuk.alpha(g, 0), Ufuk.alpha(g, 0xC8), Ufuk.alpha(g, 0xF8)},
                     new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP);
