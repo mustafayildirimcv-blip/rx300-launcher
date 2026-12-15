@@ -468,6 +468,7 @@ final class MapView extends View {
             ufukVer = Ufuk.version;
             if (changed || style == MapRender.DAY || style == MapRender.NIGHT) {
                 style = Ufuk.mapStyle(pl);
+                if (ufuk) style.drawLabels = false;
                 tiles.evictAll();
             }
         }
@@ -678,8 +679,14 @@ final class MapView extends View {
             streetLabel(c, ufukPt[0], ufukPt[1] + 40 * d);
             c.save();
             c.translate(ufukPt[0], ufukPt[1]);
+            // Konum taban halkasi (Konsept A 3D puck)
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1.5f * d);
+            p.setColor(Ufuk.alpha(upal.acc, upal.dark ? 0x66 : 0x55));
+            c.drawOval(-24 * d, -10 * d, 24 * d, 14 * d, p);
             c.rotate(heading - rot);
-            c.scale(1.7f * d, 1.7f * d);
+            c.scale(1.85f * d, 1.85f * d);
+            // Zemin golgesi
             arrow.rewind();
             arrow.moveTo(0, -17);
             arrow.lineTo(12, 13);
@@ -687,16 +694,37 @@ final class MapView extends View {
             arrow.lineTo(-12, 13);
             arrow.close();
             p.setStyle(Paint.Style.FILL);
-            p.setColor(0x33000000);
-            c.translate(0, 2);
+            p.setColor(0x55000000);
+            c.translate(0, 3);
             c.drawPath(arrow, p);
-            c.translate(0, -2);
-            p.setColor(upal.txt);
+            c.translate(0, -3);
+            // Sol kanat (parlak metalik gumus)
+            arrow.rewind();
+            arrow.moveTo(0, -17);
+            arrow.lineTo(0, 6);
+            arrow.lineTo(-12, 13);
+            arrow.close();
+            p.setColor(upal.dark ? 0xFFF8FAFC : 0xFF1E293B);
             c.drawPath(arrow, p);
+            // Sag kanat (hafif golgeli 3D derinlik)
+            arrow.rewind();
+            arrow.moveTo(0, -17);
+            arrow.lineTo(12, 13);
+            arrow.lineTo(0, 6);
+            arrow.close();
+            p.setColor(upal.dark ? 0xFFC2D0E0 : 0xFF475569);
+            c.drawPath(arrow, p);
+            // Ince dis kenar
+            arrow.rewind();
+            arrow.moveTo(0, -17);
+            arrow.lineTo(12, 13);
+            arrow.lineTo(0, 6);
+            arrow.lineTo(-12, 13);
+            arrow.close();
             p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(2f);
+            p.setStrokeWidth(1.4f);
             p.setStrokeJoin(Paint.Join.ROUND);
-            p.setColor(upal.dark ? 0xFF000000 : 0xFFFFFFFF);
+            p.setColor(upal.dark ? 0xCC020408 : 0xE6FFFFFF);
             c.drawPath(arrow, p);
             p.setStyle(Paint.Style.FILL);
             c.restore();
@@ -709,7 +737,44 @@ final class MapView extends View {
         if (ns == null || ns.arrived || route == null || route.lat == null || route.cum == null) return;
         RoutePlan.Man m = ns.nextMan();
         double dist = ns.distToNext();
-        if (m == null || dist > 250 || dist < 0) return;
+        if (m == null || dist > 500 || dist < 0) return;
+        // Yaklasan donus kavsaginda parlayan donus halkasi (turn beacon) + dik cadde etiketi
+        double[] tp = HorizonBend.at(route.lat, route.lon, route.cum, m.at);
+        pinPt[0] = sx(MapData.mx(tp[1]));
+        pinPt[1] = sy(MapData.my(tp[0]));
+        ufukM.mapPoints(pinPt);
+        if (pinPt[1] > ufukHz + 10 && pinPt[1] < getHeight() - 20 && pinPt[0] > 20 && pinPt[0] < getWidth() - 20) {
+            float bx = pinPt[0], by = pinPt[1];
+            float pulse = 0.85f + 0.15f * (float) Math.sin(System.currentTimeMillis() / 240.0);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(Ufuk.alpha(upal.route, 0x38));
+            c.drawOval(bx - 26 * d * pulse, by - 11 * d * pulse, bx + 26 * d * pulse, by + 11 * d * pulse, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(2.2f * d);
+            p.setColor(Ufuk.alpha(upal.routeHi, 0xE0));
+            c.drawOval(bx - 16 * d * pulse, by - 6.5f * d * pulse, bx + 16 * d * pulse, by + 6.5f * d * pulse, p);
+            p.setStyle(Paint.Style.FILL);
+            if (m.road != null && !m.road.isEmpty()) {
+                String rn = m.road.length() > 24 ? m.road.substring(0, 23) + "…" : m.road;
+                p.setTypeface(lblTf);
+                p.setTextSize(13 * d);
+                p.setTextAlign(Paint.Align.CENTER);
+                float tw = p.measureText(rn);
+                float padX = 10 * d, padY = 5 * d;
+                lblR.set(bx - tw / 2f - padX, by - 36 * d - padY, bx + tw / 2f + padX, by - 18 * d + padY);
+                p.setColor(Ufuk.alpha(upal.dark ? 0xFF060A12 : 0xFFFFFFFF, 0xD8));
+                c.drawRoundRect(lblR, 8 * d, 8 * d, p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(1 * d);
+                p.setColor(Ufuk.alpha(upal.route, 0x88));
+                c.drawRoundRect(lblR, 8 * d, 8 * d, p);
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(upal.txt);
+                c.drawText(rn, bx, by - 22 * d, p);
+            }
+            postInvalidateDelayed(40);
+        }
+        if (dist > 250) return;
         double lat0 = meLat();
         float ppm = (float) (worldPx() / (40075016.686 * Math.cos(Math.toRadians(lat0))));   // metre başına piksel
         float L = 5 * ppm, W = 6.5f * ppm;

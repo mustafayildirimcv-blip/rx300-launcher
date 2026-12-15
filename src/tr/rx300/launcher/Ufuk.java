@@ -146,22 +146,22 @@ final class Ufuk {
         return 0xFF000000 | ((int) (ar + (br - ar) * t) << 16) | ((int) (ag + (bg - ag) * t) << 8) | (int) (ab + (bb - ab) * t);
     }
 
-    /** Haritanın bu palete göre çizim renkleri: zemin rengi, yollar ince çizgi, alanlar zemine çok yakın. */
+    /** Haritanın bu palete göre çizim renkleri: Konsept A (Architectural Night 2.5D) derinliği ve kontrast hiyerarşisi. */
     static MapRender.Style mapStyle(Pal p) {
         MapRender.Style s = new MapRender.Style();
-        int g = p.ground, r = p.road;
+        int g = p.dark ? 0xFF04070D : p.ground, r = p.road;
         s.land = g;
-        s.urban = mix(g, r, p.dark ? 0.04f : 0.05f);
-        s.green = mix(g, p.dark ? 0xFF0E2A1E : 0xFFB8D8C0, p.dark ? 0.5f : 0.35f);
-        s.forest = s.green;
-        s.water = mix(g, p.dark ? 0xFF0E3050 : 0xFFA8CCE8, p.dark ? 0.6f : 0.45f);
-        s.rail = mix(g, r, 0.25f);
-        s.casing = g;
-        s.minor = mix(g, r, p.dark ? 0.35f : 0.30f);
-        s.tertiary = mix(g, r, p.dark ? 0.50f : 0.45f);
-        s.secondary = mix(g, r, p.dark ? 0.65f : 0.60f);
-        s.primary = mix(g, r, p.dark ? 0.80f : 0.75f);
-        s.trunk = mix(g, r, 0.9f);
+        s.urban = p.dark ? 0xFF0B121E : mix(g, r, 0.08f);
+        s.green = p.dark ? 0xFF0A241B : mix(g, 0xFFB4D6BC, 0.45f);
+        s.forest = p.dark ? 0xFF071C15 : mix(g, 0xFFA2C9AC, 0.50f);
+        s.water = p.dark ? 0xFF0E3254 : mix(g, 0xFF9AC4E6, 0.55f);
+        s.rail = mix(g, r, p.dark ? 0.22f : 0.25f);
+        s.casing = p.dark ? 0xFF020408 : g;
+        s.minor = mix(g, r, p.dark ? 0.24f : 0.28f);
+        s.tertiary = mix(g, r, p.dark ? 0.44f : 0.45f);
+        s.secondary = mix(g, r, p.dark ? 0.62f : 0.60f);
+        s.primary = mix(g, r, p.dark ? 0.78f : 0.75f);
+        s.trunk = mix(g, r, 0.90f);
         s.motorway = r;
         s.text = p.dim;
         s.halo = g;
