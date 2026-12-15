@@ -21,6 +21,7 @@ final class Demo {
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Climate.State cs = new Climate.State();
     private boolean driving;
+    private boolean driveOnly;
     private RoutePlan plan;
     private int idx;
     private double kmh = 0, posM;
@@ -43,11 +44,22 @@ final class Demo {
     }
 
     static void start(final MainActivity a, final String from, final String to) {
+        start(a, from, to, false);
+    }
+
+    /**
+     * driveOnly: yalnız sürüş (radyo/klima/klavye/park adımları yok); hız yolun sınırına göre (otoyolda 120–140),
+     * dönüşlerden önce yavaşlar; zaman 3× hızlı. Harita yakınlaşma/uzaklaşma ve rota görsellerini izlemek için.
+     * adb: --ez demo true --ez demo_drive true --es demo_from "…" --es demo_to "…"
+     */
+    static void start(final MainActivity a, final String from, final String to, final boolean driveOnly) {
         if (running) return;
         running = true;
         final Demo d = new Demo(a);
+        d.driveOnly = driveOnly;
         if (from == null && to == null) {
-            d.run();
+            if (driveOnly) d.runDrive();
+            else d.run();
             return;
         }
         // adresleri arka planda çevrimdışı adres dizininden (yoksa çevrimiçi) bul, sonra başla
@@ -77,7 +89,8 @@ final class Demo {
                         }
                         if ((from != null && hf == null) || (to != null && ht == null))
                             UfukToast.makeText(a, "Tanıtım: adres bulunamadı, varsayılan rota", android.widget.Toast.LENGTH_LONG).show();
-                        d.run();
+                        if (driveOnly) d.runDrive();
+                        else d.run();
                     }
                 });
             }
@@ -138,12 +151,24 @@ final class Demo {
                 posM = s.progress;
             }
             double[] lat = pl.lat, lon = pl.lon, cum = pl.cum;
-            kmh = Math.min(48 + 6 * Math.sin(SystemClock.uptimeMillis() / 4000.0), kmh + 3.5);
-            if (tunnel) kmh = Math.max(kmh, 60);
-            posM += kmh / 3.6 * 0.4 * 4;            // zaman hızlandırılmış (4×)
+            if (driveOnly) {
+                // yolun sınırına göre hız; dönüşten önce yavaşla (yakınlaşma animasyonu görünsün)
+                RoadIndex.Result rd = Drive.get(a).road;
+                int lim = rd != null ? rd.limit : 0;
+                double target = lim >= 5 && lim < 255 ? lim : lim == 255 ? 140 : 50;
+                double dn = s.distToNext();
+                if (dn >= 0 && dn < 220) target = Math.min(target, 30 + dn * 0.2);
+                kmh = kmh < target ? Math.min(target, kmh + 4) : Math.max(target, kmh - 8);
+                posM += kmh / 3.6 * 0.4 * 3;        // zaman hızlandırılmış (3×)
+            } else {
+                kmh = Math.min(48 + 6 * Math.sin(SystemClock.uptimeMillis() / 4000.0), kmh + 3.5);
+                if (tunnel) kmh = Math.max(kmh, 60);
+                posM += kmh / 3.6 * 0.4 * 4;            // zaman hızlandırılmış (4×)
+            }
             while (idx < cum.length - 2 && cum[idx + 1] < posM) idx++;
             if (idx >= cum.length - 2) {
                 driving = false;
+                if (driveOnly) h.postDelayed(endDrive, 6000);
                 return;
             }
             double seg = Math.max(0.1, cum[idx + 1] - cum[idx]), t = Math.max(0, Math.min(1, (posM - cum[idx]) / seg));
@@ -214,6 +239,38 @@ final class Demo {
     }
 
     // ---------------------------------------------------------------- akış
+    /** Yalnız sürüş: başlangıçta dur, rotayı doğrudan başlat, sür; varınca temizle. */
+    private void runDrive() {
+        Lang.en = false;
+        at(0.3, new Runnable() {
+            public void run() {
+                loc(startLa, startLo, 0, -1);
+            }
+        });
+        at(1.5, new Runnable() {
+            public void run() {
+                if (a.navCtl != null && !Double.isNaN(destLa)) a.navCtl.start(destLa, destLo, destName);
+            }
+        });
+        at(3.5, new Runnable() {
+            public void run() {
+                driving = true;
+                h.post(drive);
+            }
+        });
+    }
+
+    private final Runnable endDrive = new Runnable() {
+        @Override
+        public void run() {
+            running = false;
+            driving = false;
+            if (a.navCtl != null) a.navCtl.stop();
+            if (a.ufukHome != null) a.ufukHome.invalidate();
+            if (a.map != null) a.map.invalidate();
+        }
+    };
+
     private void run() {
         // başlangıç: klima kapalı, müzik yok, gündüz
         cs.power = false;
