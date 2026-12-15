@@ -176,23 +176,40 @@ public class SpeedActivity extends Activity implements Drive.Listener {
                 c.drawLine(w / 2f, y0, w / 2f, y1, ua.p);
             }
             if (shown > 1) postInvalidateDelayed(33);
+            ua.bottomFade(c, w, h, 165 * u);
             c.save();
             c.translate(gx, gy);
             drawCar(c, u, pl, diff < -0.6f);
-            // yay ve hız
+            // yay ve hız (Konsept A çift katmanlı parlayan yay + uç nokta)
             arcR.set(340 * u, 40 * u, 940 * u, 640 * u);
-            ua.stroke(pl.line, 2 * u);
+            ua.stroke(Ufuk.alpha(pl.line, 0xCC), 2.5f * u);
             c.drawArc(arcR, 200, 140, false, ua.p);
             float k = Math.max(0, Math.min(1, shown / MAX));
-            ua.stroke(ov ? Ufuk.RED : pl.acc, 4 * u);
-            if (k > 0.002f) c.drawArc(arcR, 200, 140 * k, false, ua.p);
+            int arcCol = ov ? Ufuk.RED : pl.acc;
+            if (k > 0.002f) {
+                ua.stroke(Ufuk.alpha(arcCol, 0x38), 14 * u);
+                c.drawArc(arcR, 200, 140 * k, false, ua.p);
+                ua.stroke(arcCol, 5.5f * u);
+                c.drawArc(arcR, 200, 140 * k, false, ua.p);
+                double ang = Math.toRadians(200 + 140 * k);
+                float tipX = (float) (640 * u + Math.cos(ang) * 300 * u);
+                float tipY = (float) (340 * u + Math.sin(ang) * 300 * u);
+                ua.p.setStyle(Paint.Style.FILL);
+                ua.p.setColor(0xFFFFFFFF);
+                c.drawCircle(tipX, tipY, 4.5f * u, ua.p);
+            }
             ua.text(c, hasFix ? String.valueOf(Math.round(shown)) : "–", 640 * u, 290 * u, 220 * u, ua.thin, ov && blink ? Ufuk.RED : pl.txt, Paint.Align.CENTER);
             ua.text(c, "km/sa", 640 * u, 330 * u, 20 * u, ua.light, pl.dim, Paint.Align.CENTER);
             // üst bilgi (yön, radar, sonraki sınır)
             if (top != null && !top.isEmpty())
                 ua.text(c, ua.fit(top, 560 * u, 18 * u, ua.reg), 640 * u, 52 * u, 18 * u, ua.reg, topColor == Ui.AMBER ? pl.warm : pl.dim, Paint.Align.CENTER);
-            // sol: hız sınırı ve yol
+            // sol: hız sınırı ve yol (ambient glow + architectural dolgu)
             if (limit > 0 && limit < 255) {
+                ua.p.setStyle(Paint.Style.FILL);
+                ua.p.setColor(pl.dark ? 0x990B121E : 0xCCFFFFFF);
+                c.drawCircle(140 * u, 170 * u, 50 * u, ua.p);
+                ua.stroke(Ufuk.alpha(Ufuk.RED, 0x38), 14 * u);
+                c.drawCircle(140 * u, 170 * u, 50 * u, ua.p);
                 ua.stroke(Ufuk.RED, 6 * u);
                 c.drawCircle(140 * u, 170 * u, 50 * u, ua.p);
                 ua.text(c, String.valueOf(limit) + (est ? "?" : ""), 140 * u, 182 * u, (limit >= 100 ? 34 : 38) * u, ua.med, pl.txt, Paint.Align.CENTER);
@@ -203,7 +220,13 @@ public class SpeedActivity extends Activity implements Drive.Listener {
             }
             ua.text(c, ua.fit(road, 260 * u, 20 * u, ua.med), 140 * u, 260 * u, 20 * u, ua.med, pl.acc, Paint.Align.CENTER);
             if (cond) ua.text(c, "saatli sınır", 140 * u, 284 * u, 13 * u, ua.light, pl.dim, Paint.Align.CENTER);
-            // sağ: yolculuk
+            // sağ: yolculuk (hafif architectural cam şerit)
+            arcR.set(1015 * u, 68 * u, 1244 * u, 336 * u);
+            ua.p.setStyle(Paint.Style.FILL);
+            ua.p.setColor(pl.dark ? 0x880B121E : 0x99FFFFFF);
+            c.drawRoundRect(arcR, 18 * u, 18 * u, ua.p);
+            ua.stroke(Ufuk.alpha(pl.line, 0xAA), 1.2f * u);
+            c.drawRoundRect(arcR, 18 * u, 18 * u, ua.p);
             String[] lab = {"ORTALAMA", "EN YÜKSEK", "SÜRE", "MESAFE"};
             String[] val = {avg, max, dur, dist};
             for (int i = 0; i < 4; i++) {
