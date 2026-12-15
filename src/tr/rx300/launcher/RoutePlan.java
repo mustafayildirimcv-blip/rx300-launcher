@@ -18,6 +18,7 @@ final class RoutePlan {
 
         /** Kısa yönerge: "Sağa dönün". */
         String verb() {
+            if (Lang.en) return verbEn();
             String side = right ? "sağa" : "sola";
             switch (type) {
                 case SLIGHT: return "Hafif " + side + " dönün";
@@ -28,6 +29,20 @@ final class RoutePlan {
                 case ARRIVE: return "Hedefe vardınız";
                 case UTURN: return "Geri dönün";
                 default: return (right ? "Sağa" : "Sola") + " dönün";
+            }
+        }
+
+        String verbEn() {
+            String side = right ? "right" : "left";
+            switch (type) {
+                case SLIGHT: return "Turn slightly " + side;
+                case SHARP: return "Turn sharp " + side;
+                case KEEP: return "Keep " + side;
+                case EXIT: return "Take the exit on the " + side;
+                case ROUND: return "At the roundabout, take the " + exit + (exit == 1 ? "st" : exit == 2 ? "nd" : exit == 3 ? "rd" : "th") + " exit";
+                case ARRIVE: return "You have arrived";
+                case UTURN: return "Make a U-turn";
+                default: return "Turn " + side;
             }
         }
     }
@@ -213,6 +228,7 @@ final class RoutePlan {
     /** Kalan süre metni: "7 dk", "1 sa 5 dk". Dakika önce yuvarlanır ("1 sa 60 dk" olmasın). */
     static String durShort(double seconds) {
         long min = Math.max(1, Math.round(seconds / 60));
+        if (Lang.en) return min < 60 ? min + " min" : (min / 60) + " h " + (min % 60) + " min";
         return min < 60 ? min + " dk" : (min / 60) + " sa " + (min % 60) + " dk";
     }
 

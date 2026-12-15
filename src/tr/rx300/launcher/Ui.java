@@ -36,7 +36,7 @@ final class Ui {
     }
 
     static android.graphics.Typeface medium() {
-        return android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL);
+        return UfukFont.med();
     }
 
     static void apply(Context c) {

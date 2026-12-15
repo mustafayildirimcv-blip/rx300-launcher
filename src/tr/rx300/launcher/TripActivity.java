@@ -95,7 +95,7 @@ public class TripActivity extends Activity implements Drive.Listener {
         resetMonth.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                new AlertDialog.Builder(TripActivity.this)
+                UfukDialog.style(new AlertDialog.Builder(TripActivity.this)
                         .setTitle("Aylık Sayacı Sıfırla")
                         .setMessage("Bu ayın toplam km ve sürüş verisi sıfırlansın mı?")
                         .setPositiveButton("Sıfırla", new DialogInterface.OnClickListener() {
@@ -106,7 +106,7 @@ public class TripActivity extends Activity implements Drive.Listener {
                             }
                         })
                         .setNegativeButton("İptal", null)
-                        .show();
+                        .show());
             }
         });
         top.addView(resetMonth, rmLp);
@@ -241,7 +241,7 @@ public class TripActivity extends Activity implements Drive.Listener {
         t.setText(s);
         t.setTextColor(col);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setTypeface(UfukFont.semi());
         t.setLetterSpacing(0.08f);
         return t;
     }
@@ -250,7 +250,7 @@ public class TripActivity extends Activity implements Drive.Listener {
         TextView t = new TextView(this);
         t.setTextColor(col);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 38);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setTypeface(UfukFont.semi());
         t.setPadding(0, dp(6), 0, dp(12));
         return t;
     }
@@ -267,7 +267,7 @@ public class TripActivity extends Activity implements Drive.Listener {
         v.setText("—");
         v.setTextColor(TXT);
         v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        v.setTypeface(Typeface.DEFAULT_BOLD);
+        v.setTypeface(UfukFont.semi());
         row.addView(v);
         parent.addView(row);
         return v;

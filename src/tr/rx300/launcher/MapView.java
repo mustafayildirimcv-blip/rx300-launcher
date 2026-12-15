@@ -104,6 +104,9 @@ final class MapView extends View {
     private long sunCheck;
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    {
+        UfukFont.tnum(p);
+    }
     private final Paint bmp = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Rect src = new Rect();
     private final RectF dst = new RectF(), half = new RectF();
@@ -535,6 +538,89 @@ final class MapView extends View {
         return Math.abs(fx - qa) <= half + r;
     }
 
+    /** Çizgi noktaları (NaN: yeni parça). */
+    private static final class Poly {
+        float[] a = new float[2048];
+        int n;
+
+        void reset() {
+            n = 0;
+        }
+
+        private void put(float x, float y) {
+            if (n + 2 > a.length) a = java.util.Arrays.copyOf(a, a.length * 2);
+            a[n++] = x;
+            a[n++] = y;
+        }
+
+        void move(float x, float y) {
+            put(Float.NaN, Float.NaN);
+            put(x, y);
+        }
+
+        void line(float x, float y) {
+            put(x, y);
+        }
+    }
+
+    private final Poly routePts = new Poly(), pastPts = new Poly();
+    private final android.graphics.Matrix rotM = new android.graphics.Matrix();
+    private final float[] cp = new float[4];
+
+    /**
+     * Çizgiyi ekrana taşır, kameranın arkasında kalan kısmı atarak: perspektif dönüşümü kamera düzleminin
+     * gerisindeki noktaları ufkun üstüne aynalar (geçilen rota ileride "hayalet çizgi" gibi görünüyordu).
+     */
+    private void clipToView(Poly src, Path out) {
+        out.rewind();
+        float lim = qBot + 0.02f * getWidth();         // ekranın alt kenarı qBot'a denk; biraz aşağısına kadar
+        boolean pen = false, have = false;
+        float px = 0, py = 0;
+        for (int i = 0; i < src.n; i += 2) {
+            if (Float.isNaN(src.a[i])) {
+                have = false;
+                pen = false;
+                continue;
+            }
+            cp[0] = src.a[i];
+            cp[1] = src.a[i + 1];
+            rotM.mapPoints(cp, 0, cp, 0, 1);
+            float x = cp[0], y = cp[1];
+            boolean in = y <= lim;
+            if (have) {
+                boolean pin = py <= lim;
+                if (pin && in) {
+                    lineP(out, x, y, !pen);
+                    pen = true;
+                } else if (pin != in) {
+                    float t = (lim - py) / (y - py), ix = px + (x - px) * t;
+                    if (pin) {
+                        lineP(out, ix, lim, !pen);
+                        pen = false;
+                    } else {
+                        lineP(out, ix, lim, true);
+                        lineP(out, x, y, false);
+                        pen = true;
+                    }
+                }
+            } else if (in) {
+                lineP(out, x, y, true);
+                pen = true;
+            }
+            px = x;
+            py = y;
+            have = true;
+        }
+    }
+
+    private void lineP(Path out, float x, float y, boolean move) {
+        cp[2] = x;
+        cp[3] = y;
+        persp.mapPoints(cp, 2, cp, 2, 1);
+        if (move) out.moveTo(cp[2], cp[3]);
+        else out.lineTo(cp[2], cp[3]);
+    }
+
     private boolean ufukRoute;
     private final Path pastPath = new Path(), chev = new Path(), ufukChev = new Path(), cone = new Path();
     private final Path ufukPath = new Path();
@@ -548,10 +634,11 @@ final class MapView extends View {
     private void ufukOverlay(Canvas c, float ay) {
         ufukM.set(persp);
         if (rot != 0) ufukM.preRotate(-rot, cxs(), ay);
+        rotM.setRotate(-rot, cxs(), ay);
         c.save();
         c.clipRect(0, ufukHz, getWidth(), getHeight());
         if (ufukRoute && upal != null && !pastPath.isEmpty()) {
-            pastPath.transform(ufukM, ufukPath);
+            clipToView(pastPts, ufukPath);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeCap(Paint.Cap.ROUND);
             p.setStrokeJoin(Paint.Join.ROUND);
@@ -562,7 +649,7 @@ final class MapView extends View {
         }
         if (upal != null) ufukPins(c);
         if (ufukRoute && upal != null) {
-            routePath.transform(ufukM, ufukPath);
+            clipToView(routePts, ufukPath);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeCap(Paint.Cap.ROUND);
             p.setStrokeJoin(Paint.Join.ROUND);
@@ -733,7 +820,7 @@ final class MapView extends View {
         float span = Math.max(1, h - ufukHz);
         if (route == null && zoom >= 13.5f && pinRows != null) {
             p.setTextAlign(Paint.Align.CENTER);
-            p.setTypeface(Typeface.DEFAULT_BOLD);
+            p.setTypeface(UfukFont.semi());
             for (int i = 0; i < pinRows.length; i++) {
                 pinPt[0] = sx(pinX[i]);
                 pinPt[1] = sy(pinY[i]);
@@ -784,29 +871,29 @@ final class MapView extends View {
     // ------------------------------------------------------------ ufuk: gece far ışığı ve sokak adı
     private android.graphics.Shader coneShader;
     private int coneKey;
+    private final android.graphics.Matrix coneM = new android.graphics.Matrix();
 
     private void headlights(Canvas c, float x, float y) {
-        float top = ufukHz + (y - ufukHz) * 0.35f, half = getWidth() * 0.16f;
-        int key = (int) x * 31 + (int) y * 7 + (int) top;
-        if (coneShader == null || key != coneKey) {
+        // yumuşak, soğuk beyaz ışık havuzu (köşeli koni koyu haritada kirli kahverengi duruyordu)
+        float ry = (y - ufukHz) * 0.30f, rx = getWidth() * 0.13f, cy = y - ry * 0.75f;
+        if (ry < 1) return;
+        if (coneShader == null) coneShader = new android.graphics.RadialGradient(0, 0, 1,
+                new int[]{0x3CDCE8FF, 0x1ADCE8FF, 0x00DCE8FF}, new float[]{0f, 0.5f, 1f}, android.graphics.Shader.TileMode.CLAMP);
+        int key = (int) x * 31 + (int) y * 7 + (int) ry;
+        if (key != coneKey) {                       // gölgelendirici bir kez; yalnız konum/boyut matrisi güncellenir
             coneKey = key;
-            coneShader = new android.graphics.LinearGradient(0, y, 0, top, new int[]{0x40FFE9C2, 0x18FFE9C2, 0x00FFE9C2},
-                    new float[]{0f, 0.45f, 1f}, android.graphics.Shader.TileMode.CLAMP);
+            coneM.setScale(rx, ry);
+            coneM.postTranslate(x, cy);
+            coneShader.setLocalMatrix(coneM);
         }
-        cone.rewind();
-        cone.moveTo(x - 9 * d, y - 6 * d);
-        cone.lineTo(x + 9 * d, y - 6 * d);
-        cone.lineTo(x + half, top);
-        cone.lineTo(x - half, top);
-        cone.close();
         p.setStyle(Paint.Style.FILL);
         p.setShader(coneShader);
-        c.drawPath(cone, p);
+        c.drawRect(x - rx, cy - ry, x + rx, cy + ry, p);
         p.setShader(null);
     }
 
     private final RectF lblR = new RectF();
-    private final Typeface lblTf = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    private final Typeface lblTf = UfukFont.med();
 
     private void streetLabel(Canvas c, float x, float y) {
         RoadIndex.Result rd = Drive.get(getContext()).road;
@@ -816,7 +903,12 @@ final class MapView extends View {
         p.setTypeface(lblTf);
         p.setTextSize(13 * d);
         p.setTextAlign(Paint.Align.CENTER);
-        float tw = Math.min(p.measureText(s), 260 * d);
+        float max = 260 * d;
+        if (p.measureText(s) > max) {
+            int n = p.breakText(s, true, max - p.measureText("…"), null);
+            s = s.substring(0, Math.max(1, n)).trim() + "…";
+        }
+        float tw = p.measureText(s);
         lblR.set(x - tw / 2 - 10 * d, y - 13 * d, x + tw / 2 + 10 * d, y + 7 * d);
         p.setStyle(Paint.Style.FILL);
         p.setColor(Ufuk.alpha(upal.dark ? upal.ground : 0xFFFFFFFF, 0xD8));
@@ -1084,7 +1176,7 @@ final class MapView extends View {
         if (!extreme) drawSpeed(c, visibleHeight);
         c.restore();
         if (!extreme) {
-            p.setTypeface(Typeface.DEFAULT);
+            p.setTypeface(UfukFont.reg());
             p.setTextSize(10f * d);
             p.setTextAlign(Paint.Align.RIGHT);
             p.setColor(style == MapRender.DAY ? 0x99000000 : 0x99FFFFFF);
@@ -1149,7 +1241,7 @@ final class MapView extends View {
         } else if (zoom >= 13.5f) {
             float rad = (zoom >= 15.5f ? 10f : 8f) * d;
             p.setTextAlign(Paint.Align.CENTER);
-            p.setTypeface(Typeface.DEFAULT_BOLD);
+            p.setTypeface(UfukFont.semi());
             p.setTextSize(rad * 1.3f);
             double ws = worldPx(), cxp = cxs() - cx * ws, cyp = anchorY() - cy * ws;
             for (int i = 0; i < pinRows.length; i++) {
@@ -1239,15 +1331,23 @@ final class MapView extends View {
             ly = (float) (oy + rY[i0] * ws);
         }
         routePath.moveTo(lx, ly);
+        routePts.reset();
+        routePts.move(lx, ly);
         pastPath.rewind();
+        pastPts.reset();
         if (ufuk && ns != null && i0 > 0 && route.cum != null) {
             // son 3 km: sönük çizilir, ilerleme bir bakışta görünsün
             double back = ns.progress - 3000;
             int j = i0;
             while (j > 0 && route.cum[j] > back) j--;
             pastPath.moveTo((float) (ox + rX[j] * ws), (float) (oy + rY[j] * ws));
-            for (int k = j + 1; k <= i0; k++) pastPath.lineTo((float) (ox + rX[k] * ws), (float) (oy + rY[k] * ws));
+            pastPts.move((float) (ox + rX[j] * ws), (float) (oy + rY[j] * ws));
+            for (int k = j + 1; k <= i0; k++) {
+                pastPath.lineTo((float) (ox + rX[k] * ws), (float) (oy + rY[k] * ws));
+                pastPts.line((float) (ox + rX[k] * ws), (float) (oy + rY[k] * ws));
+            }
             pastPath.lineTo(lx, ly);
+            pastPts.line(lx, ly);
         }
         float minStep = 2 * d;
         // yalnız ekrana (dönme payıyla) değen parçalar yola eklenir: yakın zumda uzun rotanın binlerce
@@ -1262,8 +1362,12 @@ final class MapView extends View {
                 pen = false;
             } else {
                 if (i < rX.length - 1 && pen && Math.abs(x - lx) < minStep && Math.abs(y - ly) < minStep) continue;
-                if (!pen) routePath.moveTo(lx, ly);
+                if (!pen) {
+                    routePath.moveTo(lx, ly);
+                    routePts.move(lx, ly);
+                }
                 routePath.lineTo(x, y);
+                routePts.line(x, y);
                 pen = true;
             }
             lx = x;
@@ -1477,7 +1581,7 @@ final class MapView extends View {
             }
         }
         Theme.tabular(p, false);
-        p.setTypeface(Typeface.DEFAULT);
+        p.setTypeface(UfukFont.reg());
     }
 
     private String ellipsize(String s, float maxW) {
@@ -1555,7 +1659,7 @@ final class MapView extends View {
             c.drawLine(x, y + sz * .45f, x, y + sz * .14f, p);
             p.setStyle(Paint.Style.FILL);
             p.setTextAlign(Paint.Align.CENTER);
-            p.setTypeface(Typeface.DEFAULT_BOLD);
+            p.setTypeface(UfukFont.semi());
             p.setTextSize(sz * .28f);
             c.drawText(String.valueOf(m.exit), x, y - sz * .08f + sz * .1f, p);
             return;
@@ -1664,7 +1768,7 @@ final class MapView extends View {
     private void roundBtn(Canvas c, RectF r, String label, float ts) {
         p.setColor(btnBg(c, r));
         p.setTextAlign(Paint.Align.CENTER);
-        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTypeface(UfukFont.semi());
         p.setTextSize(ts);
         Paint.FontMetrics fm = p.getFontMetrics();
         c.drawText(label, r.centerX(), r.centerY() - (fm.ascent + fm.descent) / 2, p);
@@ -1713,10 +1817,10 @@ final class MapView extends View {
         String sub = fuel ? (((String) sel[2]).isEmpty() ? (Boolean) sel[3] ? "24 saat açık" : "Benzin istasyonu" : (String) sel[2])
                 : ParkActivity.typeLabel((Integer) sel[0]);
         if (loc != null) sub += " · " + ParkActivity.km(ParkData.dist(loc.getLatitude(), loc.getLongitude(), (Double) sel[4], (Double) sel[5]));
-        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTypeface(UfukFont.semi());
         p.setTextSize(16);
         float tw = Math.max(p.measureText(name), 120);
-        p.setTypeface(Typeface.DEFAULT);
+        p.setTypeface(UfukFont.reg());
         p.setTextSize(13);
         tw = Math.max(tw, p.measureText(sub));
         float bw = tw + 24 + 76, bh = 58;
@@ -1729,18 +1833,18 @@ final class MapView extends View {
         c.drawRoundRect(bubble, 14, 14, p);
         p.setTextAlign(Paint.Align.LEFT);
         p.setColor(0xFF1F1D1A);
-        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTypeface(UfukFont.semi());
         p.setTextSize(16);
         c.drawText(name, l + 14, t + 25, p);
         p.setColor(0xFF6B655C);
-        p.setTypeface(Typeface.DEFAULT);
+        p.setTypeface(UfukFont.reg());
         p.setTextSize(13);
         c.drawText(sub, l + 14, t + 45, p);
         tmpR.set(l + bw - 70, t + 10, l + bw - 10, t + bh - 10);
         p.setColor(0xFF2F7CF6);
         c.drawRoundRect(tmpR, 10, 10, p);
         p.setColor(0xFFFFFFFF);
-        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTypeface(UfukFont.semi());
         p.setTextSize(15);
         p.setTextAlign(Paint.Align.CENTER);
         c.drawText("Git", tmpR.centerX(), tmpR.centerY() + 5, p);

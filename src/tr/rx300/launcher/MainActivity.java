@@ -65,13 +65,15 @@ public class MainActivity extends Activity {
     }
 
     static Typeface light() {
-        return Typeface.create("sans-serif", Typeface.NORMAL);
+        return UfukFont.reg();
     }
 
     @Override
     protected void onCreate(Bundle b) {
         Perf.start();
         final long tCreate = Perf.now();
+        UfukFont.init(this);                    // Inter; görünümler kurulmadan önce
+        UfukWindow.install(getApplication());   // bütün sayfalar: zemin, kaydırma, yazı, bildirimler
         // ölçüm altyapısı (Performans sayfası): kare süreleri, CPU/bellek örnekleri, çökme kaydı
         PerfMonitor.get(this).start(getApplication());
         PerfMonitor.get(this).watch(this);
@@ -175,8 +177,9 @@ public class MainActivity extends Activity {
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         View bootIntro = ufukHome == null ? new BootIntroView(this)
                 : UfukVideoIntro.available(this) ? new UfukVideoIntro(this) : new UfukIntro(this);
-        root.addView(bootIntro, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        if (getIntent() == null || !getIntent().getBooleanExtra("demo", false))      // tanıtımda açılış yok
+            root.addView(bootIntro, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(root);
 
         // Açılış animasyonu oynarken ağır verileri arka planda ön-yükle
@@ -331,6 +334,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        resumedHome = true;
         Ui.apply(this);
         Drive.get(this).add(gps);
         gpsBadge.start();
@@ -345,6 +349,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        resumedHome = false;
         gpsBadge.stop();
         BtSource.foreground(this, false);
         Drive.get(this).remove(gps);
@@ -409,6 +414,64 @@ public class MainActivity extends Activity {
 
 
     // ---------------------------------------------------------------- hız sayfası
+    private long lastMode;
+
+    /**
+     * Direksiyondaki MODE tuşu: Harita → Klima → Radyo → Harita.
+     * Ünite aynı anda kendi kaynak değiştirmesini de yapabiliyor ve kendi ekranını açabiliyor;
+     * kısa bir gecikmeyle açılan Ufuk sayfası en üstte kalır.
+     */
+    void modeKey() {
+        if (Demo.running) return;
+        long now = System.currentTimeMillis();
+        if (now - lastMode < 400) return;           // aynı basışın kopyası
+        lastMode = now;
+        final boolean radio = RadioService.listener instanceof RadioActivity;
+        final ClimateActivity climate = ClimateActivity.current;
+        final Activity leave = radio ? (Activity) RadioService.listener : climate;
+        final Class<?> next = radio ? MainActivity.class : climate != null ? RadioActivity.class : ClimateActivity.class;
+        android.util.Log.i("RXSES", "MODE → " + next.getSimpleName());
+        final Handler h = new Handler(getMainLooper());
+        // Ünitenin kendi MODE kuralı tools/unite/KeyRuleConfig.xml ile kaldırıldı (docs/ufuk/README.md);
+        // kural geri gelirse ünite ekran açar: 1,2 sn'de hâlâ önde değilsek bir kez daha dene.
+        h.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                bringFront(next, leave);
+            }
+        }, 60);
+        h.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (!onTop(next)) {
+                    android.util.Log.i("RXSES", "MODE: ünite ekranı üstte kaldı, tekrar öne alınıyor");
+                    bringFront(next, null);
+                }
+            }
+        }, 1200);
+    }
+
+    private static boolean onTop(Class<?> k) {
+        if (k == ClimateActivity.class) return ClimateActivity.current != null;
+        if (k == RadioActivity.class) return RadioService.listener instanceof RadioActivity;
+        return resumedHome;
+    }
+
+    private void bringFront(Class<?> next, Activity leave) {
+        try {
+            Intent i = new Intent(this, next);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+            startActivity(i);
+            overridePendingTransition(0, 0);
+            if (leave != null && !leave.isFinishing()) leave.finish();
+            if (next == MainActivity.class && ufukHome != null) ufukHome.back();
+        } catch (Throwable t) {
+            RxLog.w(t);
+        }
+    }
+
+    static volatile boolean resumedHome;
+
     void openSpeed() {
         startActivity(new Intent(this, SpeedActivity.class));
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
@@ -736,7 +799,7 @@ public class MainActivity extends Activity {
                 boolean next = !prefs.getBoolean("audio_tour", false);
                 prefs.edit().putBoolean("audio_tour", next).apply();
                 styleTourButton(next);
-                android.widget.Toast.makeText(MainActivity.this,
+                UfukToast.makeText(MainActivity.this,
                         next ? "Gizli Rehber aktif" : "Gizli Rehber pasif",
                         android.widget.Toast.LENGTH_SHORT).show();
             }
@@ -761,7 +824,7 @@ public class MainActivity extends Activity {
                 extremeMode = !extremeMode;
                 prefs.edit().putBoolean("extreme_mode", extremeMode).apply();
                 applyDriveMode();
-                android.widget.Toast.makeText(MainActivity.this,
+                UfukToast.makeText(MainActivity.this,
                         extremeMode ? "Sürüş Modu: Extreme (Kinetic Monolith)" : "Sürüş Modu: Daily",
                         android.widget.Toast.LENGTH_SHORT).show();
             }

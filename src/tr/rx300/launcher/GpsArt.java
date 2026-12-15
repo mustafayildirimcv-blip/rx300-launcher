@@ -48,10 +48,13 @@ final class GpsArt {
     }
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    {
+        UfukFont.tnum(p);
+    }
     private final RectF r = new RectF();
-    private final Typeface med = Typeface.create("sans-serif-medium", Typeface.NORMAL);
-    private final Typeface light = Typeface.create("sans-serif-light", Typeface.NORMAL);
-    private final Typeface bold = Typeface.DEFAULT_BOLD;
+    private final Typeface med = UfukFont.med();
+    private final Typeface light = UfukFont.light();
+    private final Typeface bold = UfukFont.semi();
 
     /** En güçlü 4 kullanılan uydunun ortalama sinyali (dB-Hz); konum yoksa en güçlü 4 görünen. */
     static float strength(java.util.List<Sat> s) {

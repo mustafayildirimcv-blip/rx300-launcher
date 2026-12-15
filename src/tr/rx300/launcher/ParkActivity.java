@@ -87,8 +87,23 @@ public class ParkActivity extends Activity {
         }
     }
 
+    static ParkActivity current;
+
+    /** Tanıtım: filtre çipine basılmış gibi (ör. yalnız ücretli). */
+    void demoFilter(int type) {
+        int[] vals = {-1, ParkData.SHOP, ParkData.PR, ParkData.PAID};
+        for (int i = 0; i < 4; i++) if (vals[i] == type && chips[i] != null) chips[i].performClick();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (current == this) current = null;
+        super.onDestroy();
+    }
+
     @Override
     protected void onCreate(Bundle b) {
+        current = this;
         super.onCreate(b);
         ufukColors();
         Ui.apply(this);   // ekran boyutuna göre ölçek (tasarım 1280×720)
@@ -124,7 +139,7 @@ public class ParkActivity extends Activity {
         title.setText("Park");
         title.setTextColor(TXT);
         title.setTextSize(30);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        title.setTypeface(UfukFont.med());
         if (ufukOn) {
             title.setVisibility(View.GONE);       // başlık geri düğmesinde
             back.setText("‹   Park");
@@ -162,7 +177,7 @@ public class ParkActivity extends Activity {
         status.setPadding(dp(4), dp(10), 0, dp(6));
         root.addView(status);
         if (ufukOn) {
-            status.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+            status.setTypeface(UfukFont.light());
             status.setPadding(dp(4), dp(14), 0, dp(12));
             View hz = new View(this);
             hz.setBackgroundColor(Ufuk.alpha(Ufuk.pal(this).acc, 0x99));
@@ -203,7 +218,7 @@ public class ParkActivity extends Activity {
         t.setText("En yakın park yerleri");
         t.setTextColor(TXT);
         t.setTextSize(26);
-        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setTypeface(UfukFont.med());
         head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         TextView x = chip("✕", false);
         x.setOnClickListener(new View.OnClickListener() {
@@ -355,7 +370,7 @@ public class ParkActivity extends Activity {
         t.setTextSize(22);
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setTypeface(UfukFont.med());
         tx.addView(t);
         TextView a = new TextView(this);
         String adr = (String) r[2];
@@ -371,10 +386,10 @@ public class ParkActivity extends Activity {
         dd.setText(km(km));
         dd.setTextColor(TXT);
         dd.setTextSize(24);
-        dd.setTypeface(Typeface.create(ufukOn ? "sans-serif-medium" : "sans-serif-light", Typeface.NORMAL));
+        dd.setTypeface((ufukOn ? UfukFont.med() : UfukFont.light()));
         dd.setPadding(0, 0, dp(18), 0);
         v.addView(dd);
-        if (ufukOn) a.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        if (ufukOn) a.setTypeface(UfukFont.light());
 
         TextView go = new TextView(this);
         go.setText("➤");
@@ -421,7 +436,7 @@ public class ParkActivity extends Activity {
         c.setTextSize(19);
         c.setGravity(Gravity.CENTER);
         c.setPadding(dp(20), 0, dp(20), 0);
-        c.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        c.setTypeface(UfukFont.med());
         styleChip(c, on);
         return c;
     }
@@ -431,7 +446,7 @@ public class ParkActivity extends Activity {
             // sekme: yazı, seçiliyse kalın ve altı çizili
             Ufuk.Pal pl = Ufuk.pal(this);
             c.setTextColor(on ? pl.txt : pl.dim);
-            c.setTypeface(Typeface.create(on ? "sans-serif-medium" : "sans-serif-light", Typeface.NORMAL));
+            c.setTypeface((on ? UfukFont.med() : UfukFont.light()));
             c.setTextSize(20);
             if (on) {
                 android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
@@ -452,6 +467,9 @@ public class ParkActivity extends Activity {
     /** Sol rozet: P+R mavi, ücretli kırmızı "€", mağaza yeşil "60'" (ücretsiz dakika). */
     private static final class Badge extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        {
+            UfukFont.tnum(p);
+        }
         private final RectF rf = new RectF();
         private final int type;
         private final String label;
@@ -494,7 +512,7 @@ public class ParkActivity extends Activity {
                 p.setColor(0xFFFFFFFF);
             }
             p.setTextAlign(Paint.Align.CENTER);
-            p.setTypeface(Typeface.DEFAULT_BOLD);
+            p.setTypeface(UfukFont.semi());
             p.setTextSize(label.length() >= 3 ? h * 0.30f : h * 0.42f);
             c.drawText(label, w / 2, h / 2 - (p.descent() + p.ascent()) / 2, p);
         }

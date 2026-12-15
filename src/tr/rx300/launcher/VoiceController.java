@@ -31,7 +31,7 @@ final class VoiceController {
         } else if (mic != null && mic.isShown()) {
             mic.result(text, false);
         } else {
-            Toast.makeText(a, text, Toast.LENGTH_SHORT).show();
+            UfukToast.makeText(a, text, Toast.LENGTH_SHORT).show();
         }
         speak(text);
     }
@@ -41,11 +41,24 @@ final class VoiceController {
     }
 
     void speakNav(String text) {
+        if (!navVoiceOn(a)) return;          // sürücü sesli yönlendirmeyi kapattıysa sessiz
         Speech.get(a).say(text, true, null);
+    }
+
+    /** Sesli yönlendirme (dönüş anonsları) açık mı; varsayılan açık. */
+    static boolean navVoiceOn(android.content.Context c) {
+        return c.getSharedPreferences("rx", 0).getBoolean("nav_ses", true);
+    }
+
+    static void setNavVoice(android.content.Context c, boolean on) {
+        c.getSharedPreferences("rx", 0).edit().putBoolean("nav_ses", on).apply();
+        if (!on) Speech.get(c).clearNavigation();       // sırada bekleyen anonslar da susar
     }
 
     /** Direksiyondaki sesli komut tuşu: ünite 89 kodlu tuş yayını gönderiyor. */
     static final int WHEEL_VOICE_KEY = 89;
+    /** Direksiyondaki MODE tuşu (ünite 23 kodlu tuş yayını gönderiyor): Ufuk sayfaları arasında geçiş. */
+    static final int WHEEL_MODE_KEY = 23;
     private long lastWheel;
     final android.content.BroadcastReceiver wheelKey = new android.content.BroadcastReceiver() {
         @Override
@@ -61,6 +74,17 @@ final class VoiceController {
                 if (v instanceof Byte && ((Byte) v & 0xFF) == WHEEL_VOICE_KEY) hit = true;
             }
             android.util.Log.i("RXSES", "tuş: " + dbg);
+            Object kv = b.get("extra_key_value");
+            if (kv instanceof Number && (((Number) kv).intValue() & 0xFF) == WHEEL_MODE_KEY) {
+                a.modeKey();
+                return;
+            }
+            // İleri/geri (ünite kodları: 5 ileri, 6 geri; 16/17 arama): radyo çalıyorsa favoriler arasında geç
+            if (kv instanceof Number && (RadioService.playing || RadioService.loading)) {
+                int k = ((Number) kv).intValue() & 0xFF;
+                int dir = (k == 5 || k == 16) ? 1 : (k == 6 || k == 17) ? -1 : 0;
+                if (dir != 0 && RadioService.skipFav(c, dir)) return;
+            }
             if (!hit) return;
             long now = System.currentTimeMillis();
             if (now - lastWheel < 150) return;          // aynı basışın kopyası
@@ -357,6 +381,7 @@ final class VoiceController {
         if (results != null) for (String text : results) {
             if (text == null) continue;
             if (ufukColorCmd(text)) return;
+            if (navVoiceCmd(text)) return;
             VoiceCmd command = VoiceCmd.parse(text);
             if (command == null) continue;
             if (mic != null) mic.heard(text.trim());
@@ -374,6 +399,22 @@ final class VoiceController {
     }
 
     /** Ufuk renk komutları: "gece modu", "gündüz modu", "otomatik renk", "renk kum" vb. */
+    /** "sesli yönlendirmeyi kapat / aç", "navigasyonu sustur". */
+    private boolean navVoiceCmd(String text) {
+        String t = " " + text.toLowerCase(new java.util.Locale("tr", "TR")).trim() + " ";
+        boolean nav = t.contains("yönlendirme") || t.contains("navigasyon") || t.contains("anons");
+        if (!nav) return false;
+        boolean off = t.contains("kapat") || t.contains("sustur") || t.contains("sessiz");
+        boolean on = !off && t.contains(" aç");
+        if (!off && !on) return false;
+        setNavVoice(a, on);
+        String msg = on ? "Sesli yönlendirme açık" : "Sesli yönlendirme kapalı";
+        if (a.ufukHome != null) a.ufukHome.note(Lang.t("YÖNLENDİRME", "GUIDANCE"), msg, 2500);
+        if (mic != null) mic.result(msg, true);
+        if (on) speak(msg);
+        return true;
+    }
+
     private boolean ufukColorCmd(String text) {
         if (!Ufuk.enabled(a)) return false;
         String t = " " + text.toLowerCase(new java.util.Locale("tr", "TR")).trim() + " ";

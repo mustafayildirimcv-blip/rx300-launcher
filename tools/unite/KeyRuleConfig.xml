@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<KeyRuleList>
+	<!--收音机按钮-->
+	<KeyItem Key="4" StartMode="0" ExitMode="-2" KeyType="0">
+		<Appid>8</Appid>
+	</KeyItem>
+	
+	<!--导航按钮-->
+	<KeyItem Key="11" StartMode="0" ExitMode="1" KeyType="0">
+		<Appid>1</Appid>
+	</KeyItem>
+	
+	<!--DVD按钮-->
+	<KeyItem Key="3" StartMode="0" ExitMode="1" KeyType="0">
+		<Appid>5</Appid>
+	</KeyItem>
+	
+	<!--PHONE按钮-->
+	<KeyItem Key="10" StartMode="0" ExitMode="-2" KeyType="0">
+		<Appid>10</Appid>
+	</KeyItem>
+	
+	<!--Setup按钮-->
+	<KeyItem Key="8" StartMode="0" ExitMode="1" KeyType="0">
+		<Appid>14</Appid>
+	</KeyItem>
+	
+	<!--MENU按钮-->
+	<KeyItem Key="9" StartMode="0" ExitMode="1" KeyType="0">
+		<Appid>4</Appid>
+	</KeyItem>
+	
+	<!--TONE按钮-->
+	<KeyItem Key="1" StartMode="0" ExitMode="1" KeyType="0">
+		<Appid>254</Appid>
+	</KeyItem>
+	
+	<!--EQ按钮-->
+	<KeyItem Key="30" StartMode="0" ExitMode="-2" KeyType="0">
+		<Appid>252</Appid>
+	</KeyItem>
+	
+	<!--DVD_SD按钮-->
+	<KeyItem Key="67" StartMode="0" ExitMode="-2" KeyType="0">
+		<Appid>16</Appid>
+	</KeyItem>
+	
+	<!--DVD_USB按钮-->
+	<KeyItem Key="68" StartMode="0" ExitMode="-2" KeyType="0">
+		<Appid>17</Appid>
+	</KeyItem>
+	
+	<!--TV按钮-->
+	<KeyItem Key="69" StartMode="0" ExitMode="1" KeyType="0">
+		<Appid>11</Appid>
+	</KeyItem>
+	
+	<!--AUX按钮-->
+	<KeyItem Key="70" StartMode="0" ExitMode="1" KeyType="0">
+		<Appid>9</Appid>
+	</KeyItem>
+	
+	<!--CAN_SETTING按钮-->
+	<KeyItem Key="71" StartMode="0" ExitMode="1" KeyType="0">
+		<Appid>236</Appid>
+	</KeyItem>
+	<!-- Time按钮 -->
+	<KeyItem Key="74" StartMode="0" ExitMode="1" KeyType="0">
+	    <Appid>253</Appid>
+	</KeyItem>
+</KeyRuleList>
+
+
+
+<!--
+    /** 单一启动模式 */
+    public static final byte KEYAPPLICATION_START_MODE_SINGLE = 0;
+    /** 迭代启动模式 */
+    public static final byte KEYAPPLICATION_START_MODE_ITERATION = 1;
+    /** 循环启动模式 */
+    public static final byte KEYAPPLICATION_START_MODE_LOOP = 2;
+	
+	    /** 回桌面的退出模式 */
+    public static final byte KEYAPPLICATION_EXIT_MODE_LAUNCHER = 0;
+    /** 回上一个源的退出模式 */
+    public static final byte KEYAPPLICATION_EXIT_MODE_LASTSOURCE = 1;
+    /** 退出模式 无退出 */
+    public static final byte KEYAPPLICATION_EXIT_MODE_NONE = -1;
+    /** 退出模式 发送键值 */
+    public static final byte KEYAPPLICATION_EXIT_MODE_SENDKEY = -2;
+
+	/** 按键类型 0：面板 */
+    public static final byte KEYTYPE_PANEL = 0x00;
+    /** 按键类型 1：遥控 */
+    public static final byte KEYTYPE_REMOTE_CONTROL = 0x01;
+    /** 按键类型 2：方向盘 */
+    public static final byte KEYTYPE_STEERING = 0x02;
+
+        McuKeyValue.RADIO = 4, new KeyItem(McuKeyValue.RADIO, SourceConstant.KEYAPPLICATION_START_MODE_SINGLE, SourceConstant.KEYAPPLICATION_EXIT_MODE_SENDKEY,SourceConstant.KEYTYPE_PANEL));
+        McuKeyValue.NAVI = 11, new KeyItem(McuKeyValue.NAVI, SourceConstant.KEYAPPLICATION_START_MODE_SINGLE, SourceConstant.KEYAPPLICATION_EXIT_MODE_LASTSOURCE,SourceConstant.KEYTYPE_PANEL));
+        McuKeyValue.DVD = 3, new KeyItem(McuKeyValue.DVD, SourceConstant.KEYAPPLICATION_START_MODE_LOOP, SourceConstant.KEYAPPLICATION_EXIT_MODE_LAUNCHER,SourceConstant.KEYTYPE_PANEL));
+        McuKeyValue.PHONE = 10, new KeyItem(McuKeyValue.PHONE, SourceConstant.KEYAPPLICATION_START_MODE_SINGLE, SourceConstant.KEYAPPLICATION_EXIT_MODE_SENDKEY,SourceConstant.KEYTYPE_PANEL));
+		McuKeyValue.SETUP = 8, new KeyItem(McuKeyValue.SETUP, SourceConstant.KEYAPPLICATION_START_MODE_SINGLE,SourceConstant. KEYAPPLICATION_EXIT_MODE_LASTSOURCE,SourceConstant.KEYTYPE_PANEL));
+        McuKeyValue.MENU = 9, new KeyItem(McuKeyValue.MENU, SourceConstant.KEYAPPLICATION_START_MODE_SINGLE, SourceConstant.KEYAPPLICATION_EXIT_MODE_LASTSOURCE,SourceConstant.KEYTYPE_PANEL));
+        McuKeyValue.MODE = 23, new KeyItem(McuKeyValue.MODE, SourceConstant.KEYAPPLICATION_START_MODE_LOOP, SourceConstant.KEYAPPLICATION_EXIT_MODE_LASTSOURCE,SourceConstant.KEYTYPE_PANEL));
+        McuKeyValue.TONE = 1, new KeyItem(McuKeyValue.TONE, SourceConstant.KEYAPPLICATION_START_MODE_SINGLE, SourceConstant.KEYAPPLICATION_EXIT_MODE_LASTSOURCE,SourceConstant.KEYTYPE_PANEL));
+        McuKeyValue.EQ = 30, new KeyItem(McuKeyValue.EQ, SourceConstant.KEYAPPLICATION_START_MODE_SINGLE, SourceConstant.KEYAPPLICATION_EXIT_MODE_SENDKEY,SourceConstant.KEYTYPE_PANEL));
+        McuKeyValue.DVD_SD = 67, new KeyItem(McuKeyValue.DVD_SD, SourceConstant.KEYAPPLICATION_START_MODE_SINGLE, SourceConstant.KEYAPPLICATION_EXIT_MODE_SENDKEY,SourceConstant.KEYTYPE_PANEL));
+        McuKeyValue.DVD_USB = 68, new KeyItem(McuKeyValue.DVD_USB, SourceConstant.KEYAPPLICATION_START_MODE_SINGLE, SourceConstant.KEYAPPLICATION_EXIT_MODE_SENDKEY,SourceConstant.KEYTYPE_PANEL));
+        McuKeyValue.TV = 69, new KeyItem(McuKeyValue.TV, SourceConstant.KEYAPPLICATION_START_MODE_SINGLE, SourceConstant.KEYAPPLICATION_EXIT_MODE_LASTSOURCE,SourceConstant.KEYTYPE_PANEL));
+        McuKeyValue.AUX = 70, new KeyItem(McuKeyValue.AUX, SourceConstant.KEYAPPLICATION_START_MODE_SINGLE, SourceConstant.KEYAPPLICATION_EXIT_MODE_LASTSOURCE,SourceConstant.KEYTYPE_PANEL));
+        McuKeyValue.CAN_SETTING = 71, new KeyItem(McuKeyValue.CAN_SETTING, SourceConstant.KEYAPPLICATION_START_MODE_SINGLE, SourceConstant.KEYAPPLICATION_EXIT_MODE_LASTSOURCE,SourceConstant.KEYTYPE_PANEL));
+
+	    KEY_VALUE_APPIDS_MAP.put(McuKeyValue.RADIO, new int[] { SourceConstant.APPID_RADIO = 8 });
+        KEY_VALUE_APPIDS_MAP.put(McuKeyValue.NAVI, new int[] { SourceConstant.APPID_GPS = 1 });
+        KEY_VALUE_APPIDS_MAP.put(McuKeyValue.DVD, new int[] { SourceConstant.APPID_DVD = 5, SourceConstant.APPID_DVD_SD = 16, SourceConstant.APPID_DVD_USB = 17 });
+        KEY_VALUE_APPIDS_MAP.put(McuKeyValue.PHONE, new int[] { SourceConstant.APPID_BT = 10 });
+        KEY_VALUE_APPIDS_MAP.put(McuKeyValue.SETUP, new int[] { SourceConstant.APPID_SETTING = 14});
+        KEY_VALUE_APPIDS_MAP.put(McuKeyValue.MENU, new int[] { SourceConstant.APPID_LAUNCHER = 4 });
+        KEY_VALUE_APPIDS_MAP.put(McuKeyValue.MODE, new int[] { SourceConstant.APPID_DVD = 5,SourceConstant.APPID_DVD_SD = 16,SourceConstant.APPID_DVD_USB = 17,SourceConstant.APPID_RADIO = 8,SourceConstant.APPID_AUX = 9,SourceConstant.APPID_BT_MUSIC = 15,SourceConstant.APPID_TV = 11});
+        KEY_VALUE_APPIDS_MAP.put(McuKeyValue.TONE, new int[] { SourceConstant.APPID_VOICE_SEARCH = 254});
+        KEY_VALUE_APPIDS_MAP.put(McuKeyValue.EQ, new int[] { SourceConstant.APPID_AUDIO_SETTING = 252});
+        KEY_VALUE_APPIDS_MAP.put(McuKeyValue.DVD_SD, new int[] { SourceConstant.APPID_DVD_SD = 16});
+        KEY_VALUE_APPIDS_MAP.put(McuKeyValue.DVD_USB, new int[] { SourceConstant.APPID_DVD_USB = 17});
+        KEY_VALUE_APPIDS_MAP.put(McuKeyValue.TV, new int[] { SourceConstant.APPID_TV = 11});
+        KEY_VALUE_APPIDS_MAP.put(McuKeyValue.AUX, new int[] { SourceConstant.APPID_AUX = 9});
+        KEY_VALUE_APPIDS_MAP.put(McuKeyValue.CAN_SETTING, new int[] { SourceConstant.APPID_CAN_SETTING = 236});
+ -->    

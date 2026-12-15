@@ -30,7 +30,7 @@ final class ClimateCtl {
 
     private void send(int k) {
         if (climate == null || !climate.send(k, 0)) {
-            Toast.makeText(ctx, "Komut gitmedi: " + (climate == null ? "klima yok" : climate.lastError), Toast.LENGTH_LONG).show();
+            UfukToast.makeText(ctx, "Komut gitmedi: " + (climate == null ? "klima yok" : climate.lastError), Toast.LENGTH_LONG).show();
         }
     }
 

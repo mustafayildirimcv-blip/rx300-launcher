@@ -224,10 +224,15 @@ final class RouteGraph {
         Snap t = snap(lat, lon, Double.NaN, maxM);
         if (s == null || t == null) return null;
         Path p = route(s, t);
-        if (p != null) return p;
+        return p != null ? p : routeAround(s, t, lat, lon, maxM);
+    }
+
+    /** {@link #routeTo} için: {@code failed} hedefine rota yoksa yakındaki diğer yön/kenarları dener. */
+    Path routeAround(Snap s, Snap failed, double lat, double lon, double maxM) {
+        if (s == null) return null;
         Path best = null;
         java.util.HashSet<Integer> tried = new java.util.HashSet<>();
-        tried.add(t.edge);
+        if (failed != null) tried.add(failed.edge);
         for (double hd = 0; hd < 360; hd += 45) {
             Snap u = snap(lat, lon, hd, Math.min(maxM, 150));
             if (u == null || !tried.add(u.edge)) continue;

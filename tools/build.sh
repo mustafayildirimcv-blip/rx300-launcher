@@ -37,10 +37,14 @@ java -jar $T/dx-30.0.2.jar --dex --min-sdk-version=21 --output=app/classes.dex b
 sed -i "s/android:versionCode=\"[0-9]*\" android:versionName=\"[^\"]*\"/android:versionCode=\"$V\" android:versionName=\"$VERSION_NAME\"/" app/AndroidManifest.xml
 sed -i "s/versionCode: '[0-9]*'/versionCode: '$V'/; s/versionName: '[^']*'/versionName: '$VERSION_NAME'/" app/apktool.yml
 java -jar $T/apktool.jar b app -o build/u.apk
-jarsigner -keystore build/rx.jks -storepass "$RX_KS_PASS" -keypass "$RX_KS_PASS" -signedjar build/v1_imzali.apk build/u.apk rx >/dev/null
-[ -f build/rx.p12 ] || keytool -importkeystore -srckeystore build/rx.jks -srcstorepass "$RX_KS_PASS" -srcalias rx -destkeystore build/rx.p12 -deststoretype PKCS12 -deststorepass "$RX_KS_PASS" -destkeypass "$RX_KS_PASS" >/dev/null 2>&1
+# İmza anahtarı (isteğe bağlı başka anahtar: RX_KS_FILE, RX_KS_ALIAS ve RX_KS_PASS; ör. ünitedeki sürüm
+# Android Studio'nun debug anahtarıyla kurulduysa: RX_KS_FILE=~/.android/debug.keystore RX_KS_ALIAS=androiddebugkey RX_KS_PASS=android)
+KS=${RX_KS_FILE:-build/rx.jks}; KA=${RX_KS_ALIAS:-rx}
+P12=build/$(basename "$KS").p12
+jarsigner -keystore "$KS" -storepass "$RX_KS_PASS" -keypass "$RX_KS_PASS" -signedjar build/v1_imzali.apk build/u.apk "$KA" >/dev/null
+[ -f "$P12" ] || keytool -importkeystore -srckeystore "$KS" -srcstorepass "$RX_KS_PASS" -srcalias "$KA" -destkeystore "$P12" -deststoretype PKCS12 -deststorepass "$RX_KS_PASS" -destkeypass "$RX_KS_PASS" >/dev/null 2>&1
 OUT=${RX_APK_NAME:-rx300_v${V}_beta${SUFFIX}.apk}
-python3 tools/apk_v2.py build/v1_imzali.apk build/$OUT build/rx.p12 "$RX_KS_PASS" >/dev/null
+python3 tools/apk_v2.py build/v1_imzali.apk build/$OUT "$P12" "$RX_KS_PASS" >/dev/null
 mkdir -p "$OUTDIR" && cp build/$OUT "$OUTDIR/"
 echo "hazır: $OUT"
 

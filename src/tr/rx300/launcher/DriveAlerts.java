@@ -39,6 +39,7 @@ final class DriveAlerts {
                 d.kmh
         );
         if (msg == null) return;
+        if (a.ufukHome != null && !Demo.running) a.ufukHome.note("REHBER", msg, 7000);
         RadioService.duck(true);
         final Runnable restore = new Runnable() {
             @Override public void run() { RadioService.duck(false); }
@@ -59,7 +60,10 @@ final class DriveAlerts {
         if (st == null || !st.valid) return;
         boolean in = d.road != null && d.road.tunnel && d.kmh > 15;
         String before = tunnel.last;
-        if (tunnel.step(System.currentTimeMillis(), in, st.power, st.recirc)) a.climate.send(Climate.RECIRC, 0);
+        if (tunnel.step(System.currentTimeMillis(), in, st.power, st.recirc)) {
+            a.climate.send(Climate.RECIRC, 0);
+            if (a.ufukHome != null && !Demo.running) a.ufukHome.note("TÜNEL", in ? "İç hava açıldı" : "Tünel bitti · dış havaya dönüldü", 4000);
+        }
         if (!tunnel.last.equals(before)) android.util.Log.i("RXYOL", "tünel: " + tunnel.last);
     }
 

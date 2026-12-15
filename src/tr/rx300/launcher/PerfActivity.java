@@ -67,7 +67,10 @@ public class PerfActivity extends Activity {
             }
 
             final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            final Typeface med = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+            {
+                UfukFont.tnum(p);
+            }
+            final Typeface med = UfukFont.med();
 
             @Override
             protected void onDraw(Canvas c) {
@@ -80,7 +83,7 @@ public class PerfActivity extends Activity {
                     if (l.head) y += 14 * k;
                     float ts = (l.head ? 22 : 18) * k;
                     if (y > 80 * k && y < getHeight() + ts) {
-                        p.setTypeface(l.head ? med : Typeface.DEFAULT);
+                        p.setTypeface(l.head ? med : UfukFont.reg());
                         p.setTextSize(ts);
                         p.setColor(l.color);
                         if (!l.head && (l.color == PerfReport.OK || l.color == PerfReport.WARN || l.color == PerfReport.BAD)) {
@@ -95,7 +98,7 @@ public class PerfActivity extends Activity {
                 // üst şerit
                 p.setColor(0xFF0E1116);
                 c.drawRect(0, 0, getWidth(), 82 * k, p);
-                p.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+                p.setTypeface(UfukFont.light());
                 p.setTextSize(24 * k);
                 p.setColor(0xFFE5E7EB);
                 c.drawText("‹  Performans", 32 * k, 50 * k, p);
@@ -169,10 +172,10 @@ public class PerfActivity extends Activity {
             getSharedPreferences("rx", 0).edit().putBoolean("strict", on).apply();
             if (on) pm.strictOn();
             else pm.strictOff();
-            Toast.makeText(this, on ? "Denetim açık: uygulamayı normal kullan, sonra buraya bak" : "Denetim kapalı", Toast.LENGTH_SHORT).show();
+            UfukToast.makeText(this, on ? "Denetim açık: uygulamayı normal kullan, sonra buraya bak" : "Denetim kapalı", Toast.LENGTH_SHORT).show();
         } else if (bClear.contains(x, y)) {
             pm.clearCrashes();
-            Toast.makeText(this, "Çökme kaydı silindi", Toast.LENGTH_SHORT).show();
+            UfukToast.makeText(this, "Çökme kaydı silindi", Toast.LENGTH_SHORT).show();
         }
         view.invalidate();
     }
@@ -227,7 +230,7 @@ public class PerfActivity extends Activity {
                 view.post(new Runnable() {
                     @Override
                     public void run() {
-                        Toast.makeText(PerfActivity.this, fine ? "Kaydedildi: " + f.getPath() : "Kaydedilemedi", Toast.LENGTH_LONG).show();
+                        UfukToast.makeText(PerfActivity.this, fine ? "Kaydedildi: " + f.getPath() : "Kaydedilemedi", Toast.LENGTH_LONG).show();
                     }
                 });
             }

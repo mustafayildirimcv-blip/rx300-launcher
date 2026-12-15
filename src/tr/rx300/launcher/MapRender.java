@@ -37,6 +37,9 @@ final class MapRender {
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint txt = new Paint(Paint.ANTI_ALIAS_FLAG);
+    {
+        UfukFont.tnum(txt);
+    }
     private final Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
     private final Path labelPath = new Path();
@@ -46,7 +49,7 @@ final class MapRender {
         line.setStyle(Paint.Style.STROKE);
         line.setStrokeCap(Paint.Cap.ROUND);
         line.setStrokeJoin(Paint.Join.ROUND);
-        txt.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        txt.setTypeface(UfukFont.reg());
         halo.setTypeface(txt.getTypeface());
         halo.setStyle(Paint.Style.STROKE);
         halo.setStrokeWidth(3f);

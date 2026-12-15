@@ -19,11 +19,14 @@ final class MusicArt {
     int down = -1;
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    {
+        UfukFont.tnum(p);
+    }
     private final Path path = new Path(), wave = new Path(), clip = new Path();
     private final RectF r = new RectF();
-    private final Typeface med = Typeface.create("sans-serif-medium", Typeface.NORMAL);
-    private final Typeface light = Typeface.create("sans-serif-light", Typeface.NORMAL);
-    private final Typeface bold = Typeface.DEFAULT_BOLD;
+    private final Typeface med = UfukFont.med();
+    private final Typeface light = UfukFont.light();
+    private final Typeface bold = UfukFont.semi();
     private String hueKey;
     private int c1, c2, c3;
     /** Renkler ya da boyut değişince yeniden kurulan gölgelendiriciler (her karede değil). */

@@ -235,6 +235,7 @@ final class Drive {
                     @Override
                     public void run() {
                         road = res;
+                        if (Demo.running && Demo.tunnel && road != null) road.tunnel = true;   // tanıtım: tünel taklidi
                         roadsMissing = missing;
                         for (Listener x : new ArrayList<>(listeners)) x.onDrive(Drive.this);
                     }

@@ -17,6 +17,9 @@ final class BigTile extends View {
     private String sub = "";
     private boolean pressed;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    {
+        UfukFont.tnum(p);
+    }
 
     BigTile(Context c, int kind, String name, int color) {
         super(c);
@@ -100,7 +103,7 @@ final class BigTile extends View {
                 p.setStyle(Paint.Style.FILL);
                 break;
             case PARK:
-                p.setTypeface(Typeface.DEFAULT_BOLD);
+                p.setTypeface(UfukFont.semi());
                 p.setTextSize(24 * u);
                 p.setTextAlign(Paint.Align.CENTER);
                 c.drawText("P", x, y + 8.5f * u, p);

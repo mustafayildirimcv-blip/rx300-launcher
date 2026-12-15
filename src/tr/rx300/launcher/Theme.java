@@ -50,26 +50,21 @@ final class Theme {
     static final float R_CARD = 20, R_PILL = 28, R_BTN = 14;
     static final float GAP = 16;
 
-    private static Typeface light, regular, medium, bold;
 
     static Typeface light() {
-        if (light == null) light = Typeface.create("sans-serif-light", Typeface.NORMAL);
-        return light;
+        return UfukFont.light();     // UfukFont önbellekliyor; burada saklama (init öncesi Roboto kalmasın)
     }
 
     static Typeface regular() {
-        if (regular == null) regular = Typeface.create("sans-serif", Typeface.NORMAL);
-        return regular;
+        return UfukFont.reg();     // UfukFont önbellekliyor; burada saklama (init öncesi Roboto kalmasın)
     }
 
     static Typeface medium() {
-        if (medium == null) medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
-        return medium;
+        return UfukFont.med();     // UfukFont önbellekliyor; burada saklama (init öncesi Roboto kalmasın)
     }
 
     static Typeface bold() {
-        if (bold == null) bold = Typeface.create("sans-serif", Typeface.BOLD);
-        return bold;
+        return UfukFont.semi();     // UfukFont önbellekliyor; burada saklama (init öncesi Roboto kalmasın)
     }
 
     /** Sayılar için sabit genişlikli rakamlar (hız, sıcaklık, mesafe titremez). */

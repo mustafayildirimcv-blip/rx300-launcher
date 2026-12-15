@@ -80,13 +80,13 @@ public final class BootIntroView extends View {
         float d = context.getResources().getDisplayMetrics().density;
         brandPaint.setColor(0xFFF5EFE0);
         brandPaint.setTextAlign(Paint.Align.CENTER);
-        brandPaint.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL));
+        brandPaint.setTypeface(UfukFont.reg());
         brandPaint.setTextSize(20f * d);
         brandPaint.setLetterSpacing(0.45f);
 
         modelPaint.setColor(0xFFD4B46A);
         modelPaint.setTextAlign(Paint.Align.CENTER);
-        modelPaint.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
+        modelPaint.setTypeface(UfukFont.bold());
         modelPaint.setTextSize(11.5f * d);
         modelPaint.setLetterSpacing(0.32f);
 

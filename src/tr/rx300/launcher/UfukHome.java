@@ -27,29 +27,38 @@ final class UfukHome extends View {
 
     private final MainActivity a;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    {
+        UfukFont.tnum(p);
+    }
     private final Path path = new Path();
     private final RectF r = new RectF();
     private float u = 1, ox, offX, offY;
     private Ufuk.Pal pal;
     private Shader skyShader, glowShader, fadeShader, alertShader;
     private int shaderKey;
-    private final Typeface thin = Typeface.create("sans-serif-thin", Typeface.NORMAL);
-    private final Typeface light = Typeface.create("sans-serif-light", Typeface.NORMAL);
-    private final Typeface reg = Typeface.create("sans-serif", Typeface.NORMAL);
-    private final Typeface med = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    private final Typeface thin = UfukFont.thin();
+    private final Typeface light = UfukFont.light();
+    private final Typeface reg = UfukFont.reg();
+    private final Typeface med = UfukFont.med();
     private final SimpleDateFormat clock = new SimpleDateFormat("HH:mm", Locale.GERMANY);
     private final SimpleDateFormat date = new SimpleDateFormat("EEEE d MMMM", new Locale("tr", "TR"));
     private final SimpleDateFormat eta = new SimpleDateFormat("HH:mm", Locale.GERMANY);
+    private final SimpleDateFormat dateEn = new SimpleDateFormat("EEEE, d MMMM", Locale.ENGLISH);
     private final Date now = new Date();
 
     static final int PAGE_HOME = 0, PAGE_MENU = 1, PAGE_PALETTE = 2;
+
+    /** Ufuk şeridi (note) yalnız ana sayfada çizilir; menü/palet açıkken bildirim başka yolla gösterilmeli. */
+    boolean onHomePage() {
+        return page == PAGE_HOME;
+    }
     private int page = PAGE_HOME;
 
     // dokunma bölgeleri (tasarım biriminde)
     private static final int H_NEREYE = 1, H_EV = 2, H_IS = 3, H_MUSIC = 4, H_MODE = 5, H_RADAR = 6, H_SPEED = 7,
             H_STOP = 8, H_PLUS = 9, H_MINUS = 10, H_LOC = 11, H_POWER = 12, H_TL = 13, H_TR = 14, H_FAN = 15,
-            H_AUTO = 16, H_AC = 17, H_MENU = 18, H_MIC = 19, H_CLOSE = 20;
-    private static final int H_NP = 21, H_PREV = 22, H_PLAY = 23, H_NEXT = 24;
+            H_AUTO = 16, H_AC = 17, H_MENU = 18, H_MIC = 19, H_CLOSE = 20, H_NAVSES = 25;
+    private static final int H_NP = 21, H_PREV = 22, H_PLAY = 23, H_NEXT = 24, H_SRC_MUSIC = 26, H_SRC_RADIO = 27;
     private static final int H_ITEM = 100, H_PMODE = 200, H_PDAY = 300, H_PNIGHT = 400;
     private final int[] hitId = new int[64];
     private final RectF[] hitR = new RectF[64];
@@ -127,6 +136,16 @@ final class UfukHome extends View {
         // gökyüzü
         p.setShader(skyShader);
         c.drawRect(0, 0, w, hz, p);
+        // tünelde gökyüzü yavaşça kararır, çıkınca açılır
+        RoadIndex.Result trd = Drive.get(getContext()).road;
+        float tgt = trd != null && trd.tunnel && Drive.get(getContext()).kmh > 15 ? 1f : 0f;
+        tunnelK += (tgt - tunnelK) * 0.08f;
+        if (Math.abs(tgt - tunnelK) > 0.01f) postInvalidateDelayed(33);
+        else tunnelK = tgt;
+        if (tunnelK > 0.01f) {
+            p.setColor(Ufuk.alpha(0xFF05070C, (int) (200 * tunnelK)));
+            c.drawRect(0, 0, w, hz, p);
+        }
         boolean alert = alert();
         float bd = (float) stepBend();
         // ışıltı virajın yönüne kayar
@@ -158,6 +177,7 @@ final class UfukHome extends View {
         }
 
         if (page == PAGE_HOME) drawBeacon(c, hz);
+        if (page == PAGE_HOME) drawNote(c, w, hz);
 
         c.save();
         c.translate(ox, 0);
@@ -190,6 +210,48 @@ final class UfukHome extends View {
         c.restore();
     }
 
+    // ---------------------------------------------------------------- kısa bildirim şeridi
+    private float tunnelK;
+    private String noteTag, noteText;
+    private long noteUntil, noteAt;
+    private final RectF noteR = new RectF();
+
+    /** Ufkun hemen altında kısa bildirim: etiket (TELEGRAM, REHBER, TÜNEL…) ve metin. */
+    void note(String tag, String text, long ms) {
+        noteTag = tag;
+        noteText = text;
+        noteAt = android.os.SystemClock.uptimeMillis();
+        noteUntil = noteAt + ms;
+        invalidate();
+    }
+
+    private void drawNote(Canvas c, int w, float hz) {
+        if (noteText == null) return;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now > noteUntil + 400) {
+            noteText = null;
+            return;
+        }
+        float k = Math.min(1f, (now - noteAt) / 250f) * Math.min(1f, Math.max(0f, (noteUntil + 400 - now) / 400f));
+        float sz = 17 * u, tsz = 12 * u;
+        String body = ellipsize(noteText, 760 * u, sz, med);
+        float tagW = tw(noteTag, tsz, med), bodyW = tw(body, sz, med);
+        float total = tagW + 18 * u + bodyW, x0 = (w - total) / 2f, y = hz + 44 * u - (1 - k) * 8 * u;
+        noteR.set(x0 - 18 * u, y - 26 * u, x0 + total + 18 * u, y + 12 * u);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(Ufuk.alpha(pal.dark ? pal.ground : 0xFFFFFFFF, (int) (0xEE * k)));
+        c.drawRoundRect(noteR, 19 * u, 19 * u, p);
+        int tagCol = "TELEGRAM".equals(noteTag) ? 0xFF2AABEE : "TÜNEL".equals(noteTag) || "TUNNEL".equals(noteTag) ? pal.warm : pal.acc;
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(1.2f * u);
+        p.setColor(Ufuk.alpha(tagCol, (int) (0xAA * k)));
+        c.drawRoundRect(noteR, 19 * u, 19 * u, p);
+        p.setStyle(Paint.Style.FILL);
+        text(c, noteTag, x0, y - 1 * u, tsz, med, Ufuk.alpha(tagCol, (int) (255 * k)), Paint.Align.LEFT);
+        text(c, body, x0 + tagW + 18 * u, y, sz, med, Ufuk.alpha(pal.txt, (int) (255 * k)), Paint.Align.LEFT);
+        postInvalidateDelayed(33);
+    }
+
     // ---------------------------------------------------------------- ufukta hedef işareti
     private final int[] side = new int[1];
     private Shader beamShader;
@@ -220,7 +282,7 @@ final class UfukHome extends View {
             c.drawCircle(x, hz, 9 * u, p);
             p.setColor(col);
             c.drawCircle(x, hz, 4 * u, p);
-            text(c, km, x, hz - hgt - 6 * u, 13 * u, med, Ufuk.mix(pal.txt, col, 0.35f), Paint.Align.CENTER);
+            text(c, km, x, hz + 20 * u, 13 * u, med, Ufuk.mix(pal.txt, col, 0.35f), Paint.Align.CENTER);   // ufkun altında: yukarıdaki yazılarla çakışmasın
         } else {
             // görüş alanı dışında: kenarda ok (hedef arkada ya da yanda)
             float ex = side[0] < 0 ? 22 * u : getWidth() - 22 * u, sg = side[0];
@@ -231,7 +293,7 @@ final class UfukHome extends View {
             tri.close();
             p.setColor(col);
             c.drawPath(tri, p);
-            text(c, km, ex - sg * 10 * u, hz - 12 * u, 13 * u, med, Ufuk.mix(pal.txt, col, 0.35f), side[0] < 0 ? Paint.Align.LEFT : Paint.Align.RIGHT);
+            text(c, km, ex - sg * 10 * u, hz + 20 * u, 13 * u, med, Ufuk.mix(pal.txt, col, 0.35f), side[0] < 0 ? Paint.Align.LEFT : Paint.Align.RIGHT);
         }
     }
 
@@ -438,7 +500,7 @@ final class UfukHome extends View {
         boolean hasLim = lim > 0 && lim < 255;
         boolean over = hasLim && kmh > lim + 3;
         text(c, hasLoc ? String.valueOf(kmh) : "–", 48, 150, 110, thin, over ? Ufuk.RED : (hasLoc ? pal.txt : pal.faint), Paint.Align.LEFT);
-        text(c, "km/sa", 54, 186, 18, light, pal.dim, Paint.Align.LEFT);
+        text(c, Lang.t("km/sa", "km/h"), 54, 186, 18, light, pal.dim, Paint.Align.LEFT);
         if (hasLim) {
             float sx = 48 + tw(hasLoc ? String.valueOf(kmh) : "–", 110, thin) + 40;
             stroke(Ufuk.RED, 3);
@@ -482,13 +544,13 @@ final class UfukHome extends View {
         long t = System.currentTimeMillis();
         now.setTime(t);
         text(c, clock.format(now), 640, 92, 84, thin, pal.txt, Paint.Align.CENTER);
-        text(c, date.format(now), 640, 124, 18, light, pal.dim, Paint.Align.CENTER);
+        text(c, (Lang.en ? dateEn : date).format(now), 640, 124, 18, light, pal.dim, Paint.Align.CENTER);
         // Nereye? çizgisi
         boolean pn = downId == H_NEREYE;
         stroke(pal.acc, pn ? 2.5f : 1.2f);
         c.drawLine(440, 206, 840, 206, p);
         searchIcon(c, 462, 188, pal.acc);
-        text(c, "Nereye?", 492, 196, 26, light, pal.txt, Paint.Align.LEFT);
+        text(c, Lang.t("Nereye?", "Where to?"), 492, 196, 26, light, pal.txt, Paint.Align.LEFT);
         hit(H_NEREYE, 430, 150, 748, 222);
         homeIcon(c, 770, 188, downId == H_EV ? pal.acc : pal.dim);
         hit(H_EV, 750, 160, 790, 222);
@@ -500,7 +562,7 @@ final class UfukHome extends View {
         RoutePlan.Man m = ns.nextMan();
         double dist = ns.distToNext();
         boolean arrived = ns.arrived;
-        String big = arrived ? "Vardınız" : RoutePlan.distShort(dist);
+        String big = arrived ? Lang.t("Vardınız", "Arrived") : RoutePlan.distShort(dist);
         String rt = radarText();
         if (rt != null && !arrived) {
             // radar anı: manevra kartı geçici olarak büyük radar uyarısına yer verir; manevra tek satırda kalır
@@ -520,7 +582,7 @@ final class UfukHome extends View {
         double remS = ns.remainingS(), remM = ns.remainingM();
         now.setTime(System.currentTimeMillis() + (long) (remS * 1000));
         text(c, eta.format(now), 1150, 108, 56, med, pal.txt, Paint.Align.RIGHT);
-        text(c, "VARIŞ", 1150, 60, 13, med, pal.dim, Paint.Align.RIGHT);
+        text(c, Lang.t("VARIŞ", "ARRIVAL"), 1150, 60, 13, med, pal.dim, Paint.Align.RIGHT);
         String dur = RoutePlan.durShort(remS);
         text(c, dur + "  ·  " + RoutePlan.distShort(remM), 1150, 144, 22, med, Ufuk.mix(pal.txt, pal.dim, 0.25f), Paint.Align.RIGHT);
         if (plan.destName != null && !plan.destName.trim().isEmpty())
@@ -533,7 +595,7 @@ final class UfukHome extends View {
         c.drawLine(1229, 199, 1243, 213, p);
         c.drawLine(1243, 199, 1229, 213, p);
         p.setStyle(Paint.Style.FILL);
-        text(c, "rotayı bitir", 1208, 212, 14, med, pal.dim, Paint.Align.RIGHT);
+        text(c, Lang.t("rotayı bitir", "end route"), 1208, 212, 14, med, pal.dim, Paint.Align.RIGHT);
         hit(H_STOP, 1120, 182, 1262, 232);
     }
 
@@ -545,8 +607,107 @@ final class UfukHome extends View {
     private boolean radioActive() {
         if (RadioService.playing || RadioService.loading) return true;
         boolean bt = a.music != null && a.music.uPlaying();
-        return !bt && !RadioService.curUrl.isEmpty();     // son seçilen radyo (duraklatılmış)
+        if (bt) return false;
+        String src = a.prefs != null ? a.prefs.getString("np_src", null) : null;    // sürücünün son seçimi
+        if (src != null) return "radio".equals(src);
+        return !RadioService.curUrl.isEmpty();     // son seçilen radyo (duraklatılmış)
     }
+
+    /** Kaynak seçimi: radyo → ilk favori istasyon çalar (BT durur); müzik → radyo durur, BT çalar. */
+    private void pickSource(boolean radio) {
+        if (a.prefs != null) a.prefs.edit().putString("np_src", radio ? "radio" : "music").apply();
+        if (radio) {
+            if (a.music != null && a.music.uPlaying()) musicKey(android.view.KeyEvent.KEYCODE_MEDIA_PAUSE);
+            try {
+                org.json.JSONArray arr = new org.json.JSONArray(a.getSharedPreferences("rx_radio",
+                        android.content.Context.MODE_PRIVATE).getString("favs", "[]"));
+                if (arr.length() > 0) {
+                    org.json.JSONObject o = arr.getJSONObject(0);
+                    RadioService.play(a, o.getString("name"), o.optString("sub", ""), o.getString("url"));
+                } else {
+                    UfukToast.makeText(a, Lang.t("Favori istasyon yok · listeden seç", "No favourite station"), android.widget.Toast.LENGTH_SHORT).show();
+                    a.startActivity(new Intent(a, RadioActivity.class));
+                }
+            } catch (Throwable t) {
+                RxLog.w(t);
+            }
+        } else {
+            if (RadioService.playing || RadioService.loading) RadioService.stop(a);
+            if (a.music != null && spotifyInstalled()) {
+                // ünitedeki Spotify (indirilen müzik): ekranı açmadan arka planda çalar
+                a.music.prefer(HomeOverlays.SPOTIFY);
+                a.music.spotifyKey(android.view.KeyEvent.KEYCODE_MEDIA_PLAY);
+            } else {
+                a.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PLAY);
+            }
+        }
+        invalidate();
+    }
+
+    private Boolean spotifyInst;
+
+    private boolean spotifyInstalled() {
+        if (spotifyInst == null) {
+            try {
+                a.getPackageManager().getPackageInfo(HomeOverlays.SPOTIFY, 0);
+                spotifyInst = true;
+            } catch (Throwable t) {
+                spotifyInst = false;
+            }
+        }
+        return spotifyInst;
+    }
+
+    /** Müzik tuşları: Spotify seçiliyse ona, değilse Bluetooth/etkin oynatıcıya. */
+    private void musicKey(int code) {
+        if (a.music != null && a.music.prefersSpotify()) a.music.spotifyKey(code);
+        else a.mediaKey(code);
+    }
+
+    /** Kaynak düğmesi: küçük simge + yazı; seçili olan dolu. */
+    private float srcChip(Canvas c, float x, float cy, boolean music, boolean on, boolean playing) {
+        String label = music ? Lang.t("MÜZİK", "MUSIC") : Lang.t("RADYO", "RADIO");
+        float w = 34 + tw(label, 13, med) + 14, h = 34;
+        tmp.set(x, cy - h / 2, x + w, cy + h / 2);
+        boolean pr = downId == (music ? H_SRC_MUSIC : H_SRC_RADIO);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(Ufuk.alpha(pal.acc, pr ? 0x50 : on ? 0x30 : 0x0C));
+        c.drawRoundRect(tmp, h / 2, h / 2, p);
+        stroke(on ? pal.acc : Ufuk.alpha(pal.dim, 0x70), on ? 1.6f : 1.2f);
+        c.drawRoundRect(tmp, h / 2, h / 2, p);
+        int col = on ? pal.txt : pal.dim;
+        float ix = x + 19;
+        if (music) {                                   // nota
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(col);
+            c.drawOval(ix - 7, cy + 2, ix + 1, cy + 8, p);
+            stroke(col, 2);
+            c.drawLine(ix, cy + 5, ix, cy - 9, p);
+            c.drawLine(ix, cy - 9, ix + 6, cy - 6, p);
+        } else {                                       // yayın dalgaları
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(col);
+            c.drawCircle(ix, cy + 1, 2.6f, p);
+            stroke(col, 1.8f);
+            c.drawArc(ix - 7, cy - 6, ix + 7, cy + 8, -140, 100, false, p);
+            c.drawArc(ix - 12, cy - 11, ix + 12, cy + 13, -140, 100, false, p);
+        }
+        p.setStyle(Paint.Style.FILL);
+        text(c, label, x + 34, cy + 5, 13, med, on ? pal.acc : pal.dim, Paint.Align.LEFT);
+        if (on && playing) {      // küçük canlı çubuklar
+            long t = System.currentTimeMillis();
+            p.setColor(pal.acc);
+            float bx = x + w + 10;
+            for (int k = 0; k < 3; k++) {
+                float hh = 4 + 8 * (float) Math.abs(Math.sin(t / 220.0 + k * 1.3));
+                c.drawRect(bx + k * 6, cy + 6 - hh, bx + 4 + k * 6, cy + 6, p);
+            }
+        }
+        hit(music ? H_SRC_MUSIC : H_SRC_RADIO, x - 4, cy - 26, x + w + 4, cy + 26);
+        return x + w;
+    }
+
+    private final RectF tmp = new RectF();
 
     /**
      * Çalan (sürücü tarafı, solda): kaynak, ad, sanatçı / yayın; altında önceki · oynat/duraklat · sonraki.
@@ -558,7 +719,7 @@ final class UfukHome extends View {
         String title, sub, src;
         boolean playing;
         if (radio) {
-            src = "RADYO";
+            src = Lang.t("RADYO", "RADIO");
             title = RadioService.curName.isEmpty() ? "Radyo" : RadioService.curName;
             sub = RadioService.loading ? "Bağlanıyor…" : RadioService.curSub;
             playing = RadioService.playing;
@@ -576,18 +737,12 @@ final class UfukHome extends View {
         p.setShader(npShader);
         c.drawRect(0, 300, 460, 560, p);
         p.setShader(null);
-        text(c, src, 48, 340, 13, med, pal.acc, Paint.Align.LEFT);
-        if (playing) {      // küçük canlı çubuklar
-            long t = System.currentTimeMillis();
-            p.setColor(pal.acc);
-            for (int k = 0; k < 3; k++) {
-                float hh = 4 + 8 * (float) Math.abs(Math.sin(t / 220.0 + k * 1.3));
-                c.drawRect(48 + tw(src, 13, med) + 10 + k * 6, 340 - hh, 48 + tw(src, 13, med) + 14 + k * 6, 340, p);
-            }
-        }
+        // kaynak seçimi: MÜZİK | RADYO
+        float x2 = srcChip(c, 40, 324, true, !radio, playing && !radio);
+        srcChip(c, x2 + (!radio && playing ? 40 : 10), 324, false, radio, playing && radio);
         text(c, ellipsize(title, 360, 26, med), 48, 376, 26, med, pal.txt, Paint.Align.LEFT);
         if (sub != null && !sub.isEmpty()) text(c, ellipsize(sub, 360, 16, light), 48, 402, 16, light, pal.dim, Paint.Align.LEFT);
-        hit(H_NP, 36, 318, 420, 414);
+        hit(H_NP, 36, 350, 420, 414);
         // düğmeler
         float y = 460;
         float[] xs = {74, 154, 234};
@@ -635,7 +790,7 @@ final class UfukHome extends View {
         try {
             org.json.JSONArray arr = new org.json.JSONArray(a.getSharedPreferences("rx_radio", android.content.Context.MODE_PRIVATE).getString("favs", "[]"));
             if (arr.length() == 0) {
-                android.widget.Toast.makeText(a, "Favori istasyon yok", android.widget.Toast.LENGTH_SHORT).show();
+                UfukToast.makeText(a, "Favori istasyon yok", android.widget.Toast.LENGTH_SHORT).show();
                 return;
             }
             int cur = -1;
@@ -650,6 +805,32 @@ final class UfukHome extends View {
 
     private void drawMapRings(Canvas c) {
         int col = pal.dark ? pal.faint : pal.dim;
+        // rota sırasında: sesli yönlendirme aç / kapat (hoparlör; kapalıyken üstü çizili)
+        if (a.navCtl != null && a.navCtl.session != null && !a.navCtl.session.arrived) {
+            boolean on = VoiceController.navVoiceOn(getContext());
+            float y = 316;
+            ring(c, 1236, y, 26, on ? col : Ufuk.RED, downId == H_NAVSES);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(on ? pal.txt : Ufuk.RED);
+            tri.rewind();
+            tri.moveTo(1224, y - 5);
+            tri.lineTo(1230, y - 5);
+            tri.lineTo(1238, y - 12);
+            tri.lineTo(1238, y + 12);
+            tri.lineTo(1230, y + 5);
+            tri.lineTo(1224, y + 5);
+            tri.close();
+            c.drawPath(tri, p);
+            stroke(on ? pal.txt : Ufuk.RED, 2);
+            if (on) {
+                c.drawArc(1236, y - 7, 1248, y + 7, -50, 100, false, p);
+                c.drawArc(1238, y - 12, 1254, y + 12, -50, 100, false, p);
+            } else {
+                c.drawLine(1222, y - 13, 1252, y + 13, p);
+            }
+            p.setStyle(Paint.Style.FILL);
+            hit(H_NAVSES, 1200, y - 30, 1272, y + 30);
+        }
         int[] ids = {H_PLUS, H_MINUS, H_LOC};
         for (int i = 0; i < 3; i++) {
             float y = 380 + i * 60;
@@ -677,7 +858,7 @@ final class UfukHome extends View {
     private void drawStrip(Canvas c) {
         Climate.State st = a.climate != null ? a.climate.last : null;
         boolean on = st != null && st.valid && st.power;
-        text(c, "KAPAT", 48, 616, 15, med, Ufuk.RED, Paint.Align.LEFT);
+        text(c, Lang.t("KAPAT", "OFF"), 48, 616, 15, med, Ufuk.RED, Paint.Align.LEFT);
         hit(H_POWER, 36, 596, 130, 628);
         String tl = st != null && st.valid ? ClimateArt.tempText(ClimateArt.tempOf(st.tempL)) : "--";
         String tr = st != null && st.valid ? ClimateArt.tempText(ClimateArt.tempOf(st.tempR)) : "--";
@@ -698,6 +879,7 @@ final class UfukHome extends View {
         boolean ac = st != null && st.ac;
         text(c, "A/C", 958, 684, 16, ac ? med : reg, ac ? pal.txt : pal.dim, Paint.Align.LEFT);
         hit(H_AC, 950, 650, 1006, 704);
+        if (st != null && st.valid && st.recirc) text(c, Lang.t("iç hava", "recirc"), 884, 656, 12, med, pal.warm, Paint.Align.LEFT);
         // menü noktaları ve mikrofon
         // MENÜ: alt ortada belirgin halka (içinde 2×2 kare); menü açıkken ✕
         boolean menuOpen = page != PAGE_HOME;
@@ -718,7 +900,7 @@ final class UfukHome extends View {
             }
         }
         p.setStyle(Paint.Style.FILL);
-        text(c, menuOpen ? "kapat" : "MENÜ", 640, 618, 12, med, pal.acc, Paint.Align.CENTER);
+        text(c, menuOpen ? Lang.t("kapat", "close") : Lang.t("MENÜ", "MENU"), 640, 618, 12, med, pal.acc, Paint.Align.CENTER);
         hit(menuOpen ? H_CLOSE : H_MENU, 590, 600, 690, 704);
         micIcon(c, 1040, 672, downId == H_MIC ? pal.acc : pal.dim);
         hit(H_MIC, 1012, 640, 1068, 704);
@@ -1039,7 +1221,7 @@ final class UfukHome extends View {
 
     private void send(int cmd) {
         if (a.climate == null || !a.climate.send(cmd, 0))
-            android.widget.Toast.makeText(a, "Komut gitmedi", android.widget.Toast.LENGTH_SHORT).show();
+            UfukToast.makeText(a, "Komut gitmedi", android.widget.Toast.LENGTH_SHORT).show();
     }
 
     private void act(int id) {
@@ -1077,25 +1259,31 @@ final class UfukHome extends View {
             case H_MUSIC:
                 a.startActivity(new Intent(a, MusicActivity.class));
                 break;
+            case H_SRC_MUSIC:
+                pickSource(false);
+                break;
+            case H_SRC_RADIO:
+                pickSource(true);
+                break;
             case H_NP:
                 a.startActivity(new Intent(a, radioActive() ? RadioActivity.class : MusicActivity.class));
                 break;
             case H_PLAY:
                 if (radioActive()) RadioService.toggle(a);
-                else a.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+                else musicKey(android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
                 break;
             case H_PREV:
                 if (radioActive()) radioStep(-1);
-                else a.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS);
+                else musicKey(android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS);
                 break;
             case H_NEXT:
                 if (radioActive()) radioStep(1);
-                else a.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_NEXT);
+                else musicKey(android.view.KeyEvent.KEYCODE_MEDIA_NEXT);
                 break;
             case H_MODE:
                 Ufuk.cycleMode(getContext());
                 String[] n = {"Otomatik renk", "Gündüz", "Gece"};
-                android.widget.Toast.makeText(a, n[Ufuk.mode(getContext())] + " · basılı tut: renk paleti", android.widget.Toast.LENGTH_SHORT).show();
+                UfukToast.makeText(a, n[Ufuk.mode(getContext())] + " · basılı tut: renk paleti", android.widget.Toast.LENGTH_SHORT).show();
                 break;
             case H_RADAR: {
                 Drive dr = Drive.get(getContext());
@@ -1117,6 +1305,13 @@ final class UfukHome extends View {
             case H_LOC:
                 if (a.map != null) a.map.recenter();
                 break;
+            case H_NAVSES: {
+                boolean on = !VoiceController.navVoiceOn(getContext());
+                VoiceController.setNavVoice(getContext(), on);
+                note(Lang.t("YÖNLENDİRME", "GUIDANCE"), on ? Lang.t("Sesli yönlendirme açık", "Voice guidance on")
+                        : Lang.t("Sesli yönlendirme kapalı", "Voice guidance off"), 2500);
+                break;
+            }
             case H_POWER:
                 if (st != null && st.power) send(Climate.POWER);
                 else if (a.ctl != null) a.ctl.powerOnFan2();

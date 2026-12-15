@@ -44,7 +44,7 @@ final class HomeOverlays {
         t.setText("Nereye?");
         t.setTextColor(0xFFE6EBF1);
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX, a.dp(22));
-        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setTypeface(UfukFont.med());
         t.setGravity(Gravity.CENTER_VERTICAL);
         t.setPadding(a.dp(18), 0, a.dp(18), 0);
         t.setCompoundDrawablePadding(a.dp(12));

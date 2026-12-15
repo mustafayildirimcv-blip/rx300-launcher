@@ -29,6 +29,9 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
     static final String BT_PKG = "com.nwd.bt.music";
     private final MainActivity a;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    {
+        UfukFont.tnum(p);
+    }
     private final RectF bPrev = new RectF(), bPlay = new RectF(), bNext = new RectF(), info = new RectF();
     private final RectF tmp = new RectF(), cov = new RectF();
     private final Path tmpPath = new Path();
@@ -124,6 +127,14 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
 
     void start() {
         active = true;
+        // son seçim müzikse ve Spotify kuruluysa, açılışta da Spotify öncelikli (ana ekranda onun şarkısı görünür)
+        if (prefer == null && a.prefs != null && "music".equals(a.prefs.getString("np_src", null))) {
+            try {
+                a.getPackageManager().getPackageInfo(HomeOverlays.SPOTIFY, 0);
+                prefer = HomeOverlays.SPOTIFY;
+            } catch (Throwable ignored) {
+            }
+        }
         btPresent |= bt.start();
         try {
             msm = (MediaSessionManager) a.getSystemService(Context.MEDIA_SESSION_SERVICE);
@@ -146,11 +157,99 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         if (ctl != null) ctl.unregisterCallback(cb);
     }
 
+    /** Kart ekrana bağlı olmasa da (Ufuk modunda çizilmiyor) gecikmeli işler çalışsın diye View.postDelayed değil. */
+    private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    /** Sürücünün seçtiği müzik uygulaması (ör. Spotify); null: Bluetooth öncelikli. */
+    private String prefer;
+
+    boolean prefersSpotify() {
+        return HomeOverlays.SPOTIFY.equals(prefer);
+    }
+
+    void prefer(String pkg) {
+        prefer = pkg;
+        try {
+            if (msm != null) onActiveSessionsChanged(msm.getActiveSessions(new ComponentName(a, MediaListener.class)));
+        } catch (Throwable t) {
+            RxLog.w(t);
+        }
+    }
+
+    /**
+     * Spotify'a doğrudan komut: oturumu varsa onun üzerinden, yoksa (uygulama kapalı) medya düğmesi yayını;
+     * Spotify ekranı açılmadan arka planda son çalınanı (ör. indirilen liste) sürdürür.
+     */
+    void spotifyKey(int code) {
+        touchedAt = System.currentTimeMillis();
+        if (ctl != null && HomeOverlays.SPOTIFY.equals(ctl.getPackageName())) {
+            MediaController.TransportControls t = ctl.getTransportControls();
+            if (code == KeyEvent.KEYCODE_MEDIA_NEXT) t.skipToNext();
+            else if (code == KeyEvent.KEYCODE_MEDIA_PREVIOUS) t.skipToPrevious();
+            else if (code == KeyEvent.KEYCODE_MEDIA_PAUSE) t.pause();
+            else if (code == KeyEvent.KEYCODE_MEDIA_PLAY) t.play();
+            else if (playing) t.pause();
+            else t.play();
+            return;
+        }
+        spotifyButton(code);
+        // Spotify kapalıysa (son uygulamalardan kaydırıldıysa) yayın onu her zaman uyandırmıyor:
+        // 3 sn içinde çalmaya başlamadıysa Spotify'ı bir an açıp çal komutu verilir, sonra ana ekrana dönülür.
+        if (code == KeyEvent.KEYCODE_MEDIA_PLAY || code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
+            MAIN.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (spotifyPlaying()) return;
+                    Intent l = a.getPackageManager().getLaunchIntentForPackage(HomeOverlays.SPOTIFY);
+                    if (l == null) return;
+                    android.util.Log.i("RXSES", "Spotify kapalı: açılıp çal komutu veriliyor");
+                    l.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    try {
+                        a.startActivity(l);
+                    } catch (Throwable t) {
+                        RxLog.w(t);
+                        return;
+                    }
+                    MAIN.postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (ctl != null && HomeOverlays.SPOTIFY.equals(ctl.getPackageName())) ctl.getTransportControls().play();
+                            else spotifyButton(KeyEvent.KEYCODE_MEDIA_PLAY);
+                            Intent h = new Intent(a, MainActivity.class);
+                            h.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                            a.startActivity(h);
+                        }
+                    }, 2500);
+                }
+            }, 3000);
+        }
+    }
+
+    private void spotifyButton(int code) {
+        for (int act : new int[]{KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP}) {
+            Intent i = new Intent(Intent.ACTION_MEDIA_BUTTON);
+            i.setPackage(HomeOverlays.SPOTIFY);
+            i.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);      // kaydırılıp kapatılmış Spotify'a da ulaşsın
+            i.putExtra(Intent.EXTRA_KEY_EVENT, new KeyEvent(act, code));
+            a.sendBroadcast(i);
+        }
+    }
+
+    private boolean spotifyPlaying() {
+        if (ctl != null && HomeOverlays.SPOTIFY.equals(ctl.getPackageName())) {
+            PlaybackState st = ctl.getPlaybackState();
+            if (st != null && st.getState() == PlaybackState.STATE_PLAYING) return true;
+        }
+        android.media.AudioManager am = (android.media.AudioManager) a.getSystemService(Context.AUDIO_SERVICE);
+        return am != null && am.isMusicActive() && !RadioService.playing;
+    }
+
     @Override
     public void onActiveSessionsChanged(List<MediaController> list) {
         MediaController best = null;
         if (list != null) {
-            for (MediaController m : list) if (BT_PKG.equals(m.getPackageName())) best = m;
+            if (prefer != null) for (MediaController m : list) if (prefer.equals(m.getPackageName())) best = m;
+            if (best == null) for (MediaController m : list) if (BT_PKG.equals(m.getPackageName())) best = m;
             if (best == null) for (MediaController m : list) {
                 PlaybackState s = m.getPlaybackState();
                 if (s != null && s.getState() == PlaybackState.STATE_PLAYING) best = m;
@@ -344,7 +443,7 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
         }
         boolean radio = isRadioActive();
         float tx = cov.right + 22 * d, tw = w - tx - pad;
-        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTypeface(UfukFont.semi());
         p.setTextSize(13 * d);
         p.setTextAlign(Paint.Align.LEFT);
         p.setColor(radio ? 0xFF34D399 : 0xFF96AAFF);
@@ -356,7 +455,7 @@ final class MusicCard extends View implements MediaSessionManager.OnActiveSessio
                 ? (RadioService.loading ? "Bağlanıyor…" : (RadioService.playing ? (RadioService.curSub.isEmpty() ? "Canlı Yayın" : RadioService.curSub) : "Duraklatıldı"))
                 : (bt.title != null && !bt.title.isEmpty() ? bt.artist : artist);
         c.drawText(fit(tt != null && !tt.isEmpty() ? tt : "Bluetooth müzik", tw), tx, cov.top + 52 * d, p);
-        p.setTypeface(Typeface.DEFAULT);
+        p.setTypeface(UfukFont.reg());
         p.setTextSize(18 * d);
         p.setColor(0xFFAAB2C3);
         c.drawText(fit(aa != null && !aa.isEmpty() ? aa : (ctl == null && !bt.available() && !radio ? "Telefonu bağla, çalmaya başla" : ""), tw), tx, cov.top + 84 * d, p);

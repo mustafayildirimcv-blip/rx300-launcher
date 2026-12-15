@@ -24,6 +24,9 @@ final class ClimateArt {
     }
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    {
+        UfukFont.tnum(p);
+    }
     private int cw, ch;
     private float k;
     // araba geometrisi (piksel)
@@ -289,7 +292,7 @@ final class ClimateArt {
         bar(c, w, a, run, cl, cr);
 
         if (!run) {
-            p.setTypeface(Typeface.DEFAULT);
+            p.setTypeface(UfukFont.reg());
             p.setTextSize(17 * k);
             p.setTextAlign(Paint.Align.CENTER);
             p.setColor(0xFF8A93A3);
@@ -430,7 +433,7 @@ final class ClimateArt {
         p.setTextSize(78 * k);
         p.setColor(run ? 0xFFF3F6FA : 0xFF5A6474);
         c.drawText(tempText(t), x, y, p);
-        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTypeface(UfukFont.semi());
         p.setTextSize(13 * k);
         p.setColor(col);
         c.drawText(label, x, y + 26 * k, p);
@@ -447,7 +450,7 @@ final class ClimateArt {
     final RectF[] hit = new RectF[16];
     private final RectF tr1 = new RectF(), tr2 = new RectF(), tr3 = new RectF(), brR = new RectF();
     private final RectF[] cellR = new RectF[13];
-    private final Typeface lightTf = Typeface.create("sans-serif-light", Typeface.NORMAL);
+    private final Typeface lightTf = UfukFont.light();
     private final LinearGradient[] capGrad = new LinearGradient[2];
     private final float[] capGradL = new float[2], capGradR = new float[2];
     private final int[] capGradSt = {-1, -1};
@@ -501,7 +504,7 @@ final class ClimateArt {
     }
 
     private void label(Canvas c, String txt, RectF r, int col) {
-        p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        p.setTypeface(UfukFont.med());
         float sz = 14 * k;
         p.setTextSize(sz);
         int cut = Math.max(txt.indexOf(' '), txt.indexOf('+'));

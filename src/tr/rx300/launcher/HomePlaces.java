@@ -48,7 +48,7 @@ final class HomePlaces {
             String v = parseCoord(i.getStringExtra(k));
             if (v != null) {
                 a.prefs.edit().putString("place_" + k, v).apply();
-                Toast.makeText(a, (k.equals("ev") ? "Ev" : "İş") + " kaydedildi: " + v, Toast.LENGTH_LONG).show();
+                UfukToast.makeText(a, (k.equals("ev") ? "Ev" : "İş") + " kaydedildi: " + v, Toast.LENGTH_LONG).show();
             }
         }
     }
@@ -64,10 +64,10 @@ final class HomePlaces {
         }
         String v = parseCoord(cs);
         if (v == null) {
-            Toast.makeText(a, "Panoya " + name + " konumunun koordinatını enlem,boylam biçiminde kopyala, sonra bu düğmeyi basılı tut.", Toast.LENGTH_LONG).show();
+            UfukToast.makeText(a, "Panoya " + name + " konumunun koordinatını enlem,boylam biçiminde kopyala, sonra bu düğmeyi basılı tut.", Toast.LENGTH_LONG).show();
             return;
         }
         a.prefs.edit().putString("place_" + key, v).apply();
-        Toast.makeText(a, name + " kaydedildi: " + v, Toast.LENGTH_LONG).show();
+        UfukToast.makeText(a, name + " kaydedildi: " + v, Toast.LENGTH_LONG).show();
     }
 }

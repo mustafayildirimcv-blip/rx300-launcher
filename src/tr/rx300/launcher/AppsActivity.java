@@ -204,7 +204,7 @@ public class AppsActivity extends Activity {
         lbl.setGravity(Gravity.CENTER);
         lbl.setTextColor(TEXTc);
         lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        lbl.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        lbl.setTypeface(UfukFont.med());
         lbl.setSingleLine(true);
         lbl.setEllipsize(TextUtils.TruncateAt.END);
         box.addView(lbl, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -222,6 +222,9 @@ public class AppsActivity extends Activity {
     /** Modern vektörel uygulama ikonları (Benzin, GPS, Performans, Yol Bilgisayarı, Dünya Radyosu). */
     private static final class VectorIcon extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        {
+            UfukFont.tnum(p);
+        }
         private final RectF rf = new RectF();
         private final Path path = new Path();
         private int kind;

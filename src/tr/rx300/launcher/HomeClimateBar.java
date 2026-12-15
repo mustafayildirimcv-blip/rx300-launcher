@@ -27,10 +27,13 @@ final class HomeClimateBar extends View {
     static final int B_POWER = 0, B_PAGE = 1, B_LDN = 2, B_LUP = 3, B_FDN = 4, B_FUP = 5, B_AUTO = 6, B_RDN = 7, B_RUP = 8;
     private final Actions act;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    {
+        UfukFont.tnum(p);
+    }
     private final RectF[] hit = new RectF[9];
     private final RectF br = new RectF(), fr = new RectF(), tmpBar = new RectF(), cp = new RectF(), powerArc = new RectF();
     private final Path blade = new Path();
-    private final Typeface lightTf = Typeface.create("sans-serif-light", Typeface.NORMAL);
+    private final Typeface lightTf = UfukFont.light();
     private int down = -1;
     private Climate.State st;
     private float d;
