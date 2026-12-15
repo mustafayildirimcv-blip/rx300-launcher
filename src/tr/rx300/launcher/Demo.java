@@ -22,6 +22,7 @@ final class Demo {
     private final Climate.State cs = new Climate.State();
     private boolean driving;
     private boolean driveOnly;
+    private int waitTicks;
     private RoutePlan plan;
     private int idx;
     private double kmh = 0, posM;
@@ -199,6 +200,12 @@ final class Demo {
             NavSession s = a.navCtl != null ? a.navCtl.session : null;
             RoutePlan pl = s != null ? s.plan : null;
             if (pl == null || pl.lat == null || pl.lat.length < 2) {
+                // rota hiç gelmezse tanıtım sonsuza dek "çalışıyor" kalmasın (gerçek GPS yok sayılıyor)
+                if (driveOnly && ++waitTicks > 100) {
+                    UfukToast.makeText(a, "Tanıtım: rota hesaplanamadı", android.widget.Toast.LENGTH_LONG).show();
+                    h.post(endDrive);
+                    return;
+                }
                 h.postDelayed(this, 300);
                 return;
             }
@@ -306,11 +313,17 @@ final class Demo {
         });
         at(1.5, new Runnable() {
             public void run() {
-                if (a.navCtl != null && !Double.isNaN(destLa)) a.navCtl.start(destLa, destLo, destName);
+                if (a.navCtl == null || Double.isNaN(destLa)) {          // hedef yok: hemen bitir
+                    UfukToast.makeText(a, "Tanıtım: hedef bulunamadı", android.widget.Toast.LENGTH_LONG).show();
+                    h.post(endDrive);
+                    return;
+                }
+                a.navCtl.start(destLa, destLo, destName);
             }
         });
         at(3.5, new Runnable() {
             public void run() {
+                if (!running) return;                     // hedef bulunamadıysa çoktan bitti
                 driving = true;
                 h.post(drive);
             }

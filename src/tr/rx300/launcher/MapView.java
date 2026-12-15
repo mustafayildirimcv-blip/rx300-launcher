@@ -771,7 +771,11 @@ final class MapView extends View {
             c.drawOval(bx - 16 * d * pulse, by - 6.5f * d * pulse, bx + 16 * d * pulse, by + 6.5f * d * pulse, p);
             p.setStyle(Paint.Style.FILL);
             if (m.road != null && !m.road.isEmpty()) {
-                String rn = m.road.length() > 24 ? m.road.substring(0, 23) + "…" : m.road;
+                if (!m.road.equals(beaconRoad)) {            // kısaltılmış adı bir kez üret (her karede yeni metin yok)
+                    beaconRoad = m.road;
+                    beaconText = m.road.length() > 24 ? m.road.substring(0, 23) + "…" : m.road;
+                }
+                String rn = beaconText;
                 p.setTypeface(lblTf);
                 p.setTextSize(13 * d);
                 p.setTextAlign(Paint.Align.CENTER);
@@ -790,7 +794,7 @@ final class MapView extends View {
                 beaconRect.set(lblR);
                 beaconShown = true;
             }
-            postInvalidateDelayed(40);
+            if (moving()) postInvalidateDelayed(40);     // durunca (kırmızı ışık) nabız için sürekli kare çizme
         }
         if (dist > 250) return;
         double lat0 = meLat();
@@ -827,7 +831,12 @@ final class MapView extends View {
             p.setStyle(Paint.Style.FILL);
             n++;
         }
-        if (n > 0) postInvalidateDelayed(40);
+        if (n > 0 && moving()) postInvalidateDelayed(40);
+    }
+
+    /** Araç hareket ediyor mu (dururken süs animasyonları için ek kare çizilmesin: işlemci, pil). */
+    private boolean moving() {
+        return loc != null && loc.hasSpeed() && loc.getSpeed() > 1f;
     }
 
     // ------------------------------------------------------------ ufuk: zeminde dik duran işaretler
@@ -951,6 +960,7 @@ final class MapView extends View {
     private volatile boolean labelBusy;
     private long labelAt;
     private boolean beaconShown;
+    private String beaconRoad, beaconText;
     private final RectF beaconRect = new RectF();
     private final float[] lblPt = new float[2];
     private final RectF[] lblUsed = {new RectF(), new RectF(), new RectF(), new RectF(), new RectF(), new RectF()};
